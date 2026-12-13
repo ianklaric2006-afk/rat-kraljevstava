@@ -380,11 +380,11 @@ input[type=range]{accent-color:#8e1b1b}
 <script>
 const INFO={
  p:{n:'Pešak',a:'Bočni korak',cd:2,i:2,d:'Pomeri se jedno polje levo, desno ili nazad (na prazno polje) ili skoči na svog topa koji je odmah pored i postanu Topdžija (za to moć ne mora biti spremna). Kada stigne do kraja table pre nego što se sruše redovi napred i nazad, postaje Kopljanik.'},
- n:{n:'Konj',a:'Vitez',cd:3,i:3,d:'Primi na leđa svog lovca (strijelca) koji je odmah pored (moć ne mora biti spremna) i postanite Vitez.'},
- b:{n:'Lovac',a:'Odbijanje',cd:3,i:3,d:'Kreće se dijagonalno do zida, odbije se od njega i nastavi još toliko polja koliko je bio daleko od zida (može da pojede neprijatelja, osim konja). Ako je pored njega njegov konj, i bez spremne moći može skočiti na njega i postati Vitez.'},
+ n:{n:'Konj',a:'Vitez',cd:3,i:3,d:'Skoči na svog lovca (strijelca) koji je odmah pored (moć ne mora biti spremna) i postanite Vitez na lovčevom polju.'},
+ b:{n:'Lovac',a:'Odbijanje',cd:3,i:3,d:'Kreće se dijagonalno do zida, odbije se od njega i nastavi još toliko polja koliko je bio daleko od zida (može da pojede neprijatelja, osim konja). Ako je pored njega njegov konj, i bez spremne moći konj može skočiti na njega i postaju Vitez.'},
  r:{n:'Top',a:'Topovska kugla',cd:6,i:6,d:'Prvo izabereš jednu od 4 linije topa (klikni polje na njoj), pa se otvara 3D scena sa strane u kojoj od nule podešavaš snagu i visinu nišana i ispaljuješ kuglu preko svih figura. Ko god stoji na tom polju biva uništen, pa i tvoja figura! Ako zategneš top do kraja (100%) i nanišaniš više od polovine visine, kugla leti van table.'},
  q:{n:'Kraljica',a:'Eksplozija',cd:8,i:8,d:'Uništi sve neprijateljske figure oko sebe (osim kralja i zaštićenih). Polja na kojima je neko uništen postaju rupe na 10 poteza: niko ne može da stane na njih ni da prođe preko njih (konj može da ih preskoči).'},
- v:{n:'Vitez',a:'Strijela',cd:3,i:3,d:'Strijelac na konju: kreće se ukoso kao lovac (nastaje na polju konja: lovac uvek skače na njega, a Vitez se dalje kreće po boji tog polja) i jede kretanjem kao lovac (kralja samo strijelom). Moć: iz mjesta gađa prvu figuru na dijagonali i ne pomjera se (na kralja se otvara dvoboj sa zamcima, kao kod lovca); moć je spremna odmah po spajanju samo ako je bar jedna od dve figure imala spremnu moć (inače se puni), a poslije pucanja puca tek kad se 3 puta pomjeri. Može se rastaviti i kada moć nije spremna (to je potez).'},
+ v:{n:'Vitez',a:'Strijela',cd:3,i:3,d:'Strijelac na konju: kreće se ukoso kao lovac (nastaje na polju lovca: konj uvek skače na njega, pa Vitez zadržava lovčevu boju) i jede kretanjem kao lovac (kralja samo strijelom). Moć: iz mjesta gađa prvu figuru na dijagonali i ne pomjera se (na kralja se otvara dvoboj sa zamcima, kao kod lovca); moć je spremna odmah po spajanju samo ako je bar jedna od dve figure imala spremnu moć (inače se puni), a poslije pucanja puca tek kad se 3 puta pomjeri. Može se rastaviti i kada moć nije spremna (to je potez).'},
  s:{n:'Kopljanik',a:'Koplje',cd:3,i:3,d:'Pešak koji je stigao do kraja table. Kreće se i ubija kopljem: samo na polja oko sebe (1 polje u bilo kom smeru). Moć: ubija i na 2 polja levo, desno, gore ili dole (ne ukoso), ako je polje između prazno i na neprijatelja na susednom polju (ubode kopljem i ostaje na svom mestu). Na kralja baca koplje u metu: pogodak u centar ruši blok kule.'},
  g:{n:'Topdžija',a:'Nišan',cd:5,i:0,d:'Pješak za topom: kreće se kao top (i jede kretanjem isto kao top) i puca topovsku kuglu, ali iz cijevi vidi nišansku liniju prve polovine leta kugle (bez vjetra). Može se rastaviti i kada moć nije spremna (to je potez). Izaberi liniju klikom na ljubičasto polje.'},
  k:{n:'Kralj',a:'Zamena',cd:5,i:5,d:'Zameni mesta sa saveznikom koji je do 2 polja od njega, u bilo kom smeru (ne i sa kraljicom koja nosi protivničkog kralja). Kralj stoji na kuli od 4 bloka: topovska kugla prvo mora da sruši sva 4 bloka, pa tek onda može da ga ubije.'}
@@ -519,9 +519,9 @@ function apply(s,a){
     msg=`${nm(p)}: ${INFO[p.t].a}`;
     switch(p.t){
       case'p':{const m=s.b[tr][tc];if(m&&m.t==='r'&&m.c===p.c){m.cd=p.cd===0||m.cd===0?0:INFO.g.cd;m.t='g';s.b[fr][fc]=null;F({r:tr,c:tc,t:'promo'});msg=`${nm(p)} je sjeo za top: Topdžija!`}else go();break}
-      case'n':{p.cd=p.cd===0||s.b[tr][tc].cd===0?0:INFO.v.cd;p.t='v';p.bc=(tr+tc)%2;s.b[tr][tc]=null;F({r:fr,c:fc,t:'promo'});return 'Strijelac je skočio na konja: Vitez!'}
+      case'n':{p.cd=p.cd===0||s.b[tr][tc].cd===0?0:INFO.v.cd;p.t='v';p.bc=(tr+tc)%2;s.b[fr][fc]=null;s.b[tr][tc]=p;F({r:tr,c:tc,t:'promo'});return 'Konj je skočio na lovca: Vitez!'}
       case'k':{const q=s.b[tr][tc];s.b[tr][tc]=p;s.b[fr][fc]=q;F({r:tr,c:tc,t:'warp'});F({r:fr,c:fc,t:'warp'});break}
-      case'b':{const m=s.b[tr][tc];if(m&&m.t==='n'&&m.c===p.c){m.cd=p.cd===0||m.cd===0?0:INFO.v.cd;m.t='v';m.bc=(fr+fc)%2;s.b[fr][fc]=null;F({r:tr,c:tc,t:'promo'});return 'Strijelac je skočio na konja: Vitez!'}go();break}
+      case'b':{const m=s.b[tr][tc];if(m&&m.t==='n'&&m.c===p.c){m.cd=p.cd===0||m.cd===0?0:INFO.v.cd;m.t='v';m.bc=(fr+fc)%2;s.b[tr][tc]=null;s.b[fr][fc]=m;F({r:fr,c:fc,t:'promo'});return 'Konj je skočio na lovca: Vitez!'}go();break}
       case'v':{const q=s.b[tr][tc];if(q){const dur=260+95*Math.abs(tr-fr);F({t:'arrow',from:[fr,fc],to:[tr,tc],dur});F({r:tr,c:tc,t:'die',g:q.t,col:q.c,dur});if(q.t==='k')s.over=p.c;s.b[tr][tc]=null;const pn=award(q);msg+=` → pogođen ${nm(q)}${pn?` (+${pn} poena)`:''}`}break}
       case'r':case'g':{const miss=(tr===fr&&tc===fc),q=miss?null:s.b[tr][tc];
         if(q&&q.t==='k'&&!q.sh){
@@ -1713,12 +1713,12 @@ function rulesPage(m,onBack){
     ['♞','Figure',()=>
       piece('p','jedno polje napred (sa početka dva), jede ukoso.',['Korak levo, desno ili nazad.','Seda na svog topa pored sebe: <b>Topdžija</b> (i bez spremne moći).'],'Na kraju table postaje Kopljanik, ali samo pre rušenja redova napred i nazad.')+
       piece('n','u obliku slova L, preskače figure.',['Skokom preko kralja ruši mu blok.','Sa lovcem pored sebe postaje <b>Vitez</b>.'])+
-      piece('b','ukoso, koliko hoće.',['Odbija se od zida i ide dalje.','Gađa kralja: dvoboj sa zamcima.','Skače na svog konja: <b>Vitez</b>.'])+
+      piece('b','ukoso, koliko hoće.',['Odbija se od zida i ide dalje.','Gađa kralja: dvoboj sa zamcima.','Konj pored njega skače na njega: <b>Vitez</b>.'])+
       piece('r','pravo, koliko hoće.',['<b>Topovska kugla:</b> biraš liniju, snagu i visinu. Ruši sve na šta padne, i tvoje.','Snaga i visina kreću od nule, sam ih namestiš.'])+
       piece('q','u svim smerovima.',['<b>Eksplozija:</b> uništava neprijatelje oko sebe i ostavlja rupe.','<b>Uzmi kralja:</b> kad stoji pravo do njega (ne troši potez).'],'Dok nosi kralja ide samo po jedno polje. Može da ga pusti, i to troši potez.')+
       piece('k','jedno polje u bilo kom smeru.',['<b>Zamena</b> mesta sa svojom figurom do 2 polja od sebe.'],'Ne jede pešake. Ne menja se s kraljicom koja nosi kralja.')],
     ['✨','Posebne',()=>
-      piece('v','ukoso i jede kretanjem (kralja samo strelom).',['<b>Strijela:</b> pogađa prvu figuru na dijagonali, a on ostaje na mestu.','Može da se rastavi na konja i lovca, i bez spremne moći (to je potez).'],'Nastaje od konja i lovca: lovac uvek skače na konja. Spreman je odmah samo ako je bar jedan od njih imao spremnu moć. Ako ga unište, gube se oba.','puni se 3')+
+      piece('v','ukoso i jede kretanjem (kralja samo strelom).',['<b>Strijela:</b> pogađa prvu figuru na dijagonali, a on ostaje na mestu.','Može da se rastavi na konja i lovca, i bez spremne moći (to je potez).'],'Nastaje od konja i lovca: konj uvek skače na lovca, pa Vitez zadržava lovčevu boju. Spreman je odmah samo ako je bar jedan od njih imao spremnu moć. Ako ga unište, gube se oba.','puni se 3')+
       piece('g','pravo i jede kao top.',['<b>Nišan:</b> topovska kugla sa nišanskom linijom; snaga i visina kreću od nule.','Može da se rastavi na topa i pešaka, i bez spremne moći (to je potez).'],'Nastaje od pešaka i topa. Spreman je odmah samo ako je bar jedan od njih imao spremnu moć.','puni se 5')+
       piece('s','jedno polje u bilo kom smeru.',['<b>Ubod</b> na susedno polje ili 2 polja pravo; ostaje na mestu.','<b>Koplje na kralja:</b> pored njega ili na 2 polja pravo.'],'Nastaje od pešaka na kraju table.')],
     ['🎯','Dvoboji',()=>
@@ -1748,8 +1748,8 @@ function ptTable(){const att=['p','n','b','r','q','k'],vic=['p','n','b','r','q',
 // objašnjenje figure na desnom panelu: kratke tačke pod naslovima
 const HELP={ // [kretanje, [moći], [dobro je znati]]
   p:['1 polje napred (sa početka 2), jede ukoso',['Korak <b>levo, desno ili nazad</b>','Sedne na svog topa pored sebe: <b>Topdžija</b> (i bez spremne moći)'],['Na kraju table postaje <b>Kopljanik</b> (samo pre rušenja redova napred i nazad)']],
-  n:['u obliku slova <b>L</b>, preskače figure',['<b>Skok preko kralja</b> ruši mu blok kule','Primi lovca pored sebe: <b>Vitez</b>'],['Za spajanje moć ne mora biti spremna, ali bez ijedne spremne ni Vitez je nema']],
-  b:['ukoso, koliko hoće',['<b>Odbije se od zida</b> i nastavi','<b>Gađa kralja</b>: dvoboj sa zamcima','Skoči na konja pored sebe: <b>Vitez</b>'],['Odbijanjem ne može da jede konja ni kralja']],
+  n:['u obliku slova <b>L</b>, preskače figure',['<b>Skok preko kralja</b> ruši mu blok kule','Skoči na lovca pored sebe: <b>Vitez</b>'],['Za spajanje moć ne mora biti spremna, ali bez ijedne spremne ni Vitez je nema']],
+  b:['ukoso, koliko hoće',['<b>Odbije se od zida</b> i nastavi','<b>Gađa kralja</b>: dvoboj sa zamcima','Konj pored njega skoči na njega: <b>Vitez</b>'],['Odbijanjem ne može da jede konja ni kralja']],
   r:['pravo, koliko hoće',['<b>Topovska kugla</b>: izaberi liniju, snagu i visinu'],['Kugla ruši sve na šta padne, <b>i tvoje figure</b>','Snaga i visina kreću od nule']],
   q:['u svim smerovima',['<b>Eksplozija</b>: uništi neprijatelje oko sebe, ostanu rupe','<b>Uzmi kralja</b>: kad stoji pravo do njega'],['Uzimanje kralja ne troši potez','Sa kraljem ide samo 1 polje','Kralja možeš da pustiš (troši potez)']],
   k:['1 polje u bilo kom smeru',['<b>Zamena</b> mesta sa svojom figurom do 2 polja'],['Stoji na kuli od 4 bloka','Ne jede pešake']],
@@ -2638,7 +2638,7 @@ function opisPoteza(line){
   R(': Zamena',()=>' je zamenio mesto sa svojom figurom');
   R(': Odbijanje',()=>' se odbio od zida');
   R(' — preskočio kralja: kralj gubi blok kule',()=>' i preskočio kralja: pada blok kule');
-  R('Strijelac je skočio na konja: Vitez!',()=>'strelac je skočio na konja i postao Vitez');
+  R('Konj je skočio na lovca: Vitez!',()=>'konj je skočio na lovca: Vitez');
   R('^'+IME+' je sjeo za top: Topdžija!',()=>'pešak je seo za top i postao Topdžija');
   R(' je sjeo za top: Topdžija!',()=>' je seo za top i postao Topdžija');
   if(subj&&(body===''||/^ \(\+|^ —|^ i preskočio/.test(body)))body=` se ${g('pomerio','pomerila')}`+body;
@@ -2696,7 +2696,7 @@ function render(){
   let info=''; // bez izabrane figure nema okvira
   if(sel){const p=S.b[sel[0]][sel[1]],I=INFO[p.t],rd=abReady(S,sel[0],sel[1]);
     info=`<div class="ihead ${p.c}"><span class="ipor">${tokSVG(p.t,p.c)}</span><b class="pname">${I.n}</b></div>${p.t==='k'?`<span class="muted">Kula: ${p.tw} · Zamaka za skrivanje: ${p.cs}</span><br>`:''}<button id="more" class="morebtn">${moreFor===p.id?'▲ Sakrij objašnjenje':'▼ Objašnjenje'}</button><div${moreFor===p.id?'':' hidden'}>${helpHTML(p)}</div>${mode==='ability'&&(p.t==='r'||p.t==='g')?'<br><b>Izaberi liniju: klikni ljubičastu traku u smeru u kom hoćeš da pucaš.</b>':''}
-    <button class="pw" id="pw" ${rd?'':'disabled'}>${mode==='ability'&&p.t!=='q'?'Otkaži moć':(rd?(p.t==='b'&&p.cd>0?'Skoči na konja':p.t==='p'&&p.cd>0?'Sedi na topa':'Upotrebi moć: '+I.a):(p.fz?'Zaleđena':p.cd>0?'Moć se puni ('+p.cd+')':'Nema mete'))}</button>${p.t==='v'||p.t==='g'?`<button class="pw" id="pwd" ${splitTargets(S,sel[0],sel[1]).length?'':'disabled'}>${mode==='split'?'Otkaži rastavljanje':'Rastavi'}</button>${mode==='split'?'<br><b>Klikni ljubičasto polje pored: tu silazi '+(p.t==='v'?'strijelac':'pješak')+'.</b>':''}`:''}`}
+    <button class="pw" id="pw" ${rd?'':'disabled'}>${mode==='ability'&&p.t!=='q'?'Otkaži moć':(rd?(p.t==='b'&&p.cd>0?'Primi konja':p.t==='p'&&p.cd>0?'Sedi na topa':'Upotrebi moć: '+I.a):(p.fz?'Zaleđena':p.cd>0?'Moć se puni ('+p.cd+')':'Nema mete'))}</button>${p.t==='v'||p.t==='g'?`<button class="pw" id="pwd" ${splitTargets(S,sel[0],sel[1]).length?'':'disabled'}>${mode==='split'?'Otkaži rastavljanje':'Rastavi'}</button>${mode==='split'?'<br><b>Klikni ljubičasto polje pored: tu silazi '+(p.t==='v'?'strijelac':'pješak')+'.</b>':''}`:''}`}
   let gb='';if(ptCanAct()&&!forced)each(S,(p,r,c)=>{if(p.c===S.turn&&p.t==='q')for(const t of grabTargets(S,r,c))gb+=`<button class="grab" data-a="${r},${c},${t[0]},${t[1]}" style="width:100%;margin-bottom:8px;padding:10px;font-weight:700;background:#d9bd7c;color:#1b1408;border:0;border-radius:6px;cursor:pointer">👑 Uzmi kralja?</button>`});
   $('info').innerHTML=gb+info;$('info').style.display=sel?'':'none';renderPts();
   $('info').querySelectorAll('.grab').forEach(b=>b.onclick=()=>{const[a1,a2,a3,a4]=b.dataset.a.split(',').map(Number);act({k:'t',fr:[a1,a2],to:[a3,a4]})});
