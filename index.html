@@ -622,7 +622,7 @@ function aiGamble(col){
 }
 function aiPick(s){
   const me=s.turn,opp=me==='w'?'b':'w';let best=null,bs=-1e9;
-  const lvl=levelOf(me),cands=[];setLevel(me);if(lvl===1){const e=aiEasy(s);if(e)return e}
+  const lvl=levelOf(me),cands=[];setLevel(me);const nasumce=rangira()?RANG[S.rk].rand:lvl===1?.5:0;if(nasumce){const e=aiEasy(s,nasumce);if(e)return e}
   for(const[a,outs]of aiOptions(s,me)){let sc=0;
     for(const[pr,s1]of outs){
       let val;
@@ -671,7 +671,7 @@ const $=id=>document.getElementById(id);
 const has=(l,r,c)=>l.some(x=>x[0]===r&&x[1]===c);
 
 let prev={};
-function newGame(){pend=null;forced=null;ptMode=null;ptType=null;prev={};S=newState();S.tlim=vremeIzbor();tKey=null;sel=null;mode='move';last=[];log=[];busy=false;vsAI=$('mode').value==='ai';aiAll=$('mode').value==='aa';GEN++;duelOn=false;$('duel').classList.remove('on');document.body.classList.toggle('watch',aiAll);paused=false;pendingAI=false;plies=0;seenPos={};lastMv={w:null,b:null};
+function newGame(){pend=null;forced=null;ptMode=null;ptType=null;prev={};S=newState();S.tlim=vremeIzbor();if($('mode').value==='ai'&&store('sah-ranked')==='1')S.rk=rangOd(rangStanje().bod);tKey=null;sel=null;mode='move';last=[];log=[];busy=false;vsAI=$('mode').value==='ai';aiAll=$('mode').value==='aa';GEN++;duelOn=false;$('duel').classList.remove('on');document.body.classList.toggle('watch',aiAll);paused=false;pendingAI=false;plies=0;seenPos={};lastMv={w:null,b:null};
   const pb=$('pause');if(pb){pb.style.display=aiAll?'':'none';pb.textContent='⏸ Pauza'}
   if(aiAll)busy=true;render();if(aiAll)aiLater(1200)}
 /* ---- dvoboj: lovac napada konja ---- */
@@ -801,13 +801,17 @@ function shrink(s){
   const last=shLast(s);
   // kad nestanu sva polja pobjeđuje onaj čiji kralj ima više blokova, pa jača vojska i poeni
   const score=col=>{let v=0;each(s,p=>{if(p.c===col)v+=p.t==='k'?p.tw*1000:VAL[p.t]});return v+s.pts[col]/10};
-  const w=score('w'),b=score('b');
+  const w=score('w'),b=score('b'),kraljevi=[];each(s,p=>{if(p.t==='k')kraljevi.push({c:p.c,tw:p.tw})});
   let msg=last?'🧱 Nestala su sva polja':`🧱 Ruše se ${axis?'kolone sa strane':'redovi naprijed i nazad'}`;
   const L=s.lim.slice(),i=axis*2;L[i]++;L[i+1]--;s.lim=L;
   each(s,(p,r,c)=>{if(!gone(s,r,c))return;if(p.t==='k'&&!last){kings.push([p,r,c]);s.b[r][c]=null}else kill(r,c)});
   for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(gone(s,r,c)&&s.h[r*8+c]<1e5){s.h[r*8+c]=1e6;if(s.fx)s.fx.unshift({r,c,t:(r+c)%2?'fall d':'fall l'})} // kamen puca i propada
   s.stage++;
-  if(last){s.over=w>b?'w':b>w?'b':'d';return msg}
+  if(last){s.over=w>b?'w':b>w?'b':'d';
+    const kule={w:0,b:0};for(const x of kraljevi)kule[x.c]=x.tw;
+    s.why='Nestala su sva polja. '+(s.over==='d'?'Sve je bilo izjednačeno.':kule.w!==kule.b?`Pobednikov kralj je imao više blokova kule (${Math.max(kule.w,kule.b)} prema ${Math.min(kule.w,kule.b)}).`:'Kule su bile iste, a pobednik je imao jaču vojsku i poene.');
+    s.bw=kule.w;
+    return msg}
   for(const[k,r,c]of kings){
     if(k.tw<=0){dead.push(k.c);F({r,c,t:'boom'});msg+=` — ${nm(k)} je pao!`;continue}
     k.tw--;msg+=` — ${nm(k)} gubi blok kule (ostalo ${k.tw})`;
@@ -1072,12 +1076,64 @@ const SFX=(()=>{
   return api;
 })();
 
+/* ---- rangirana partija protiv računara: što više poena, to jači protivnik ---- */
+const RANG=[
+  {n:'Seljak',od:0,lvl:1,rand:.5,err:.75,spear:.15,bod:10,bot:'lak'},
+  {n:'Štitonoša',od:100,lvl:2,rand:.18,err:.5,spear:.3,bod:25,bot:'srednji, ponekad pogreši'},
+  {n:'Vitez',od:300,lvl:2,rand:0,err:.4,spear:.35,bod:25,bot:'srednji'},
+  {n:'Vojvoda',od:600,lvl:3,rand:.08,err:.25,spear:.45,bod:50,bot:'težak'},
+  {n:'Kralj',od:1000,lvl:3,rand:0,err:.12,spear:.55,bod:50,bot:'najteži'}];
+const rangStanje=()=>{let d=null;try{d=JSON.parse(store('sah-rang'))}catch(_){}return d||{bod:0,pob:0,por:0,rem:0}};
+const rangOd=bod=>RANG.reduce((a,r,i)=>bod>=r.od?i:a,0);
+const rangira=()=>typeof S!=='undefined'&&S&&S.rk!=null;
+// zašto je partija gotova (i koliko ta pobeda vredi), iz zapisa poslednjeg poteza
+function krajPartije(){
+  if(S.why)return[S.why,.8];
+  const z=(log[0]||'')+' '+(log[1]||'');
+  return /dovučen do cilja/.test(z)?['Kraljica je dovukla protivničkog kralja do svog kraja table.',1.2]:
+    /opkoljen pešacima/.test(z)?['Pešaci su opkolili kralja sa svih strana.',2]:
+    /kralja koji je na podu/.test(z)?['Konj je preskočio kralja koji je ostao bez kule.',1.5]:
+    /je proboden!/.test(z)?['Koplje je pogodilo kralja koji je ostao bez kule.',1.5]:
+    /Kralj \([^)]*\) je uništen!|uništen Kralj/.test(z)?['Topovska kugla je pogodila kralja koji je ostao bez kule.',1.2]:
+    /je pao!/.test(z)?['Rušenje table je odnelo kralja koji je ostao bez kule.',.8]:
+    /(uzima|pogođen) Kralj/.test(z)?['Kralj je pao od protivničke figure.',1.5]:['',1];
+}
+/* ---- zajednička rang lista (Supabase): adresa i javni ključ projekta; prazno = samo ovaj uređaj ---- */
+const BAZA={url:'https://bxepxjsasjpvbgmdxxzt.supabase.co',kljuc:'sb_publishable_3JQWEEpV5Cre3kFLq9prZg_0ZULA-T6'};
+const profil=()=>{try{return JSON.parse(store('sah-profil'))}catch(_){return null}};
+async function bazaZovi(put,telo){
+  const h={apikey:BAZA.kljuc,'Content-Type':'application/json'};if(BAZA.kljuc.startsWith('eyJ'))h.Authorization='Bearer '+BAZA.kljuc;
+  const r=await fetch(BAZA.url+'/rest/v1/'+put,{method:telo?'POST':'GET',headers:h,body:telo?JSON.stringify(telo):undefined});
+  const t=await r.text();if(!r.ok)throw new Error(t);return t?JSON.parse(t):null;
+}
+// šalje moje poene na listu (tiho: bez interneta se pošalje sledeći put)
+function posalji(){
+  const p=profil();if(!BAZA.url||!p||!p.id)return Promise.resolve();
+  const d=rangStanje();return bazaZovi('rpc/upis',{p_id:p.id,p_kljuc:p.kljuc,p_bod:d.bod,p_pob:d.pob,p_por:d.por,p_rem:d.rem}).catch(()=>{});
+}
+const cisto=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+// poraz oduzima pola osnovnih poena tog protivnika (nikad ispod nule)
+const kazna=rk=>Math.round(RANG[rk].bod/2);
+function upisiPoraz(d,rk){const k=Math.min(d.bod,kazna(rk));d.bod-=k;d.por++;return k}
+// napuštena rangirana partija (izlazak ili nova preko nje) računa se kao poraz, čim su obojica odigrali potez
+const napustaSeRang=()=>{try{const p=JSON.parse(store('sah-partija'));return p&&p.S&&p.S.rk!=null&&!p.S.over&&p.S.n>=2?p.S.rk:null}catch(_){return null}};
+function predajRang(){const rk=napustaSeRang();if(rk==null)return;const d=rangStanje();upisiPoraz(d,rk);store('sah-rang',JSON.stringify(d));posalji();try{localStorage.removeItem('sah-partija')}catch(_){}}
+// upis rezultata rangirane partije (samo jednom)
+function nagradi(){
+  if(!rangira()||!S.over||S.nagrada!=null)return;
+  const d=rangStanje(),r=RANG[S.rk];let n=0;
+  if(S.over==='w'){
+    let kula=S.bw||0;each(S,p=>{if(p.t==='k'&&p.c==='w')kula=p.tw});
+    n=Math.round(r.bod*krajPartije()[1])+(Math.ceil(S.n/2)<60?10:0)+3*kula;d.pob++;d.bod+=n}
+  else if(S.over==='b')n=-upisiPoraz(d,S.rk);else d.rem++;
+  S.nagrada=n;store('sah-rang',JSON.stringify(d));posalji();
+}
 /* ---- nivoi težine računara ---- */
 let AI_ERR=.4;const AI_COL={w:0,b:0}; // AI_COL: poseban nivo po boji (koristi se za probe)
-const levelOf=col=>AI_COL[col]||+($('level')&&$('level').value)||2;
-function setLevel(col){const l=levelOf(col);SPEAR_AI=[.15,.35,.55][l-1];AI_ERR=[.75,.4,.12][l-1]}
+const levelOf=col=>rangira()?RANG[S.rk].lvl:AI_COL[col]||+($('level')&&$('level').value)||2;
+function setLevel(col){const l=levelOf(col);SPEAR_AI=rangira()?RANG[S.rk].spear:[.15,.35,.55][l-1];AI_ERR=rangira()?RANG[S.rk].err:[.75,.4,.12][l-1]}
 // lak: u pola poteza igra bilo šta
-function aiEasy(s){if(Math.random()>.5)return null;
+function aiEasy(s,udeo=.5){if(Math.random()>udeo)return null;
   const acts=listActions(s,s.turn).filter(a=>a.k!=='l'&&(!forced||(a.fr[0]===forced[0]&&a.fr[1]===forced[1])));
   return acts.length?acts[Math.floor(Math.random()*acts.length)]:null}
 // težak: za najbolje poteze gleda još i svoj odgovor na protivnikov odgovor
@@ -1368,23 +1424,24 @@ function showMenu(){
       <button class="mbig sec hov" id="mplay">⚔ Nova partija</button>
       <button class="mbig sec hov" id="mtaj">⏳ Vreme po potezu: ${vremeIzbor()?vremeIzbor()+' s':'bez'}</button>
       <button class="mbig sec hov" id="mtheme">🏰 Izgled table</button>
-      <div class="mrow"><button class="msm" id="mrules">📜 Pravila</button><button class="msm" id="msnd">🔊 Zvuk i muzika</button></div></div>`;
+      <button class="mbig sec hov" id="mlb">🏆 Rang lista</button>
+      <div class="mrow"><button class="msm" id="mrules">📜 Pravila</button><button class="msm" id="mprof">👥 Profil</button><button class="msm" id="msnd">🔊 Zvuk i muzika</button></div></div>`;
     $('mtaj').onclick=()=>{const v=[0,30,60,90,120];store('sah-tajmer',String(v[(v.indexOf(vremeIzbor())+1)%v.length]));home()};
-    $('mrules').onclick=rules;$('mplay').onclick=kind;$('mtheme').onclick=themes;$('msnd').onclick=sounds;
+    $('mlb').onclick=board;$('mprof').onclick=profile;$('mrules').onclick=rules;$('mplay').onclick=kind;$('mtheme').onclick=themes;$('msnd').onclick=sounds;
     if(canGo)$('mcont').onclick=resume;
   };
   const resume=()=>{close();if(playing){render();if(isAI(S.turn)){busy=true;render();aiLater(500)}}else loadGame()};
   // meni otvoren usred partije: nastavi ili izađi na početni meni (partija ostaje sačuvana)
   const pause=()=>{
     m.classList.add('pauza');
-    m.innerHTML=`<div class="mbox"><h2>Pauza</h2><p class="msub">partija te čeka</p>
+    m.innerHTML=`<div class="mbox"><h2>Pauza</h2><p class="msub">partija te čeka</p>${!ONL&&napustaSeRang()!=null?`<p><b>⚠ Rangirana partija: izlazak se računa kao poraz (−${kazna(napustaSeRang())} poena).</b></p>`:''}
       <button class="mbig sec hov" id="mcont">▶ Nastavi igru</button>
       <button class="mbig sec hov" id="mexit">🚪 Izađi iz partije</button>
       <div class="mrow"><button class="msm" id="mrules">📜 Pravila</button><button class="msm" id="msnd">🔊 Zvuk i muzika</button></div></div>`;
     $('mcont').onclick=resume;$('mrules').onclick=rules;$('msnd').onclick=sounds;
     // izlazak briše partiju
     $('mexit').onclick=()=>{
-      if(ONL)NET.leave();else try{localStorage.removeItem('sah-partija')}catch(_){}
+      if(ONL)NET.leave();else{predajRang();try{localStorage.removeItem('sah-partija')}catch(_){}}
       saved=null;canGo=false;playing=false;root=home;home()};
   };
   let root=playing?pause:home;
@@ -1403,13 +1460,22 @@ function showMenu(){
     m.querySelectorAll('.mjac input').forEach(i=>{i.oninput=()=>{i.parentElement.querySelector('b').textContent=i.value+'%';SFX.jacina(i.dataset.k,i.value/100)};if(i.dataset.k==='zvuk')i.onchange=()=>SFX.coins()});
     $('mback').onclick=()=>root();
   };
-  const warn=()=>canGo?'<p><b>⚠ Nova partija briše onu koja je sačuvana.</b></p>':'';
-  const start=md=>{mode=md;store('sah-mod',mode);close();$('mode').value=mode;$('level').value=level;newGame()};
+  const warn=()=>canGo?`<p><b>⚠ Nova partija briše onu koja je sačuvana.${napustaSeRang()!=null?' Rangirana se računa kao poraz.':''}</b></p>`:'';
+  const start=md=>{mode=md;store('sah-mod',mode);store('sah-ranked','0');predajRang();close();$('mode').value=mode;$('level').value=level;newGame()};
   const kind=()=>{
     m.innerHTML=`<div class="mbox"><h2>Nova partija</h2><p class="msub">protiv koga igraš?</p>
-      <button class="mbig" id="mai">🤖 Protiv računara</button><button class="mbig" id="mtwo">👥 Dva igrača na istom ekranu</button><button class="mbig" id="monline">🌐 Preko interneta</button>
+      <button class="mbig" id="mrank">🏆 Rangirana partija</button><button class="mbig" id="mai">🤖 Protiv računara</button><button class="mbig" id="mtwo">👥 Dva igrača na istom ekranu</button><button class="mbig" id="monline">🌐 Preko interneta</button>
       ${warn()}<button class="msm" id="mback">← Nazad</button></div>`;
-    $('mai').onclick=levels;$('mtwo').onclick=()=>start('2');$('monline').onclick=()=>NET.screen();$('mback').onclick=home;
+    $('mrank').onclick=ranked;$('mai').onclick=levels;$('mtwo').onclick=()=>start('2');$('monline').onclick=()=>NET.screen();$('mback').onclick=home;
+  };
+  // rangirana: protivnik se bira sam, prema tvojim poenima
+  const ranked=()=>{
+    const d=rangStanje(),i=rangOd(d.bod),r=RANG[i],dalje=RANG[i+1];
+    m.innerHTML=`<div class="mbox"><h2>Rangirana partija</h2><p class="msub">ti si beli</p>
+      <p>Tvoj rang: <b>${r.n}</b> · ${d.bod} poena${dalje?`<br>Do ranga ${dalje.n} još ${dalje.od-d.bod}`:''}</p>
+      <p>Protivnik: <b>${r.bot}</b><br>Poraz: −${kazna(i)} poena</p>
+      <button class="mbig" id="mgo">⚔ Igraj</button>${warn()}<button class="msm" id="mback">← Nazad</button></div>`;
+    $('mgo').onclick=()=>{predajRang();store('sah-ranked','1');mode='ai';close();$('mode').value='ai';newGame()};$('mback').onclick=kind;
   };
   const levels=()=>{
     m.innerHTML=`<div class="mbox"><h2>Protiv računara</h2><p class="msub">ti si beli · izaberi težinu</p>
@@ -1417,6 +1483,39 @@ function showMenu(){
       <button class="mbig" id="mgo">⚔ Igraj</button>${warn()}<button class="msm" id="mback">← Nazad</button></div>`;
     m.querySelectorAll('.mopt').forEach(b=>b.onclick=()=>{level=b.dataset.v;store('sah-nivo',level);levels()});
     $('mgo').onclick=()=>start('ai');$('mback').onclick=kind;
+  };
+  // rang lista: tvoj rang, a kad je baza povezana i svi igrači
+  const board=()=>{
+    const d=rangStanje(),i=rangOd(d.bod),ja=profil();
+    m.innerHTML=`<div class="mbox"><h2>Rang lista</h2><p class="msub">najbolji vladari</p>
+      <p><b>${RANG[i].n}</b> · ${d.bod} poena<br>Pobede ${d.pob} · porazi ${d.por} · remi ${d.rem}</p>
+      <div id="mlista"><p>${BAZA.url?'Učitavam…':'Lista ostalih igrača dolazi uskoro.'}</p></div>
+      <table style="margin:8px auto;font-size:13px">${RANG.map((r,k)=>`<tr><td style="text-align:left;padding:0 10px">${k===i?`<b>${r.n}</b>`:r.n}</td><td style="text-align:right">od ${r.od}</td></tr>`).join('')}</table>
+      <button class="mbig" id="mback">← Nazad</button></div>`;
+    $('mback').onclick=()=>root();
+    if(!BAZA.url)return;
+    const lista=$('mlista');
+    posalji().then(()=>bazaZovi('igraci?select=id,ime,bod,pob&order=bod.desc&limit=20')).then(r=>{
+      lista.innerHTML=r.length?`<table style="margin:0 auto">${r.map((x,k)=>{const b=ja&&x.id===ja.id?['<b>','</b>']:['',''];return`<tr><td>${k+1}.</td><td style="text-align:left;padding:2px 12px">${b[0]}${cisto(x.ime)}${b[1]}</td><td style="text-align:right">${b[0]}${+x.bod}${b[1]}</td></tr>`}).join('')}</table>`:'<p>Još nema igrača.</p>';
+      if(!ja)lista.insertAdjacentHTML('beforeend','<p>Napravi <b>Profil</b> da se i ti pojaviš.</p>');
+    }).catch(()=>{lista.innerHTML='<p>Lista trenutno nije dostupna.</p>'});
+  };
+  // profil: samo nadimak, pregledač ga pamti
+  const profile=()=>{
+    const p=profil();
+    m.innerHTML=`<div class="mbox"><h2>Profil</h2><p class="msub">ime na rang listi</p>
+      ${p?`<p>Igraš kao <b>${cisto(p.ime)}</b>.</p>`:`<p><input id="mime" maxlength="16" placeholder="tvoj nadimak" style="font:inherit;padding:10px;width:80%;text-align:center;border:2px solid #a8854e;border-radius:10px"></p><button class="mbig" id="msave">✔ Napravi profil</button>`}
+      <p id="mgr"></p><button class="msm" id="mback">← Nazad</button></div>`;
+    $('mback').onclick=()=>root();
+    if(p)return;
+    $('msave').onclick=async()=>{
+      const ime=$('mime').value.trim(),gr=$('mgr'),dugme=$('msave');
+      if(ime.length<2){gr.textContent='Nadimak mora imati bar 2 slova.';return}
+      if(!BAZA.url){gr.textContent='Zajednička lista još nije povezana.';return}
+      dugme.disabled=true;gr.textContent='Čuvam…';
+      try{const r=await bazaZovi('rpc/prijava',{p_ime:ime});store('sah-profil',JSON.stringify({id:r.id,kljuc:r.kljuc,ime}));await posalji();profile()}
+      catch(e){dugme.disabled=false;gr.textContent=/duplicate|23505/.test(e.message)?'Taj nadimak je već zauzet.':'Nije uspelo, proveri internet.'}
+    };
   };
   const rules=()=>rulesPage(m,()=>root());
   const close=()=>{MENU=false;m.className=''};
@@ -1494,6 +1593,7 @@ function rulesPage(m,onBack){
     <p><em>Kretanje</em> ${move}</p><p><em>Moć</em> <small>(${time})</small></p>${list(power)}${notes?`<p class="rnote">${notes}</p>`:''}</section>`;
   const tabs=[
     ['🏆','Cilj',()=>
+      box('🏆','Rangirana partija',['Protivnik je računar koji jača kako skupljaš poene.','Sa nadimkom (<b>Profil</b> u meniju) vidiš se na zajedničkoj rang listi.','Pobeda: <b>10, 25 ili 50</b> poena prema jačini protivnika, puta način pobede: pešaci ×2; konj, koplje, lovac ili Vitez ×1,5; kraljica ili top ×1,2; rušenje table ×0,8.','Bonus: <b>+10</b> ako pobediš pre 60. poteza i <b>+3</b> za svaki blok tvog kralja.','Poraz oduzima pola osnovnih poena (<b>5, 13 ili 25</b>), a poeni ne idu ispod nule.','Izlazak iz rangirane partije ili nova preko nje računa se kao poraz.'])+
       box('👑','Kako se pobeđuje',['<b>Kraljica</b> uzme protivničkog kralja i dovuče ga do svog kraja table: tada se poraženom kralju ruše sve kule.','<b>Topovska kugla</b> sruši kralju sva 4 bloka kule, pa ga još jednom pogodi.','<b>Konj, lovac, Vitez ili Kopljanik</b> ruše mu blokove svojim moćima.','<b>Pešaci</b> ga opkole sa svih strana.'])+
       box('👥','Kako možeš igrati',['Klikni <b>Nova partija</b> u meniju, pa izaberi protiv koga igraš.','<b>Protiv računara</b>: ti si beli, biraš težinu (lak, srednji, težak).','<b>Dva igrača</b> na istom ekranu.','<b>☰ Meni</b> u partiji: nastavi ili izađi iz partije. Izlazak briše tu partiju.','Ako zatvoriš igru usred partije, kad je opet otvoriš čeka te pauza.','<b>Preko interneta</b>: jedan napravi sobu (beli), drugi ukuca kod (crni). Svako vidi svoje figure dole i samo svoju prodavnicu.','Preko interneta se u dvoboju napadnuti krije na svom telefonu, a napadač puca na svom.'])+
       box('⚔','Svaki potez',['Biraš: <b>pomeri</b> figuru ili <b>upotrebi njenu moć</b>.','Broj na figuri: koliko još svojih poteza ta figura čeka na moć.','<b>✦</b> znači da je moć spremna.','<b>Tajmer:</b> u glavnom meniju dugmetom <b>Vreme po potezu</b> biraš 30, 60, 90, 120 s ili bez (važi od sledeće nove partije). Kad istekne, potez je propušten.','Vreme stoji dok je otvoren meni, savet ili mini igra (dvoboj, top, kockanje). Računaru se ne meri.'])+
@@ -2471,7 +2571,7 @@ function render(){
   if(fx.some(f=>f.t==='boom'||f.t.startsWith('fall'))){stg.classList.remove('shake');void stg.offsetWidth;stg.classList.add('shake')}
   const side=S.turn==='w'?'Beli':'Crni';
   const st=$('status');st.className=S.over?'win':'';
-  shInfo();SFX.render();$('level').style.display=vsAI||aiAll?'':'none';saveGame();tipsCheck();setTimeout(alignPanel,0);
+  shInfo();SFX.render();$('level').style.display=(vsAI||aiAll)&&!rangira()?'':'none';saveGame();tipsCheck();setTimeout(alignPanel,0);
   // protiv računara i preko interneta panel je uvijek u boji mog tima, i dok protivnik igra
   const moja=ONL?ONL.me:vsAI?'w':null,gc=moja||(S.over&&S.over!=='d'?S.over:S.turn),tudji=!!moja&&S.turn!==moja;
   const[nasl,pod]=S.over?(S.over==='d'?['Remi!','🤝 nema pobednika']:['Pobeda!',`pobedio je ${S.over==='w'?'beli':'crni'}`]):busy?(aiAll?[side,'računar igra…']:['Računar','razmišlja…']):tudji?[ONL?'Protivnik':'Računar','na potezu']:[side,forced?'mora da pomeri konja':'na potezu'];
@@ -3105,7 +3205,7 @@ function confetti(cv,kind){
 function open(over){
   close();const k=over==='d'?'d':over,box=document.createElement('div');box.id='win';box.className=k;
   const who=over==='w'?'Belo kraljevstvo slavi!':over==='b'?'Goblini su osvojili tvrđavu!':'Nijedno kraljevstvo nije palo.';
-  box.innerHTML=`<div class="zraci"></div><canvas></canvas><div class="kutija"><div class="junak">${tokSVG('k',over==='b'?'b':'w')}</div><h2>${over==='d'?'Remi!':'Pobeda!'}</h2><p>${who}</p><button data-a="new">⚔ Nova partija</button><button class="tiho" data-a="look">👁 Pogledaj tablu</button><button class="tiho" data-a="menu">☰ Meni</button></div>`;
+  box.innerHTML=`<div class="zraci"></div><canvas></canvas><div class="kutija"><div class="junak">${tokSVG('k',over==='b'?'b':'w')}</div><h2>${over==='d'?'Remi!':'Pobeda!'}</h2><p>${who}</p>${over==='d'&&!S.why?'':`<p class="zasto">${krajPartije()[0]}</p>`}${rangira()?`<p class="zasto"><b>${over==='w'?'+'+S.nagrada+' poena':over==='b'?S.nagrada+' poena':'Remi: poeni ostaju isti'}</b><br>Ukupno ${rangStanje().bod} · rang ${RANG[rangOd(rangStanje().bod)].n}</p>`:''}<button data-a="new">⚔ Nova partija</button><button class="tiho" data-a="look">👁 Pogledaj tablu</button><button class="tiho" data-a="menu">☰ Meni</button></div>`;
   document.body.appendChild(box);confetti(box.querySelector('canvas'),k);
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;close();if(a==='new')newGame();else if(a==='menu')showMenu()});
 }
@@ -3113,7 +3213,7 @@ const draw=render;
 render=function(){
   draw.apply(this,arguments);
   if(!S.over){shown=false;clearTimeout(timer);close();return}
-  if(shown||MENU)return;shown=true;
+  if(shown||MENU)return;shown=true;nagradi();
   const over=S.over;timer=setTimeout(()=>{if(S.over===over&&!MENU)open(over);else shown=false},1600); // prvo se odigra zadnji potez
 };
 })();
