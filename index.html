@@ -1484,19 +1484,28 @@ function showMenu(){
     m.querySelectorAll('.mopt').forEach(b=>b.onclick=()=>{level=b.dataset.v;store('sah-nivo',level);levels()});
     $('mgo').onclick=()=>start('ai');$('mback').onclick=kind;
   };
-  // rang lista: tvoj rang, a kad je baza povezana i svi igrači
+  // rang lista: moja kartica, pa svi igrači, pa pregled rangova
   const board=()=>{
-    const d=rangStanje(),i=rangOd(d.bod),ja=profil();
-    m.innerHTML=`<div class="mbox"><h2>Rang lista</h2><p class="msub">najbolji vladari</p>
-      <p><b>${RANG[i].n}</b> · ${d.bod} poena<br>Pobede ${d.pob} · porazi ${d.por} · remi ${d.rem}</p>
-      <div id="mlista"><p>${BAZA.url?'Učitavam…':'Lista ostalih igrača dolazi uskoro.'}</p></div>
-      <table style="margin:8px auto;font-size:13px">${RANG.map((r,k)=>`<tr><td style="text-align:left;padding:0 10px">${k===i?`<b>${r.n}</b>`:r.n}</td><td style="text-align:right">od ${r.od}</td></tr>`).join('')}</table>
+    const d=rangStanje(),i=rangOd(d.bod),r=RANG[i],dalje=RANG[i+1],ja=profil();
+    const pct=dalje?Math.round(100*(d.bod-r.od)/(dalje.od-r.od)):100;
+    m.innerHTML=`<div class="mbox rl"><h2>Rang lista</h2><p class="msub">najbolji vladari</p>
+      <div class="rl-ja">
+        <div class="rl-vrh"><span><small>${ja?cisto(ja.ime):'tvoj rang'}</small><b>${r.n}</b></span><span class="rl-poeni"><b>${d.bod}</b><small>poena</small></span></div>
+        <div class="rl-bar"><i style="width:${pct}%"></i></div>
+        <p>${dalje?`Još <b>${dalje.od-d.bod}</b> do ranga ${dalje.n}`:'Najviši rang!'}</p>
+        <div class="rl-bilans"><span class="p"><b>${d.pob}</b>pobede</span><span class="g"><b>${d.por}</b>porazi</span><span><b>${d.rem}</b>remi</span></div>
+      </div>
+      <h3>Igrači</h3>
+      <div id="mlista" class="rl-lista"><p>${BAZA.url?'Učitavam…':'Lista ostalih igrača dolazi uskoro.'}</p></div>
+      <h3>Rangovi</h3>
+      <div class="rl-rangovi">${RANG.map((x,k)=>`<span class="${k===i?'ja':''}"><b>${x.n}</b>od ${x.od}</span>`).join('')}</div>
       <button class="mbig" id="mback">← Nazad</button></div>`;
     $('mback').onclick=()=>root();
     if(!BAZA.url)return;
     const lista=$('mlista');
-    posalji().then(()=>bazaZovi('igraci?select=id,ime,bod,pob&order=bod.desc&limit=20')).then(r=>{
-      lista.innerHTML=r.length?`<table style="margin:0 auto">${r.map((x,k)=>{const b=ja&&x.id===ja.id?['<b>','</b>']:['',''];return`<tr><td>${k+1}.</td><td style="text-align:left;padding:2px 12px">${b[0]}${cisto(x.ime)}${b[1]}</td><td style="text-align:right">${b[0]}${+x.bod}${b[1]}</td></tr>`}).join('')}</table>`:'<p>Još nema igrača.</p>';
+    posalji().then(()=>bazaZovi('igraci?select=id,ime,bod,pob,por&order=bod.desc&limit=20')).then(rows=>{
+      lista.innerHTML=rows.length?`<div class="rl-red rl-glava"><span>#</span><span>Igrač</span><span>P / I</span><span>Poeni</span></div>`+
+        rows.map((x,k)=>`<div class="rl-red${ja&&x.id===ja.id?' ja':''}"><span class="rl-mesto${k<3?' m'+(k+1):''}">${k+1}</span><span class="rl-ime"><b>${cisto(x.ime)}</b><small>${RANG[rangOd(+x.bod)].n}</small></span><span>${+x.pob} / ${+x.por}</span><span class="rl-bod">${+x.bod}</span></div>`).join(''):'<p>Još nema igrača.</p>';
       if(!ja)lista.insertAdjacentHTML('beforeend','<p>Napravi <b>Profil</b> da se i ti pojaviš.</p>');
     }).catch(()=>{lista.innerHTML='<p>Lista trenutno nije dostupna.</p>'});
   };
@@ -1569,6 +1578,32 @@ function startUp(){
   .mbig.sec.hov:hover,.mbig.sec.hov:focus-visible{background:linear-gradient(#a5341a,#641a08)}
   .msm.taj.sel{border-color:#8a1c10;background:linear-gradient(#7d2a14,#4f1608);color:#ffe9b0}
   #status .baner{position:relative}
+  .rl h3{margin:14px 0 6px;font-variant:small-caps;letter-spacing:.08em;font-size:17px}
+  .rl p{margin:6px 0}
+  .rl-ja{border:2px solid #f3d584;border-radius:14px;padding:10px 14px;background:linear-gradient(#7d2a14,#4f1608);color:#ffe9b0}
+  .rl-vrh{display:flex;justify-content:space-between;align-items:center;text-align:left}
+  .rl-vrh span{display:flex;flex-direction:column}.rl-vrh b{font-size:24px}.rl-vrh small{font-size:12px;opacity:.8}
+  .rl-poeni{text-align:right}
+  .rl-bar{height:10px;margin-top:8px;border-radius:6px;background:#0006;overflow:hidden}.rl-bar i{display:block;height:100%;background:linear-gradient(90deg,#e8941c,#ffd54a)}
+  .rl-ja p{font-size:13px}
+  .rl-bilans,.rl-rangovi{display:flex;gap:6px}
+  .rl-bilans span,.rl-rangovi span{flex:1;min-width:0;display:flex;flex-direction:column;border-radius:9px;padding:4px 2px;font-size:11px}
+  .rl-bilans span{background:#0004}.rl-bilans b{font-size:18px}.rl-bilans .p b{color:#b6f08a}.rl-bilans .g b{color:#ff9d8a}
+  .rl-lista{max-height:min(34vh,330px);overflow:auto;border:2px solid #a8854e;border-radius:12px;background:#fff6dd99}
+  .rl-red{display:grid;grid-template-columns:38px 1fr 62px 58px;align-items:center;gap:4px;padding:5px 8px;border-bottom:1px solid #a8854e55}
+  .rl-red:last-child{border-bottom:0}.rl-red:nth-child(odd){background:#c9a96a26}
+  .rl-red.ja{background:#ffd54a66;box-shadow:inset 4px 0 0 #8a1c10}
+  .rl-glava{position:sticky;top:0;background:#d9bd85!important;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+  .rl-glava span:nth-child(2),.rl-ime{text-align:left}
+  .rl-ime{display:flex;flex-direction:column;min-width:0}.rl-ime b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl-ime small{font-size:11px;opacity:.7}
+  .rl-mesto{justify-self:center;width:24px;height:24px;line-height:24px;border-radius:50%;font-weight:700;font-size:13px}
+  .rl-mesto.m1,.rl-mesto.m2,.rl-mesto.m3{border:2px solid #5a3a18;line-height:20px;box-shadow:0 0 0 2px #fff6 inset}
+  .rl-mesto.m1{background:#ffd54a}.rl-mesto.m2{background:#d9dee6}.rl-mesto.m3{background:#d98e4f}
+  .rl-bod{text-align:right;font-weight:700;font-size:16px;padding-right:4px}
+  .rl-rangovi span{border:2px solid #a8854e;background:#fff6dd99}
+  .rl-rangovi span.ja{border-color:#8a1c10;background:linear-gradient(#7d2a14,#4f1608);color:#ffe9b0}
+  .rl-rangovi b{font-size:12px;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:420px){.rl-rangovi{gap:3px}.rl-rangovi b{font-size:10px;letter-spacing:-.02em}}
 `;
   st.textContent+=RULES_CSS+ORB_CSS+SCENA_CSS;document.head.appendChild(st);
   document.body.insertAdjacentHTML('beforeend',menuScene()); // pozadina menija, vidi se dok je meni otvoren
