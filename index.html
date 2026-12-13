@@ -1773,10 +1773,10 @@ addEventListener('resize',alignPanel);
 function powerOrbs(){
   const bd=$('board');if($('orbbar'))$('orbbar').remove();if($('actions'))$('actions').remove();if(S.over||busy||isAI(S.turn)||waiting())return;
   // dugmad moći stoje na desnom panelu, a kad je panel ispod table (telefon, uzak prozor) u traci na dnu ekrana
-  const panel=document.querySelector('.panel'),below=matchMedia('(pointer:coarse)').matches||panel.getBoundingClientRect().left<$('stage').getBoundingClientRect().right;
+  const panel=document.querySelector('.panel'),below=matchMedia('(max-width:700px),(orientation:portrait) and (max-width:1100px)').matches||panel.getBoundingClientRect().left<$('stage').getBoundingClientRect().right;
   const add=(r,c,cls,icon,label,fn)=>{
     let box=$(below?'orbbar':'actions');
-    if(!box){box=document.createElement('div');box.id=below?'orbbar':'actions';if(below)((matchMedia('(max-width:700px)').matches&&$('orbslot'))||document.body).appendChild(box);else($('shred')||$('shrink')).after(box)}
+    if(!box){box=document.createElement('div');box.id=below?'orbbar':'actions';if(below)((matchMedia('(max-width:700px),(orientation:portrait) and (max-width:1100px)').matches&&$('orbslot'))||document.body).appendChild(box);else($('shred')||$('shrink')).after(box)}
     const b=document.createElement('button');b.className='orb '+cls;b.innerHTML=`<i>${icon}</i><span>${label}</span>`;b.title=label;
     b.onclick=e=>{e.stopPropagation();fn()};box.appendChild(b)};
   // spajanje u Topdžiju: dugme stoji i na partneru, pa se pravi jednim klikom
@@ -3297,8 +3297,8 @@ const st=document.createElement('style');st.textContent=`
 .shop.nev{display:none!important}
 #topbar{display:none}
 #donji{display:none}
-@media(min-width:900px){#donji{display:flex}}
-@media(min-width:900px){
+@media (min-width:900px) and (orientation:landscape),(min-width:1101px){#donji{display:flex}}
+@media (min-width:900px) and (orientation:landscape),(min-width:1101px){
   :root{--bs:min(max(480px,min(calc(100vh - 150px),760px)),calc(100vw - 480px))}
   .wrap{display:grid!important;grid-template-columns:var(--bs) 360px;grid-template-rows:auto 1fr;column-gap:44px;row-gap:14px;justify-content:center;align-items:start;max-width:none!important}
   .bcol{display:contents!important}
@@ -3316,7 +3316,7 @@ const st=document.createElement('style');st.textContent=`
   .panel>.shop .shopit{padding:2px 2px 4px;gap:1px}
   #donji #histbtn{margin:4px 0}
 }
-@media(max-width:700px){
+@media (max-width:700px),(orientation:portrait) and (max-width:1100px){
   :root{--bs:calc(100vw - 28px)}
   body{padding:6px 4px 90px!important;overflow-x:hidden}
   h1{font-size:22px!important;margin:2px 44px 0!important}
@@ -3371,9 +3371,14 @@ const st=document.createElement('style');st.textContent=`
   .mbox h2{font-size:24px!important}
   .mrow{gap:5px!important}
   .mopt{padding-left:3px!important;padding-right:3px!important}
+}
+/* uspravan tablet: isti raspored kao na telefonu, a tabla se ograniči i po visini da stane i prodavnica; položen ide kao kompjuter */
+@media(orientation:portrait) and (min-width:701px) and (max-width:1100px){
+  :root{--bs:min(calc(100vw - 32px),calc(100vh - 420px))}
+  .bcol #stage,.bcol #stage #board{width:var(--bs)!important;height:var(--bs)!important;max-width:none!important}
+  #topbar{width:var(--bs)}
 }`;
-document.head.appendChild(st);
-const uzak=matchMedia('(max-width:700px)'),sirok=matchMedia('(min-width:900px)');
+document.head.appendChild(st);const uzak=matchMedia('(max-width:700px),(orientation:portrait) and (max-width:1100px)'),sirok=matchMedia('(min-width:900px) and (orientation:landscape),(min-width:1101px)');
 // na širokom ekranu prodavnica i kartica figure (s potezima) mijenjaju mjesta
 let mjesto=null;
 function zamjena(panel){
