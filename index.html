@@ -1020,6 +1020,8 @@ const SFX=(()=>{
   /* muzika u pozadini: svečana dvorska tema (rogovi, truba, čembalo i tihi timpani), dovoljno mirna za razmišljanje */
   let mg=null,odjek=null,mtimer=0,mstep=0,mnext=0,music=true;
   try{music=localStorage.getItem('sah-muzika')!=='0'}catch(_){}
+  // dugmad u uglu više nema: ko je njima ugasio zvuk ili muziku, sada ima klizač na 0
+  try{if(mute){jacina.zvuk=0;mute=false;localStorage.setItem('sah-jacina-zvuk',0);localStorage.removeItem('sah-zvuk')}if(!music){jacina.muzika=0;music=true;localStorage.setItem('sah-jacina-muzika',0);localStorage.removeItem('sah-muzika')}}catch(_){}
   const OSM=.37,AKORD={C:[48,55,60,64],G:[43,50,55,59],a:[45,52,57,60],F:[41,48,53,57]},SLIJED=['C','G','a','F','C','F','G','C'];
   const TEMA=[null, // uvod i predah: samo čembalo i gudači
     [[67,4],[72,4], [74,3],[71,1],[67,4], [72,4],[76,2],[72,2], [69,4],[72,4], [76,3],[74,1],[72,4], [77,4],[76,2],[74,2], [74,4],[71,2],[67,2], [72,8]],
@@ -1062,10 +1064,8 @@ const SFX=(()=>{
   btn.style.cssText='position:fixed;top:10px;right:10px;z-index:90;display:flex;align-items:center;justify-content:center;padding:0;margin:0;line-height:1;box-sizing:border-box;font-size:20px;width:42px;height:42px;border-radius:50%;border:2px solid #c3985e;background:#382814;color:#fff;cursor:pointer';
   const paint=()=>{btn.textContent=mute?'🔇':'🔊';btn.title=mute?'Uključi zvukove':'Isključi zvukove'};paint();
   btn.onclick=()=>{mute=!mute;try{localStorage.setItem('sah-zvuk',mute?'0':'1')}catch(_){}paint();if(!mute)api.coins()};
-  document.body.appendChild(btn);
   mbtn.style.cssText=btn.style.cssText;mbtn.style.right='60px';mpaint();
   mbtn.onclick=()=>{music=!music;try{localStorage.setItem('sah-muzika',music?'1':'0')}catch(_){}mpaint();if(music)startMusic();else stopMusic()};
-  document.body.appendChild(mbtn);
   api.muzika=()=>({on:music,state:ac&&ac.state,step:mstep,gain:mg});
   api.jacina=(k,v)=>{if(v===undefined)return jacina[k];
     jacina[k]=v;try{localStorage.setItem('sah-jacina-'+k,v)}catch(_){}
