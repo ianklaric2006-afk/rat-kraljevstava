@@ -633,7 +633,7 @@ function aiOptions(s,col){
 function aiGamble(col){
   const opp=col==='w'?'b':'w';if(S.pts[col]<2||Math.random()<.5)return;
   const n=2;
-  const stake=1+Math.floor(Math.random()*Math.ceil(S.pts[col]/3)),won=Math.random()<.65;
+  const stake=1+Math.floor(Math.random()*Math.ceil(S.pts[col]/3)),won=Math.random()<.6;
   if(won){const take=Math.min(stake,S.pts[opp]);S.pts[opp]-=take;S.pts[col]+=take}else S.pts[col]-=stake;
   log.unshift(`${cap(col)}: kockanje (ulog ${stake}) — ${won?'dobio':'izgubio'}`);render();
 }
@@ -2214,7 +2214,7 @@ function cnSlika(t,c){
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   return o;
 }
-const CNJ=2.45/390; // jedinica scene po pikselu slike: svi likovi u istoj razmjeri
+const CNJ=2.1/390,CNTX=-.35; // CNTX: top stoji malo unazad da mu cijev ne viri u susjedno polje // jedinica scene po pikselu slike: svi likovi u istoj razmjeri
 function cnLik(g,t,c,x,y,okreni,alfa=1,vel=1){ // lik stoji na (x,y): sredina dolje
   const s=cnSlika(t,c);if(!s.ok)return;
   const k=CNJ*390/s.h*vel,cx=s.cx;
@@ -2266,7 +2266,7 @@ function cnBuild(r0,c0){
 }
 const cnLine=()=>{const[dr,dc]=DIRS[((CN.dir%4)+4)%4];let n=0,r=CN.r0+dr,c=CN.c0+dc;while(inb(r,c)){n++;r+=dr;c+=dc}return n};
 function cnPhys(){ // fizika leta (bez šuma)
-  const v=Math.sqrt(CN.pow)*11.6*CN.bias*(CN.vm||1),a=CN.ang,g=9.8,h0=1+1*Math.sin(a),dx0=.12+1*Math.cos(a),vs=v*Math.sin(a),vh=v*Math.cos(a);
+  const v=Math.sqrt(CN.pow)*11.6*CN.bias*(CN.vm||1),a=CN.ang,g=9.8,h0=1+1*Math.sin(a),dx0=.12+CNTX+1*Math.cos(a),vs=v*Math.sin(a),vh=v*Math.cos(a);
   const tL=(vs+Math.sqrt(vs*vs+2*g*h0))/g;return{v,a,g,h0,dx0,vs,vh,tL,dist:dx0+vh*tL}
 }
 // zajednički proračun leta (cnFire i nišanska linija); vm je mala slučajnost
@@ -2464,7 +2464,7 @@ function cnTop(g,now){ // top na drvenom lafetu; cijev se diže kako se namjesti
   const rub=(f,w=.065)=>{g.fillStyle=f;g.fill();g.strokeStyle=O;g.lineWidth=w;g.stroke()};
   const krug=(x,y,r,f,w=.05)=>{g.beginPath();g.arc(x,y,r,0,7);rub(f,w)};
   const crta=(boja,w,...t)=>{g.strokeStyle=boja;g.lineWidth=w;g.beginPath();g.moveTo(t[0],t[1]);for(let i=2;i<t.length;i+=2)g.lineTo(t[i],t[i+1]);g.stroke()};
-  g.save();g.translate(dx,0);g.lineJoin='round';g.lineCap='round';
+  g.save();g.translate(dx+CNTX,0);g.lineJoin='round';g.lineCap='round';
   // zakrivljena šipka lafeta: drvo, zlatni prstenovi i okrugli oslonac na tlu
   const P=[[.28,-.72],[-.52,-.7],[-.94,-.21]];
   const na=u=>[0,1].map(i=>(1-u)*(1-u)*P[0][i]+2*u*(1-u)*P[1][i]+u*u*P[2][i]);
@@ -2498,7 +2498,7 @@ function cnTop(g,now){ // top na drvenom lafetu; cijev se diže kako se namjesti
   g.restore();
 }
 function cnFitilj(g,now){ // fitilj na zadnjem kraju cijevi; plamen ga pojede pa top opali
-  const a=CN.shot?CN.shot.P.a:CN.ang,c=Math.cos(a),s=Math.sin(a),bx=.12-.3*c-.25*s,by=-1+.3*s-.25*c;
+  const a=CN.shot?CN.shot.P.a:CN.ang,c=Math.cos(a),s=Math.sin(a),bx=.12+CNTX-.3*c-.25*s,by=-1+.3*s-.25*c;
   const gori=CN.pali?Math.max(0,Math.min(1,(now-CN.pali-380)/420)):0;if(CN.shot||gori>=1)return;
   const tx=bx-.14,ty=by-.36,mx=bx-.2,my=by-.12,q=u=>[(1-u)*(1-u)*tx+2*u*(1-u)*mx+u*u*bx,(1-u)*(1-u)*ty+2*u*(1-u)*my+u*u*by];
   g.lineCap='round';const crta=(w,boja)=>{g.strokeStyle=boja;g.lineWidth=w;g.beginPath();g.moveTo(...q(gori));for(let i=1;i<=10;i++)g.lineTo(...q(gori+(1-gori)*i/10));g.stroke()};
@@ -2526,10 +2526,10 @@ function cnDraw(now){
   cnTlo(g,(-ox)/u-1,(W-ox)/u+1,(H-gy)/u+1,now);
   // oznake i sjenke ispod likova, pa likovi
   const sjena=(x,boja)=>{g.fillStyle='#00000066';g.beginPath();g.ellipse(x,.06,.78,.13,0,0,7);g.fill();g.strokeStyle=boja;g.lineWidth=.07;g.beginPath();g.ellipse(x,.07,.86,.15,0,0,7);g.stroke()};
-  const topdzija=CN.me.t==='g';if(topdzija){g.fillStyle='#00000066';g.beginPath();g.ellipse(-.4,.06,1.3,.15,0,0,7);g.fill();g.strokeStyle='#34d399';g.lineWidth=.07;g.beginPath();g.ellipse(-.4,.07,1.42,.18,0,0,7);g.stroke()}else sjena(-.1,'#34d399'); // Topdžija i njegov top dijele jedan veći krug
+  const topdzija=CN.me.t==='g';if(topdzija){g.fillStyle='#00000066';g.beginPath();g.ellipse(-.55,.06,1.3,.15,0,0,7);g.fill();g.strokeStyle='#34d399';g.lineWidth=.07;g.beginPath();g.ellipse(-.55,.07,1.42,.18,0,0,7);g.stroke()}else sjena(-.15,'#34d399'); // Topdžija i njegov top dijele jedan veći krug
   const dise=(k)=>Math.sin(now/420+k*1.7)*.025;
   if(topdzija){const e=now-CN.pali,nagib=CN.pali?(e<360?e/360:e<470?1:Math.max(0,1-(e-470)/300)):0; // nagne se, zapali fitilj i odmah se uspravi
-    g.save();g.translate(-.95,0);g.rotate(Math.min(1,nagib)*.3);cnLik(g,'g-',CN.me.c,0,.02+dise(0),false);g.restore()} // Topdžija stoji uz svoj top i pali ga bakljom
+    g.save();g.translate(-1.2,0);g.rotate(Math.min(1,nagib)*.3);cnLik(g,'g-',CN.me.c,0,.02+dise(0),false);g.restore()} // Topdžija stoji uz svoj top i pali ga bakljom
   for(const o of CN.cells){if(!o.p)continue;const x=o.k*CT;
     if(o.pad){const k=Math.min(1,Math.max(0,(now-o.pad.t0)/o.pad.d));o.y=o.pad.od+(o.pad.do-o.pad.od)*k*k;if(k>=1){o.pad=null;cnDim(x,o.y,8,.3,0,.3,'#a89a84',900)}}
     sjena(x,o.p.c===CN.col?'#34d399':'#fb7185');
@@ -2580,7 +2580,7 @@ function cnAiKula(a){ // računar puca u luku pod nasumičnim uglom; ako mu je k
   const[fr,fc]=a.fr,[tr,tc]=a.to,dr=Math.sign(tr-fr),dc=Math.sign(tc-fc),n=Math.abs(tr-fr)+Math.abs(tc-fc);if(n<2)return a;
   const kule=[];for(let k=1;k<n;k++){const q=S.b[fr+dr*k]&&S.b[fr+dr*k][fc+dc*k];if(q&&q.t==='k')kule.push({k,tw:q.tw})}
   if(!kule.length)return a;
-  const ang=cnRand(30,55)*Math.PI/180,g=9.8,h0=1+Math.sin(ang),dx0=.12+Math.cos(ang),d=n*CT-dx0,v=Math.sqrt(g*d*d/(2*Math.cos(ang)**2*(d*Math.tan(ang)+h0)));
+  const ang=cnRand(30,55)*Math.PI/180,g=9.8,h0=1+Math.sin(ang),dx0=.12+CNTX+Math.cos(ang),d=n*CT-dx0,v=Math.sqrt(g*d*d/(2*Math.cos(ang)**2*(d*Math.tan(ang)+h0)));
   const vs=v*Math.sin(ang),vh=v*Math.cos(ang),P={g,h0,dx0,vs,vh,tL:(vs+Math.sqrt(vs*vs+2*g*h0))/g},zid=cnUKulu(P,kule);
   return zid?{...a,to:[fr+dr*zid.k,fc+dc*zid.k]}:a}
 function aiShot(a){return cnAiKula(aiPromasaj(a))}
@@ -2720,46 +2720,208 @@ function openGrab(q,kp,done){
   $('gy').onclick=()=>{const kg=S.b[kp[0]][kp[1]];if(kg&&kg.t==='k'){kg.cap=true;kg.by=q.id;q.cd=INFO.q.cd;log.unshift(`${cap(q.c)}: ${nm(q)} prisvaja ${nm(kg)}`);last=[[kp[0],kp[1]],[kp[0],kp[1]]]}close()};
 }
 /* ---- kockanje: kralj pojede konja ---- */
+// crtani trkač s džokejom (gleda desno); i = 0 bijeli konj s crvenim, 1 crni konj s plavim
+function trkac(i){
+  const d=[{k:['#ffffff','#ece4d3','#b3a690'],g:['#ffffff','#ded8cc','#a39b8c'],b:['#ff7a62','#d7332c','#8a1a18'],n:'#d9b8a8',s:'#8d8069',l:'#ffffff',c:'#7a4a22'},
+           {k:['#7a6f88','#453f52','#1f1a27'],g:['#5a4f66','#2a2232','#0f0b14'],b:['#7fb6ff','#2f74d8','#173f86'],n:'#2a2430',s:'#120e18',l:'#9a8fb0',c:'#e8e0f0'}][i],O='#1d1008';
+  const gr=(id,c)=>`<linearGradient id="${id}${i}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`;
+  const k=`url(#tk${i})`,g=`url(#tg${i})`,b=`url(#tb${i})`,z=`url(#tz${i})`;
+  const crta=(p,c,w,o)=>`<path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" opacity="${o||1}"/>`;
+  // noga: but, koleno, cevanica, bela dokolenica, resice i kopito sa potkovicom
+  const noga=(x,y,cl,f,sara)=>`<g class="noga ${cl}"><path d="M${x-6.5} ${y}Q${x} ${y-6} ${x+6.5} ${y}Q${x+6} ${y+8} ${x+3} ${y+12}Q${x+5.5} ${y+14} ${x+3.2} ${y+16.5}L${x+4.2} ${y+23}H${x-3.6}L${x-2.8} ${y+16.5}Q${x-4.6} ${y+14} ${x-3} ${y+12}Q${x-6} ${y+7} ${x-6.5} ${y}Z" fill="${f}"/>
+${sara?`<path d="M${x-3} ${y+17}L${x+3.4} ${y+17}L${x+4.2} ${y+23}H${x-3.6}Z" fill="#fbf6ea" stroke-width="1.1"/>`:''}
+<path d="M${x-4.5} ${y+22}H${x+5}L${x+7} ${y+28}H${x-5.5}Z" fill="#3a2a1c"/>${crta(`M${x-5} ${y+26.8}H${x+6.4}`,'#c9ccd4',1.4)}${crta(`M${x-2} ${y+23.5}L${x-2.6} ${y+25.6}`,'#fff',1,.45)}</g>`;
+  return `<svg viewBox="0 -10 124 102" xmlns="http://www.w3.org/2000/svg"><defs>${gr('tk',d.k)}${gr('tg',d.g)}${gr('tb',d.b)}${gr('tz',['#fff0a6','#eab63a','#9a6a10'])}</defs>
+<ellipse class="sj" cx="62" cy="86" rx="42" ry="4" fill="#000" opacity=".3"/><g class="trup" stroke="${O}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+${noga(49,55,'z2',d.k[2],0)}${noga(73,55,'p2',d.k[2],1)}
+<path class="rep" d="M35 43C22 34 10 38 3 52C11 47 16 49 13 59C19 53 24 54 22 65C30 60 33 53 40 50Z" fill="${g}"/>
+<path d="M30 47C30 35 44 34 58 38C68 40 76 37 84 40C91 46 90 60 80 64C72 68 64 62 54 64C40 68 30 60 30 47Z" fill="${k}"/>
+${crta('M36 41Q46 37 57 41','#fff',2.4,i?.25:.8)}
+${noga(41,56,'z1',k,1)}${noga(81,56,'p1',k,0)}
+<path d="M70 41C76 31 80 19 90 13L103 24C96 32 93 44 87 55C80 55 73 50 70 41Z" fill="${k}"/>
+${crta('M97 27C91 34 89 42 86 49',d.s,1.3,.7)}
+<path d="M86 11L83 3Q90 4 92 11Z" fill="${g}"/>
+<path d="M91 10L90 0Q98 4 99 13Z" fill="${k}"/><path d="M92.5 9L92 4Q95.5 6.5 96.5 11Z" fill="#e7a59a" stroke="none"/>
+<path d="M88 13C96 7 106 12 109 21L119 33C122 39 117 45 110 43L101 39C93 39 86 31 86 23Z" fill="${k}"/>
+<path d="M112 29L119 33C122 39 117 45 110 43L106 41C106 35 108 31 112 29Z" fill="${d.n}"/>
+<ellipse cx="116" cy="35" rx="1.6" ry="2.1" fill="${O}" stroke="none" transform="rotate(-25 116 35)"/><path d="M110 41Q114 42.5 118 39.5" fill="none" stroke-width="1.2"/>
+${i?'':`<path d="M103 14Q108 20 111 27L108.5 28Q104 22 101 16Z" fill="#fff" stroke="none"/>`}
+<ellipse cx="100" cy="22" rx="4" ry="4.6" fill="#fff" stroke-width="1.3"/><circle cx="101.2" cy="22.6" r="2.8" fill="#5a3310" stroke="none"/><circle cx="101.5" cy="22.8" r="1.6" fill="${O}" stroke="none"/><circle cx="102.4" cy="21.3" r="1" fill="#fff" stroke="none"/><path d="M95 17.5Q99 13.5 105 17.5M104 16.8L107 15.5M102.5 15.4L104.5 13.2" fill="none" stroke-width="1.4"/>
+<path class="griva" d="M93 9C82 9 82 17 74 19C79 21 76 27 66 28C73 31 69 36 62 38C71 42 78 37 80 31C83 24 87 17 97 13Z" fill="${g}"/>
+<path d="M92 10C97 9 101 13 102 18C98 15 95 15 91 16Z" fill="${g}"/>
+<path d="M107 17L104 37M104 37L114 30M106.5 20Q98 17 93 12" fill="none" stroke="${d.b[2]}" stroke-width="2.4"/>
+<circle cx="105.3" cy="28" r="1.5" fill="${z}" stroke-width=".8"/><circle cx="108" cy="38.5" r="2.6" fill="none" stroke="#d9dde6" stroke-width="1.4"/>
+<path d="M41 39Q58 44 74 39L74 58Q58 66 42 57Z" fill="${b}"/>${crta('M43.5 54.5Q58 61.5 72 55.5',z,2.4)}
+<circle cx="49.5" cy="49" r="5.6" fill="#fffaf0" stroke-width="1.3"/><path d="${i?'M47.4 46.9Q49.6 45 51.6 47Q52.6 49 47.2 52.2H52.4':'M48 47L50.2 45.6V52.4M47.8 52.4H52.4'}" fill="none" stroke="${d.b[2]}" stroke-width="1.6"/>
+<path d="M55 41Q62 36 71 39L69 43Q62 41 56 44Z" fill="#7a4a22" stroke-width="1.3"/>
+<g class="jahac"><path d="M55 37L66 38L70 50L66 57H59L62 49L53 43Z" fill="#f6efe0"/>${crta('M57 40Q64 43 66.5 49.5','#b9ad97',1.1)}
+<path d="M58.5 50H67.5L65.5 61H59.5Z" fill="#2a1d12"/><path d="M58.5 50H67.5L67 53H59Z" fill="#8a5a2c" stroke-width="1.1"/><path d="M59 59.5H69Q70.5 62 68 62.5H59Z" fill="#2a1d12" stroke-width="1.3"/>${crta('M57 58.5h7.5v6h-9z','#d9dde6',1.3)}${crta('M58.6 58L55 57','#eab63a',1.4)}
+<path d="M50 39C48 26 56 19 65 22C71 25 71 32 68 38L58 42Z" fill="${b}"/>
+<path d="M57 26L61 30.5L57 35L53 30.5Z" fill="#fffaf0" stroke-width="1"/><path d="M52 37L68 33" fill="none" stroke="${z}" stroke-width="3"/><circle cx="60" cy="35" r="1.6" fill="#fff6c8" stroke-width=".8"/>
+${crta('M52 33Q51 28 55 24.5','#fff',1.6,.55)}
+<path d="M61 23Q66 27 71 23" fill="none" stroke="#fffaf0" stroke-width="2.6"/>
+<circle cx="67" cy="16" r="9" fill="#ffd9b0"/>
+<path d="M60 18Q58 17 58 20Q59 23 62 21" fill="#ffd9b0" stroke-width="1.2"/><path d="M59 15Q58 19 60 22L62 16Z" fill="#5a3310" stroke="none"/>
+<ellipse cx="71.5" cy="16.5" rx="1.7" ry="2.1" fill="${O}" stroke="none"/><circle cx="72" cy="15.8" r=".6" fill="#fff" stroke="none"/><path d="M69 13Q72 11.8 74.8 13.4" fill="none" stroke-width="1.3"/>
+<path d="M75.6 16.5Q78.5 19 75.6 20" fill="#ffd9b0" stroke-width="1.1"/><path d="M69.5 21.5Q72.5 24 75 21.8" fill="none" stroke-width="1.1"/><circle cx="68" cy="20" r="1.6" fill="#f08a6a" opacity=".55" stroke="none"/>
+<path d="M57 16C55 4 68 0 75 8Q78 12 80 13.5L68 13Q63 15 62 19Q58 20 57 16Z" fill="${b}"/>
+<circle cx="65.5" cy="3.6" r="2.6" fill="${z}" stroke-width="1.2"/>
+<path d="M60 27Q66 36 77 36" fill="none" stroke="${O}" stroke-width="8"/><path d="M60 27Q66 36 77 36" fill="none" stroke="${d.b[1]}" stroke-width="5"/><path d="M73 33.5L72.5 38.5" fill="none" stroke="#fffaf0" stroke-width="2.4"/>
+<circle cx="79" cy="36" r="3.6" fill="${d.c}"/>${crta('M78 34.6h3M78.4 36.6h3',O,.8,.6)}</g>
+<path d="M81 36Q96 46 108 39" fill="none" stroke="#5a3310" stroke-width="1.6"/>
+</g></svg>`;
+}
+function kockaSlika(){
+  const O='#1d1008';
+  const gr=(id,c)=>`<linearGradient id="${id}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`;
+  const z='url(#kcz)',v='url(#kcv)';
+  const novcic=(x,y)=>`<path d="M${x-22} ${y}v7a22 8 0 0 0 44 0v-7" fill="#b07c14"/><ellipse cx="${x}" cy="${y}" rx="22" ry="8" fill="${z}"/><ellipse cx="${x}" cy="${y}" rx="14" ry="4.6" fill="none" stroke="#9a6a10" stroke-width="1.6"/>`;
+  const stub=(x,y,n)=>Array.from({length:n},(_,i)=>novcic(x,y-i*9)).join('');
+  const lezi=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})"><ellipse rx="20" ry="13" fill="${z}"/><ellipse rx="13" ry="8" fill="none" stroke="#9a6a10" stroke-width="1.8"/><path d="M-6 3L-7-3L-3 0L0-5L3 0L7-3L6 3Z" fill="#9a6a10" stroke="none"/></g>`;
+  const sjaj=(x,y,s)=>`<path d="M${x} ${y-s}Q${x+s*.18} ${y-s*.18} ${x+s} ${y}Q${x+s*.18} ${y+s*.18} ${x} ${y+s}Q${x-s*.18} ${y+s*.18} ${x-s} ${y}Q${x-s*.18} ${y-s*.18} ${x} ${y-s}Z" fill="#fff0a6" stroke="none"/>`;
+  return `<svg viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg"><defs>${gr('kcz',['#fff0a6','#eab63a','#9a6a10'])}${gr('kcv',['#d9a95c','#a8743a','#6e4420'])}
+${gr('kcm',['#eef1f6','#9aa1ae','#4d535f'])}<radialGradient id="kcs" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#ffd978" stop-opacity=".85"/><stop offset=".55" stop-color="#a8502a" stop-opacity=".35"/><stop offset="1" stop-color="#2a100c" stop-opacity="0"/></radialGradient></defs>
+<rect width="600" height="240" fill="#3a1712"/><rect width="600" height="240" fill="url(#kcs)"/>
+<g stroke="#ffd978" stroke-width="10" opacity=".12"><path d="M300 110L120 0M300 110L230 0M300 110L370 0M300 110L480 0M300 110L600 50M300 110L0 50"/></g>
+<g stroke="${O}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M-4 172H604V244H-4Z" fill="${v}"/><path d="M-4 172H604V184H-4Z" fill="#c8954c"/><path d="M0 208H600M150 186V206M430 186V206M270 210V240" fill="none" stroke="#5a3718" stroke-width="2"/>
+<g fill="#2a1406" opacity=".35" stroke="none"><ellipse cx="300" cy="192" rx="92" ry="8"/><ellipse cx="502" cy="216" rx="84" ry="9"/><ellipse cx="110" cy="214" rx="78" ry="8"/></g>
+<g transform="translate(0 16)"><path d="M248 172L228 144C200 104 204 46 250 24C280 10 320 10 350 24C396 46 400 104 372 144L352 172L322 160L342 130C362 98 360 66 334 52C314 42 286 42 266 52C240 66 238 98 258 130L278 160Z" fill="url(#kcm)" stroke-width="4"/>
+<path d="M220 104C212 72 224 42 252 30C266 23 280 20 296 20" fill="none" stroke="#fff" stroke-width="4.5" opacity=".6"/>
+<path d="M255 163L237 137C213 100 217 52 255 34C281 22 319 22 345 34C383 52 387 100 363 137L345 163" fill="none" stroke="#f4f6fa" stroke-width="2.5" opacity=".55"/>
+<path d="M248 172L278 160L271 148L241 162ZM352 172L322 160L329 148L359 162Z" fill="#6b7280" stroke-width="3"/>
+<path d="M254 150L234 122C222 100 222 76 234 60M346 150L366 122C378 100 378 76 366 60" fill="none" stroke="#4a4f5a" stroke-width="3"/>
+<g fill="#23252b" stroke-width="2"><path d="M232 66l9-4 3 9-9 4ZM225 92l10-2 1 10-10 1ZM234 118l9-4 5 8-9 5ZM368 66l-9-4-3 9 9 4ZM375 92l-10-2-1 10 10 1ZM366 118l-9-4-5 8 9 5Z"/></g>
+<g fill="#e6e9ef" stroke="none"><circle cx="237" cy="66" r="1.8"/><circle cx="229" cy="93" r="1.8"/><circle cx="239" cy="120" r="1.8"/><circle cx="363" cy="66" r="1.8"/><circle cx="371" cy="93" r="1.8"/><circle cx="361" cy="120" r="1.8"/></g></g>
+${stub(62,196,9)}${stub(112,206,5)}${stub(152,200,7)}
+<g fill="url(#kcz)"><ellipse cx="482" cy="86" rx="12" ry="15" transform="rotate(-24 482 86)"/><ellipse cx="520" cy="87" rx="12" ry="15" transform="rotate(20 520 87)"/><ellipse cx="501" cy="82" rx="13" ry="16"/></g>
+<path d="M462 106C424 140 418 190 442 208C470 222 540 222 562 204C584 184 572 138 534 106C546 92 552 82 548 76C530 88 518 70 500 82C482 68 468 86 450 76C446 86 452 96 462 106Z" fill="#b98a54"/>
+<path d="M456 130C436 156 434 188 450 200" fill="none" stroke="#f0cf96" stroke-width="5" opacity=".7"/><path d="M548 130C566 156 570 184 556 200" fill="none" stroke="#6e4420" stroke-width="5" opacity=".7"/>
+<path d="M459 103Q498 115 537 103" fill="none" stroke="#8a1a18" stroke-width="10"/><path d="M500 111l-10 26M502 111l12 24" fill="none" stroke="#8a1a18" stroke-width="5"/>
+<path d="M452 196Q501 212 556 194" fill="none" stroke="#6e4420" stroke-width="2.5" stroke-dasharray="7 7"/>
+<circle cx="500" cy="168" r="35" fill="none" stroke="#6e4420" stroke-width="2.5" stroke-dasharray="6 6"/>
+<circle cx="500" cy="168" r="28" fill="${z}"/><path d="M484 178L481 157L492 166L500 152L508 166L519 157L516 178Z" fill="#9a6a10" stroke-width="2"/>
+${lezi(196,218,-8)}${lezi(402,214,12)}${lezi(438,226,-6)}${lezi(316,222,6)}${lezi(578,220,14)}
+</g>
+${sjaj(196,62,14)}${sjaj(414,48,18)}${sjaj(92,96,10)}${sjaj(548,52,11)}${sjaj(300,86,9)}</svg>`;
+}
+const TR_ZASTAVA='<svg class="tr-zn" viewBox="0 0 40 34"><path d="M6 2V32" stroke="#1d1008" stroke-width="4" stroke-linecap="round"/><path d="M6 2V32" stroke="#a97c42" stroke-width="2"/><path d="M8 3Q18 0 24 4T37 4V20Q30 23 24 20T8 19Z" fill="#fff" stroke="#1d1008" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 3Q12 2 15 2.500V10.500Q12 10 8 11ZM23 4Q27 6 30 5V13Q27 14 23 12ZM15 10.500Q19 10 23 12V20Q19 18 15 18.500ZM30 13L37 12V20Q34 21 30 21Z" fill="#1d1008"/></svg>';
 function openGamble(col,done){
   duelOn=true;
   const ov=$('duel'),box=$('duelbox'),opp=col==='w'?'b':'w',mine=S.pts[col];
   if(!$('gstyle')){const st=document.createElement('style');st.id='gstyle';st.textContent=`
+  #duelbox.trka{width:min(95vw,640px);padding:18px 16px}
+  .trka h2{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4px;font-size:27px;font-variant:small-caps;letter-spacing:1px;color:#5a1a10}
+  .tr-zn{width:34px;height:29px}.tr-zn.l{transform:scaleX(-1)}
+  .trka .tr-crta{height:3px;margin:6px auto 10px;width:70%;background:linear-gradient(90deg,transparent,#a8853f,transparent)}
   .gbtns{display:flex;gap:10px}.gbtns .pw{margin:0}.pw.gno{background:#3a3326;box-shadow:none}
-  .gstake{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 14px;font-size:20px}.gstake input{flex:1;max-width:280px}
-  .gpick{display:flex;gap:10px;margin-top:6px}.gpick button{flex:1;padding:14px 6px;border-radius:10px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,#1b1408);color:#fff;font-weight:700;font-size:15px;cursor:pointer}.gpick button span{display:block;font-size:34px}
-  .gpick button:hover{background:color-mix(in srgb,var(--c) 45%,#1b1408)}
-  .gtrack{position:relative;background:#27472f;border-radius:8px;overflow:hidden;margin:8px 0;border:2px solid #14241b}
-  .glane{position:relative;height:62px;border-bottom:2px dashed #ffffff30;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 34%,transparent),transparent 70%)}
-  .glane.gwin{box-shadow:inset 0 0 0 2px var(--c),0 0 14px var(--c)}
-  .gname{position:absolute;left:8px;top:2px;font-size:11px;font-weight:700;color:var(--c);text-shadow:0 1px 2px #000}
-  .ghorse{position:absolute;left:34px;top:8px;font-size:46px;line-height:1;filter:drop-shadow(0 0 5px var(--c))}
-  .ghorse i{display:inline-block;transform:scaleX(-1)}.ghorse::after{content:"";position:absolute;left:38%;top:24%;width:14px;height:11px;border-radius:3px;background:var(--c);border:1px solid #0008}
-  .gfin{position:absolute;right:10px;top:0;bottom:0;width:8px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/8px 8px}`;document.head.appendChild(st)}
-  const close=()=>{ov.classList.remove('on');duelOn=false;render();done()};
+  .tr-scena{position:relative;border:3px solid #4a2c14;border-radius:10px;box-shadow:0 0 0 2px #a8853f,0 6px 14px #0006;overflow:hidden;margin:0 0 12px;background:linear-gradient(#5d8a3a 0,#5d8a3a 92px,#b98a54 92px,#96693a)}
+  .tr-brda{display:block;width:100%;height:92px}
+  .tr-par{display:flex;justify-content:space-around;align-items:flex-end;padding:0 6px 8px}.tr-par svg{width:44%;max-width:230px}
+  .tr-kocka svg{display:block;width:100%}.tr-kocka{background:#3a1712}
+  .tr-vs{align-self:center;font:900 26px Georgia,serif;color:#fff0a6;text-shadow:0 2px 0 #1d1008,0 0 8px #1d1008}
+  .gstake{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 14px}.gstake input{flex:1;max-width:300px;accent-color:#a3231d;height:28px}
+  .gpoen{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:104px;margin-right:50px;position:relative;left:-14px}.gpoen i{font-style:normal;font-size:34px;line-height:1}.gpoen i img,.gpoen i svg{width:46px!important;height:46px!important;vertical-align:middle}.gpoen b{font:900 28px Georgia,serif;color:#3a2008}
+  .gpick{display:flex;gap:12px;margin-top:8px}.gpick button{flex:1;min-width:0;padding:0 0 10px;border-radius:12px;border:3px solid #4a2c14;background:linear-gradient(#cfe8f7 0 58%,#b98a54 58%,#96693a);box-shadow:0 0 0 2px #a8853f,0 5px 0 #3a200c;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .gpick svg{display:block;width:92%;margin:4px auto 0}
+  .gpick em{display:inline-block;margin-top:6px;padding:5px 20px;border-radius:30px;background:var(--c);border:2px solid #1d1008;color:#fff;font:700 16px Georgia,serif;font-style:normal;text-shadow:0 1px 2px #000}
+  .gpick button:hover,.gpick button:focus-visible{transform:translateY(-4px);box-shadow:0 0 0 3px var(--c),0 9px 0 #3a200c}
+  .gtrack{position:relative}
+  .tr-ograda{height:16px;background:repeating-linear-gradient(90deg,#f3e7cc 0 5px,transparent 5px 34px),linear-gradient(transparent 4px,#f3e7cc 4px 8px,transparent 8px);filter:drop-shadow(0 1px 0 #1d1008)}
+  .glane{position:relative;height:100px;border-top:2px solid #f3e7cc66;background:radial-gradient(#0000001c 1.5px,transparent 2px) 0 0/17px 13px}
+  .gname{position:absolute;left:8px;top:6px;padding:2px 10px;border-radius:20px;background:var(--c);border:2px solid #1d1008;color:#fff;font:700 11px Georgia,serif;z-index:2}
+  .ghorse{position:absolute;left:6px;bottom:2px;width:106px;z-index:1}.ghorse svg{display:block;width:100%}
+  .ghorse i{position:absolute;left:-18px;bottom:4px;width:30px;height:16px;border-radius:50%;background:radial-gradient(#e7cfa6 30%,transparent 70%);opacity:0}
+  .gfin{position:absolute;right:118px;top:16px;bottom:0;width:14px;background:repeating-conic-gradient(#fff 0 25%,#1d1008 0 50%) 0 0/14px 14px;box-shadow:0 0 0 2px #1d1008}
+  .glane.gwin{background:linear-gradient(90deg,transparent,#ffe27a88);box-shadow:inset 0 0 0 3px #ffe27a}
+  .trci .noga{transform-box:fill-box;transform-origin:50% 6%;animation:trNoga .2s ease-in-out infinite alternate}
+  .trci .noga.p1{animation-name:trNogaP}.trci .noga.p2{animation-name:trNogaP;animation-delay:-.07s}.trci .noga.z2{animation-delay:-.07s}
+  .trci .trup{animation:trSkok .2s ease-in-out infinite alternate}.trci .jahac{animation:trSkok .2s ease-in-out -.1s infinite alternate}
+  .trci i{animation:trPrah .34s linear infinite}
+  @keyframes trNoga{from{transform:rotate(42deg)}to{transform:rotate(-30deg)}}@keyframes trNogaP{from{transform:rotate(-44deg)}to{transform:rotate(28deg)}}
+  @keyframes trSkok{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+  @keyframes trPrah{0%{opacity:.9;transform:translateX(8px) scale(.5)}100%{opacity:0;transform:translate(-22px,-6px) scale(1.5)}}
+  .tr-kraj{position:absolute;inset:0;z-index:6;overflow:hidden;display:flex;align-items:center;justify-content:center;pointer-events:none;background:#1d100866;animation:trTama .35s both}
+  .tr-kraj .zraci{position:absolute;left:50%;top:50%;width:760px;height:760px;margin:-380px 0 0 -380px;border-radius:50%;background:repeating-conic-gradient(#ffe27a66 0 10deg,transparent 10deg 24deg);-webkit-mask:radial-gradient(#000 15%,transparent 65%);mask:radial-gradient(#000 15%,transparent 65%);animation:trZraci 9s linear infinite}
+  .tr-kraj s{position:absolute;top:-24px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#eab63a 55%,#9a6a10);border:2px solid #1d1008;box-sizing:border-box;scale:var(--v);animation:trPada 1.5s linear infinite both}
+  .tr-tabla{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 40px 14px;border-radius:16px;border:4px solid #1d1008;background:linear-gradient(#fff3b8,#eab63a 60%,#c98a1c);box-shadow:0 0 0 3px #fff0a6,0 0 34px #ffd65a,0 10px 0 #0005;animation:trIskoci .6s cubic-bezier(.2,1.7,.4,1) .1s both}
+  .tr-tabla em{font:900 34px Georgia,serif;font-style:normal;font-variant:small-caps;letter-spacing:2px;color:#8a1a18;text-shadow:0 2px 0 #fff6c8}
+  .tr-tabla b{display:flex;align-items:center;gap:8px;font:900 46px Georgia,serif;color:#2a1606;animation:trKuca .7s ease-in-out .7s infinite alternate}
+  .tr-tabla b i{font-style:normal}.tr-tabla b img,.tr-tabla b svg{width:48px!important;height:48px!important;vertical-align:middle}
+  .tr-kraj.poraz{background:#1d100899}.poraz .tr-tabla{background:linear-gradient(#e6dccb,#b9a992 60%,#8f8070);box-shadow:0 0 0 3px #6e1a18,0 10px 0 #0005;animation:trPadne .7s cubic-bezier(.3,1.4,.5,1) .1s both}
+  .poraz s{opacity:.55;filter:grayscale(.8)}
+  @keyframes trTama{from{opacity:0}}@keyframes trZraci{to{transform:rotate(360deg)}}
+  @keyframes trPada{from{transform:translateY(0) rotateY(0)}to{transform:translateY(400px) rotateY(720deg)}}
+  @keyframes trIskoci{from{transform:scale(0) rotate(-12deg)}}@keyframes trPadne{from{transform:translateY(-220px)}}
+  @keyframes trKuca{to{transform:scale(1.14)}}
+  @media (max-width:520px){.glane{height:80px}.ghorse{width:72px}.gfin{right:84px}.ghorse i{width:22px;height:12px;left:-14px}#duel:has(>.trka){padding-left:6px;padding-right:6px}#duelbox.trka{width:100%;max-width:100%;padding:14px 5px;box-sizing:border-box}#duelbox.trka>p,#duelbox.trka>.pw,#duelbox.trka>div:not(.tr-scena):not(.tr-crta),#duelbox.trka #gres{margin-left:7px;margin-right:7px}#duelbox.trka #gres .pw{width:100%}#duelbox.trka>.pw{width:calc(100% - 14px)}}
+  .tr-poruka{margin:4px 0 10px!important;font-size:16px!important;font-weight:700;color:#3a200c!important}`;document.head.appendChild(st)}
+  box.classList.add('trka');
+  const close=()=>{ov.classList.remove('on');box.classList.remove('trka');duelOn=false;render();done()};
   let oppKn=1;each(S,x=>{if(x.t==='n'&&x.c===opp)oppKn++}); // trka: tvoj konj + protivnički konji (najviše 2); upravo pojedeni konj se još računa (+1)
-  const HORSES=[{n:'Crveni',c:'#e5484d'},{n:'Plavi',c:'#3e8ef7'},{n:'Zeleni',c:'#34c47c'}].slice(0,2);
+  const HORSES=[{n:'Crveni',c:'#c92f28'},{n:'Plavi',c:'#2a68c8'}];
+  const brda=(()=>{const O='#1d1008';
+    const oblak=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-26 8Q-32-2-20-3Q-18-14-5-11Q3-20 13-10Q27-11 26 0Q34 8 22 8Z" fill="#fff"/><path d="M-24 8H22Q28 5 28 2Q10 7-28 3Q-28 6-24 8Z" fill="#cfe3f2"/></g>`;
+    const bor=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" stroke="${O}" stroke-width="1.2" stroke-linejoin="round"><path d="M-2 0H2V5H-2Z" fill="#6e4420"/><path d="M0-24L7-13H3.5L9-5H4.5L11 2H-11L-4.5-5H-9L-3.5-13H-7Z" fill="#3b7a3c"/><path d="M0-24L-7-13H-3.5L-9-5H-4.5L-11 2H-1Z" fill="#55a04c" stroke="none"/></g>`;
+    const zbun=(x,y)=>`<path d="M${x-12} ${y}Q${x-14} ${y-9} ${x-5} ${y-8}Q${x} ${y-15} ${x+6} ${y-8}Q${x+15} ${y-9} ${x+12} ${y}Z" fill="#4e8f3e" stroke="${O}" stroke-width="1"/>`;
+    const kula=(x,y,w,h,krov)=>`<path d="M${x} ${y}H${x+w}V${y+h}H${x}Z" fill="#cbbfd0"/><path d="M${x+w*.6} ${y}H${x+w}V${y+h}H${x+w*.6}Z" fill="#988aa6" stroke="none"/><path d="M${x-3} ${y}L${x+w/2} ${y-krov}L${x+w+3} ${y}Z" fill="#c92f28"/><path d="M${x+w/2} ${y-krov}L${x+w+3} ${y}H${x+w*.62}Z" fill="#8a1a18" stroke="none"/><path d="M${x+w/2} ${y-krov}v-8" fill="none"/><path d="M${x+w/2} ${y-krov-8}l10 2.5l-10 3Z" fill="#eab63a" stroke-width=".9"/><path d="M${x+w/2-2} ${y+10}v-4q2-3 4 0v4Z" fill="#ffd978" stroke-width=".9"/>`;
+    // tribina sa publikom i zastavicama
+    const boje=['#d7332c','#2f74d8','#eab63a','#6fae4a','#8a4fb0','#f6efe0'];
+    let publika='';for(let r=0;r<3;r++)for(let j=0;j<75;j++){const x=j*8.2+(r%2)*4,y=66+r*9+((j*7)%3)*.7,c=boje[(j*5+r*2)%6];publika+=`<path d="M${x-4.2} ${y+8}q4.2-8 8.4 0Z" fill="${c}"/><circle cx="${x}" cy="${y}" r="2.6" fill="#ffd9b0"/><path d="M${x-2.6} ${y-.6}a2.6 2.6 0 0 1 5.2 0Z" fill="${['#5a3310','#1d1008','#c98a2c','#8a1a18'][(j+r)%4]}"/>${(j*3+r)%11===0?`<path d="M${x+2.5} ${y+4}L${x+5.5} ${y-3}" stroke="#ffd9b0" stroke-width="1.6"/>`:''}`}
+    let zast='';for(let j=0;j<50;j++){const x=j*12+2;zast+=`<path d="M${x} ${57+(j%5===2?3:j%5===1||j%5===3?2:0)}l8 0l-4 7Z" fill="${boje[j%5]}"/>`}
+    return `<svg class="tr-brda" viewBox="0 0 600 92" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="trNebo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fa8e4"/><stop offset=".75" stop-color="#cfeaf8"/><stop offset="1" stop-color="#fdf0cc"/></linearGradient></defs>
+<path d="M0 0H600V92H0Z" fill="url(#trNebo)"/><circle cx="534" cy="20" r="18" fill="#ffe27a" opacity=".35"/><circle cx="534" cy="20" r="11" fill="#ffe27a" stroke="#eab63a" stroke-width="1.5"/>
+${oblak(62,20,.8)}${oblak(268,16,.9)}${oblak(346,32,.55)}${oblak(476,30,.7)}
+<path d="M290 14q4-4 7 0q3-4 7 0M314 24q3-3 5.500 0q2.500-3 5.500 0" fill="none" stroke="#3a4a66" stroke-width="1.3"/>
+<path d="M0 76L60 34L112 62L206 26L292 68L350 42L420 70L508 30L600 66V92H0Z" fill="#8aa6c4"/><path d="M60 34L76 43L68 44L62 40L54 45L46 44ZM206 26L226 37L216 38L208 33L198 40L186 37ZM508 30L527 39L517 40L509 36L498 43L488 41Z" fill="#fff"/>
+<path d="M0 66Q70 46 140 64T300 62T460 66T600 56V92H0Z" fill="#7fae57"/>
+<g stroke="${O}" stroke-width="1.3" stroke-linejoin="round">
+<g transform="translate(0 -16)">
+<path d="M136 80Q196 50 266 80Z" fill="#8fbf5e"/>
+${kula(160,36,15,38,17)}${kula(226,36,15,38,17)}
+<path d="M175 52v-6h6v4h6v-4h6v4h6v-4h6v4h6v-4h6v4h9v24h-51Z" fill="#d8cedd"/>
+${kula(190,28,20,28,20)}
+<path d="M193 76v-10q7-9 14 0v10Z" fill="#5a3718"/><path d="M196.500 76v-13M200 76v-15M203.500 76v-13" fill="none" stroke="#2a1d12" stroke-width=".9"/>
+<path d="M181 60h4v6h-4ZM215 60h4v6h-4Z" fill="#ffd978" stroke-width=".9"/>
+</g></g>
+${bor(30,62,1.1)}${bor(48,64,.8)}${bor(112,60,.9)}${bor(290,60,1)}${bor(308,64,.75)}${bor(430,62,1.15)}${bor(450,64,.85)}${bor(584,62,1)}
+<path d="M0 60H600V92H0Z" fill="#8a5a2c"/><path d="M0 74H600M0 83H600" fill="none" stroke="#5a3718" stroke-width="1.2"/>
+<g>${publika}</g>
+<path d="M0 57Q300 57 600 57" fill="none" stroke="#1d1008" stroke-width="1"/><g stroke="#1d1008" stroke-width=".8">${zast}</g></svg>`})();
+  const glava=t=>`<h2>${TR_ZASTAVA.replace('tr-zn','tr-zn l')}${t}${TR_ZASTAVA}</h2><div class="tr-crta"></div>`;
   let stake=1;
-  const step1=()=>{box.innerHTML=`<h2>🎲 Kockanje</h2><p>${cap(col)} ${S.b[last[1][0]]&&S.b[last[1][0]][last[1][1]]&&S.b[last[1][0]][last[1][1]].t==='q'?'kraljica je pojela':'kralj je pojeo'} konja. Želiš li da se kockaš? Imaš ${mine} 🪙.</p><div class="gbtns"><button class="pw" id="gy">Da, kockam se</button><button class="pw gno" id="gn">Ne</button></div>`;ov.classList.add('on');$('gy').onclick=step2;$('gn').onclick=close};
-  const step2=()=>{box.innerHTML=`<h2>Ulog</h2><p>Koliko poena ulažeš? Pobedom od protivnika dobijaš toliko poena koliko uložiš, ali najviše onoliko koliko on ima (to ne znaš — broj poena je privatan). Gubitkom gubiš ulog. Ti imaš ${mine} 🪙.</p><div class="gstake"><input type="range" id="gr" min="1" max="${mine}" value="1"><b id="gv">1</b> 🪙</div><button class="pw" id="gnext">Dalje — biraj konja</button>`;
+  const step1=()=>{box.innerHTML=`${glava('Trka konja')}<div class="tr-scena tr-kocka">${kockaSlika()}</div><p>${cap(col)} ${S.b[last[1][0]]&&S.b[last[1][0]][last[1][1]]&&S.b[last[1][0]][last[1][1]].t==='q'?'kraljica je pojela':'kralj je pojeo'} konja. Želiš li da se kockaš? Imaš ${mine} 🪙.</p><div class="gbtns"><button class="pw" id="gy">Da, kockam se</button><button class="pw gno" id="gn">Ne</button></div>`;ov.classList.add('on');$('gy').onclick=step2;$('gn').onclick=close};
+  const step2=()=>{box.innerHTML=`${glava('Ulog')}<p>Koliko poena ulažeš? Pobedom od protivnika dobijaš toliko poena koliko uložiš, ali najviše onoliko koliko on ima (to ne znaš — broj poena je privatan). Gubitkom gubiš ulog. Ti imaš ${mine} 🪙.</p><div class="gstake"><input type="range" id="gr" min="1" max="${mine}" value="1"><span class="gpoen"><b id="gv">1</b><i>🪙</i></span></div><button class="pw" id="gnext">Dalje — biraj konja</button>`;
     const r=$('gr');r.oninput=()=>{stake=+r.value;$('gv').textContent=stake};$('gnext').onclick=step3};
-  const step3=()=>{box.innerHTML=`<h2>Izaberi konja 🐎</h2><p>Ulog: ${stake} 🪙. Trkaju se 2 konja.</p><div class="gpick">${HORSES.map((h,i)=>`<button data-i="${i}" style="--c:${h.c}"><span>🐎</span>${h.n}</button>`).join('')}</div>`;
+  const step3=()=>{box.innerHTML=`${glava('Izaberi konja')}<p>Ulog: ${stake} 🪙. Klikni konja na kog se kladiš.</p><div class="gpick">${HORSES.map((h,i)=>`<button data-i="${i}" style="--c:${h.c}">${trkac(i)}<em>${h.n}</em></button>`).join('')}</div>`;
     box.querySelectorAll('.gpick button').forEach(b=>b.onclick=()=>race(+b.dataset.i))};
   const race=pick=>{SFX.gallop(5);
-    const win=Math.random()<.65?pick:1-pick;
-    box.innerHTML=`<h2>Trka! 🏁</h2><p>Ulog: ${stake} 🪙 — tvoj konj: <b style="color:${HORSES[pick].c}">${HORSES[pick].n}</b></p><div class="gtrack">${HORSES.map(h=>`<div class="glane" style="--c:${h.c}"><span class="gname">${h.n}</span><span class="ghorse"><i>🐎</i></span></div>`).join('')}<i class="gfin"></i></div><div id="gres"></div>`;
-    const W=box.querySelector('.glane').clientWidth-34-64+16,hs=[...box.querySelectorAll('.ghorse')];let longest=0;
-    hs.forEach((h,i)=>{const D=i===win?5000:5300+Math.random()*900;longest=Math.max(longest,D);
-      const w=Array.from({length:5},()=>.4+Math.random()*1.2),sum=w.reduce((x,y)=>x+y,0);let acc=0;
-      const kf=[{translate:'0px 0px',offset:0}];w.forEach((x,k)=>{acc+=x;kf.push({translate:`${Math.round(acc/sum*W)}px 0px`,offset:(k+1)/5})});
-      h.animate(kf,{duration:D,easing:'linear',fill:'forwards'})});
+    const win=Math.random()<.6?pick:1-pick;
+    box.innerHTML=`${glava('Trka!')}<p>Ulog: ${stake} 🪙 — tvoj konj: <b style="color:${HORSES[pick].c}">${HORSES[pick].n}</b></p><div class="tr-scena">${brda}<div class="gtrack"><div class="tr-ograda"></div>${HORSES.map((h,i)=>`<div class="glane" style="--c:${h.c}"><span class="gname">${h.n}</span><span class="ghorse trci"><i></i>${trkac(i)}</span></div>`).join('')}<b class="gfin"></b></div></div><div id="gres"></div>`;
+    const hs=[...box.querySelectorAll('.ghorse')],LW=box.querySelector('.glane').clientWidth,HW=hs[0].clientWidth,
+      X1=box.querySelector('.gfin').offsetLeft-6-HW,END=LW-HW-8,S2=END-X1;let longest=0;
+    // glatko trčanje: brzina se blago talasa (vođstvo se menja), pobednik prvi stigne na liniju, a posle cilja konji postepeno uspore i stanu
+    const T1=X1<220?3000:4400,razmak=Math.min(52,X1*.25)*(.9+Math.random()*.25),T2=T1/(1-razmak/X1),kasni=Math.random()<.65?1:-1; // mirno trčanje, najviše jedan preokret, a na cilju je razlika jasna
+    hs.forEach((h,i)=>{const T=i===win?T1:T2,K=(i===win?-kasni:kasni)*(.05+Math.random()*.02)*Math.min(Math.max(X1,180),X1*1.5);
+      const vT=X1/T,U=2*S2/vT,D=T+U;if(i===win)longest=T+U*(1-Math.sqrt(1-Math.min(1,(HW+12)/S2))); // kraj trke: čim pobednik ceo pređe liniju
+      const x=ms=>{if(ms<T)return X1*ms/T+K*Math.sin(2*Math.PI*ms/T)*Math.sin(Math.PI*ms/T);const u=Math.min(1,(ms-T)/U);return X1+S2*u*(2-u)};
+      const n=Math.ceil(D/50),kf=Array.from({length:n+1},(_,k)=>({translate:`${x(D*k/n).toFixed(1)}px 0px`,offset:k/n}));
+      h.animate(kf,{duration:D,easing:'linear',fill:'forwards'});
+      // noge i prašina usporavaju zajedno sa konjem
+      [[.3,.75],[.55,.55],[.75,.35]].forEach(([u,r])=>setTimeout(()=>h.getAnimations({subtree:true}).forEach(a=>a.animationName&&a.updatePlaybackRate(r)),T+U*u));
+      setTimeout(()=>h.classList.remove('trci'),T+U*.9)});
     setTimeout(()=>{
-      const won=pick===win;let msg;SFX[won?'coins':'whiff']();
+      const won=pick===win;let msg,iznos=stake;SFX[won?'coins':'whiff']();
       box.querySelectorAll('.glane')[win].classList.add('gwin');
-      if(won){const take=Math.min(stake,S.pts[opp]);S.pts[opp]-=take;S.pts[col]+=take;msg=`Pobedio je ${HORSES[win].n.toLowerCase()} konj! 🎉 Dobijaš ${take} 🪙${take<stake?' (protivnik nije imao toliko — dobijaš samo koliko je mogao da da)':''}.`}
+      if(won){const take=Math.min(stake,S.pts[opp]);S.pts[opp]-=take;S.pts[col]+=take;iznos=take;msg=`Pobedio je ${HORSES[win].n.toLowerCase()} konj! Dobijaš ${take} 🪙${take<stake?' (protivnik nije imao toliko — dobijaš samo koliko je mogao da da)':''}.`}
       else{S.pts[col]-=stake;msg=`Pobedio je ${HORSES[win].n.toLowerCase()} konj. Tvoj konj je izgubio — gubiš ${stake} 🪙.`}
+      // velika objava: šta je osvojeno ili izgubljeno
+      const kraj=document.createElement('div');kraj.className='tr-kraj'+(won?'':' poraz');
+      kraj.innerHTML=(won?'<i class="zraci"></i>':'')+Array.from({length:won?34:10},()=>`<s style="left:${Math.random()*100}%;animation-delay:${(Math.random()*1.4).toFixed(2)}s;animation-duration:${(1.1+Math.random()*.9).toFixed(2)}s;--v:${(.6+Math.random()*.7).toFixed(2)}"></s>`).join('')+`<div class="tr-tabla"><em>${won?'Pobeda!':'Poraz'}</em><b><span>${won?'+':'−'}${iznos}</span> 🪙</b></div>`;
+      box.querySelector('.tr-scena').appendChild(kraj);
       log.unshift(`${cap(col)}: kockanje (ulog ${stake}) — ${won?'dobio':'izgubio'}`);
-      $('gres').innerHTML=`<p style="margin:10px 0 0;font-size:15px;color:#fff">${msg}</p><button class="pw" id="gdone">Nastavi</button>`;$('gdone').onclick=close;
-    },longest+400)};
+      $('gres').innerHTML=`<p class="tr-poruka">${msg}</p><button class="pw" id="gdone">Nastavi</button>`;$('gdone').onclick=close;
+    },longest)};
   step1();
 }
 function click(r,c){
