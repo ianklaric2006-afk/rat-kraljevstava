@@ -344,6 +344,20 @@ input[type=range]{accent-color:#8e1b1b}
 .sq.doom{outline:3px dashed #ff3a1f;outline-offset:-5px;animation:doom var(--dsp,1s) ease-in-out infinite alternate}
 @keyframes doom{0%{box-shadow:inset 0 0 0 100px rgba(215,30,10,calc(var(--da,.3)*.45)),inset 0 0 14px 3px rgba(255,60,20,.4)}100%{box-shadow:inset 0 0 0 100px rgba(235,35,10,var(--da,.3)),inset 0 0 26px 8px rgba(255,90,20,.9)}}
 .fx.fall{opacity:0}
+/* telefon: gađanje se prikazuje polegnuto (vodoravno), sa niskim panelom */
+#cannon.leg{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+#cannon.leg input[type=range]{touch-action:none}
+#cannon.mob #cntop{padding:4px 12px;font-size:14px}
+#cannon.mob #cnbot{bottom:4px;width:min(94%,640px);padding:4px 10px;display:grid;grid-template-columns:1fr 150px;gap:4px 12px;align-items:center;border-width:4px}
+#cannon.mob #cnbot label{grid-column:1;grid-template-columns:118px 1fr;height:30px}
+#cannon.mob .cnrow{grid-column:2;grid-row:1/span 2;align-self:stretch}
+#cannon.mob .cnrow .pw{margin:0;height:100%}
+#cannon.mob #cnest{display:none}
+#cannon.mob #cnres{grid-column:1/-1}
+#cannon.mob #cnres:empty{display:none}
+#cannon.mob #cnres .cntxt{font-size:14px;margin:0 0 4px}
+#cannon.mob #cnres .pw{margin:0}
+#cannon.mob #cnbot:has(#cngo)>:not(#cnres){display:none}
 </style>
 </head>
 <body>
@@ -2247,6 +2261,9 @@ function cnInit(){
     else if(e.key==='Enter'||e.key===' '){if(!CN.shot)cnFire();e.preventDefault()}
     else if(e.key==='Escape'&&!CN.shot)closeCannon()});
 }
+// na telefonu (manja strana ispod 600px): niski panel, a ako se drži uspravno, sve se okrene za 90°
+function cnOkret(){const c=$('cannon'),mob=Math.min(innerWidth,innerHeight)<600;c.classList.toggle('mob',mob);c.classList.toggle('leg',mob&&innerHeight>innerWidth)}
+window.addEventListener('resize',()=>{if(cnOpen)cnOkret()});
 function cnResize(){if(!CN)return;const w=$('cnview').clientWidth,h=$('cnview').clientHeight;if(!w||!h)return;
   CN.dpr=Math.min(2,devicePixelRatio||1);CN.W=w;CN.H=h;CN.cv.width=w*CN.dpr;CN.cv.height=h*CN.dpr;CN.u=null}
 // scena: šta stoji na liniji pucanja
@@ -2279,7 +2296,7 @@ function cnUKulu(P,kule){ // kule: [{k,tw}] po poljima ispred topa; vraća prvi 
 function cnHud(){
   $('cnpv').textContent='';$('cnav').textContent='';
   $('cndir').textContent='';
-  $('cnest').innerHTML=CN.gunner?'<span class="muted">Topdžija: žuta linija pokazuje samo početak leta — dalje procijeni sam.</span>':'<span class="muted">Nišani po osećaju: barut i vetar su svaki put drugačiji.</span>';
+  $('cnest').innerHTML=CN.gunner?'<span class="muted">Topdžija: žuta linija pokazuje samo početak leta — dalje proceni sam.</span>':'<span class="muted">Nišani po osećaju: barut i vetar su svaki put drugačiji.</span>';
 }
 /* ---- čestice ---- */
 function cnDim(x,y,n,r,vx,vy,boja,trajanje){for(let i=0;i<n;i++)CN.smoke.push({x:x+cnRand(-r,r),y:y+cnRand(-r,r),vx:vx+cnRand(-.5,.5),vy:vy+cnRand(-.2,.8),r:cnRand(r*.7,r*1.6),t0:performance.now(),d:trajanje*cnRand(.7,1.2),boja})}
@@ -2510,12 +2527,13 @@ function cnFitilj(g,now){ // fitilj na zadnjem kraju cijevi; plamen ga pojede pa
 }
 function cnKugla(g,x,y){g.save();g.translate(x,-y);const rg=g.createRadialGradient(-.09,-.09,.02,0,0,.27);rg.addColorStop(0,'#c9cddb');rg.addColorStop(.3,'#4a4e5c');rg.addColorStop(1,'#08080c');g.fillStyle=rg;g.beginPath();g.arc(0,0,.26,0,7);g.fill();g.strokeStyle='#000';g.lineWidth=.04;g.stroke();g.restore()}
 function cnDraw(now){
-  const g=CN.g,W=CN.W,H=CN.H,bot=($('cnbot').offsetHeight||0)+14,gy=Math.max(H*.45,H-bot-Math.max(36,H*.07));
+  const g=CN.g,W=CN.W,H=CN.H,mob=$('cannon').classList.contains('mob'),bot=($('cnbot').offsetHeight||0)+(mob?6:14),gy=Math.max(H*.45,H-bot-(mob?24:Math.max(36,H*.07))),
+    nebo=mob?34:60,visina=mob?Math.max(4,...CN.cells.map(o=>o.p?o.p.tw*BH+3.2:0)):6.4; // na telefonu manje praznog neba, pa su likovi veći
   const n=CN.cells.length,xl=-3.1,xr=Math.max(n*CT+1.6,9);
-  const u0=Math.min(W/(xr-xl),(gy-60)/6.4);
+  const u0=Math.min(W/(xr-xl),(gy-nebo)/visina);
   // kamera se udalji kad kugla leti visoko ili daleko
   let cilj=u0,sredina=(xl+xr)/2;
-  if(CN.shot){const P=CN.shot.P,vrh=P.h0+P.vs*P.vs/(2*P.g),daljina=Math.max(xr,P.dx0+P.vh*CN.shot.tEnd+1.5);cilj=Math.min(u0,(gy-60)/(vrh+1),W/(daljina-xl));sredina=(xl+daljina)/2}
+  if(CN.shot){const P=CN.shot.P,vrh=P.h0+P.vs*P.vs/(2*P.g),daljina=Math.max(xr,P.dx0+P.vh*CN.shot.tEnd+1.5);cilj=Math.min(u0,(gy-nebo)/(vrh+1),W/(daljina-xl));sredina=(xl+daljina)/2}
   if(CN.u==null){CN.u=cilj;CN.mx=sredina}else{CN.u+=(cilj-CN.u)*.08;CN.mx+=(sredina-CN.mx)*.08}
   const u=CN.u,ox=W/2-CN.mx*u;CN.brVatri=0;
   g.setTransform(CN.dpr,0,0,CN.dpr,0,0);
@@ -2573,7 +2591,7 @@ function openCannon(r,c,dr0,dc0){
   CN.r0=r;CN.c0=c;CN.col=S.b[r][c].c;CN.gunner=S.b[r][c].t==='g';CN.dir=Math.max(0,DIRS.findIndex(d=>d[0]===dr0&&d[1]===dc0));
   CN.bias=.95+Math.random()*.1;CN.pow=0;CN.ang=0; /* snaga i visina uvijek kreću od nule, igrač ih sam namješta */ CN.shot=null;CN.result=null;CN.shake=0;CN.recoil=0;CN.u=null;CN.pali=0;CN.poz=null;CN.upaljen=false;
   $('cnpow').value=0;$('cnang').value=0;$('cnres').innerHTML='';$('cnfire').disabled=false;$('cncancel').style.display='';
-  cnBuild(r,c);$('cannon').classList.add('on');cnOpen=true;cnResize();cnHud();requestAnimationFrame(cnLoop);
+  cnBuild(r,c);$('cannon').classList.add('on');cnOpen=true;cnOkret();cnResize();cnHud();requestAnimationFrame(cnLoop);
 }
 function closeCannon(){$('cannon').classList.remove('on');cnOpen=false;duelOn=false}
 function cnAiKula(a){ // računar puca u luku pod nasumičnim uglom; ako mu je kula na putu, pogađa nju
