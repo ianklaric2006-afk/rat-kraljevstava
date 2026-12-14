@@ -770,11 +770,12 @@ let SPEAR_AI=.35;
 function startSpear(a,p,q){
   duelOn=true;sel=null;mode='move';render();
   const ov=$('duel'),box=$('duelbox'),ai=isAI(p.c),mob=innerWidth<=520&&innerHeight>innerWidth;
-  const H=mob?640:380,CX=260,CY=mob?290:188,R=[48,32,16],GY=CY+62; // na telefonu je slika viša, da sve bude krupnije
+  const H=mob?640:380,CX=260,CY=mob?290:200,R=[48,32,16],GY=CY+62; // na telefonu je slika viša, da sve bude krupnije
   box.classList.add('koplje');
   box.innerHTML=`<h2>🔱 Koplje na kralja</h2><p>${ai?`Računar (${cap(p.c).toLowerCase()}) gađa tvog kralja…`:`${matchMedia('(pointer:coarse)').matches||mob?'Drži prst bilo gde (najbolje ispod mete) i povlači ga: nišan se pomera zajedno sa njim.':'Drži miš pritisnut da zategneš koplje i nanišani.'} Pusti da baciš (na punoj jačini koplje samo poleti). Samo centar mete ruši kulu, a slabo zategnuto koplje pada nisko.`}</p><canvas id="spcv" width="520" height="${H}" style="width:100%;border-radius:12px;touch-action:none;cursor:crosshair;display:block;border:3px solid #4a2c14;box-sizing:border-box"></canvas><div id="spres"></div>`;
   ov.classList.add('on');
-  const cv=$('spcv'),g=cv.getContext('2d');
+  const cv=$('spcv'),g=cv.getContext('2d'),os=Math.max(2,Math.min(3,devicePixelRatio||1));
+  cv.width=520*os;cv.height=H*os;g.scale(os,os);g.imageSmoothingQuality='high'; // oštra slika i na gustim ekranima
   let mx=330,my=CY+72,down=0,flight=null,done=false,hit=false,kraj=0;
   const t0=performance.now();
   // miš: nišan prati pokazivač; prst: nišan ostaje gde je i pomera se koliko i prst, da ga prst ne pokriva
@@ -825,11 +826,12 @@ function startSpear(a,p,q){
     const top=CY-60;
     put_([[CX-66,top],[CX+66,top],[CX+74,GY+22],[CX-74,GY+22]],sjaj(CX-74,0,CX+74,0,['#d2cbbb','#9a9385','#57524a']));
     g.strokeStyle='#00000055';g.lineWidth=2;for(let y=top+22,r=0;y<GY+18;y+=22,r++){g.beginPath();g.moveTo(CX-70,y);g.lineTo(CX+70,y);for(let x=CX-52+(r%2)*22;x<CX+66;x+=44){g.moveTo(x,y);g.lineTo(x,Math.min(y+22,GY+22))}g.stroke()}
+    // kralj na vrhu, iza zubaca (kad je pogođen na podu, prevrne se); sjaj iza njega da se jasno vidi
+    const sj=g.createRadialGradient(CX,top-60,4,CX,top-60,74);sj.addColorStop(0,'rgba(255,236,170,.75)');sj.addColorStop(1,'rgba(255,236,170,0)');g.fillStyle=sj;g.fillRect(CX-76,top-136,152,150);
+    const s=cnSlika('k',q.c);if(s.ok){const k=112/(s.b-s.t),dise=Math.sin(now/420)*1.2;
+      g.save();g.translate(CX,top-4+(pad.spust||0));g.rotate(pad.kut||0);g.drawImage(s.cv,-s.cx*k,-s.b*k+dise,s.w*k,s.h*k);g.restore()}
     for(let i=-2;i<=2;i++)put_([[CX+i*31-11,top],[CX+i*31-11,top-15],[CX+i*31+11,top-15],[CX+i*31+11,top]],sjaj(CX+i*31-11,0,CX+i*31+11,0,['#d2cbbb','#9a9385','#6a655c']),2);
     for(const s of[-1,1]){const x=CX+s*62;put_([[x-11,top+14],[x+11,top+14],[x+11,top+66],[x,top+55],[x-11,top+66]],sjaj(x-11,0,x+11,0,BOJA(q.c)),2);krug(x,top+30,5,'#eab63a',1.5)}
-    // kralj na vrhu (kad je pogođen na podu, prevrne se)
-    const s=cnSlika('k',q.c);if(s.ok){const k=92/(s.b-s.t),dise=Math.sin(now/420)*1.2;
-      g.save();g.translate(CX,top-12+(pad.spust||0));g.rotate(pad.kut||0);g.drawImage(s.cv,-s.cx*k,-s.b*k+dise,s.w*k,s.h*k);g.restore()}
     // meta
     krug(CX,CY,R[0]+8,sjaj(CX-56,CY-56,CX+56,CY+56,['#d9a562','#9a6530','#5a3818']),3);
     ['#f6efe0','#c92f28','#f1c40f'].forEach((c,i)=>krug(CX,CY,R[i],c,2));
