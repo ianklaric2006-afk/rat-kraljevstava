@@ -4835,7 +4835,32 @@ const st=document.createElement('style');st.textContent=`
 .netkod{margin:10px 0;font-size:40px;font-weight:700;letter-spacing:.3em;color:#8e1b1b;user-select:all}
 .netunos{width:100%;box-sizing:border-box;margin:6px 0;padding:10px;font-size:26px;text-align:center;letter-spacing:.3em;text-transform:uppercase;border-radius:10px;border:2px solid #8a5f2c;font-family:inherit}
 #monline{margin-top:8px}
-body.okrenuto #board,body.okrenuto #board .sq{rotate:180deg}`;
+body.okrenuto #board,body.okrenuto #board .sq{rotate:180deg}
+/* prijatelji: crvena tackica kad ima zahtjev ili poziv, spisak i traka sa pozivom */
+#monline,#nfr{position:relative}
+body.ima-zahtjeva #monline::after,body.ima-zahtjeva #nfr::after{content:'';position:absolute;top:7px;right:9px;width:12px;height:12px;border-radius:50%;background:#ff4a3a;border:2px solid #fff;box-shadow:0 0 9px #ff4a3a}
+#menu .fdodaj{display:flex;gap:8px;align-items:stretch;margin:6px 0}
+#menu .fdodaj .fime{flex:1;min-width:0;width:auto;margin:0;font-size:17px;letter-spacing:0;text-transform:none}
+#menu .fdodaj .mbig{width:auto;margin:0;padding:0 16px}
+#fmsg{min-height:1.3em;margin:4px 0;font-size:14px}
+#menu .fl{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:6px 0 10px;text-align:left}
+#menu .fl h4{margin:8px 0 0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#ffd23f}
+#menu .fr{display:flex;align-items:center;gap:8px;padding:7px 10px;border:2px solid #1d1008;border-radius:12px;background:#1c1540;color:#fff3d0;font-size:15px}
+#menu .fr.poziv{border-color:#f0bd45;background:linear-gradient(#4b3a86,#2a2056)}
+#menu .fr .fi{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+#menu .fr .fi b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#menu .fr .fi small{font-size:11px;opacity:.75}
+#menu .fr .tacka{flex:none;width:10px;height:10px;border-radius:50%;background:#6a6490}
+#menu .fr .tacka.on{background:#5be34a;box-shadow:0 0 7px #5be34a}
+#menu .fr button{flex:none;margin:0;padding:6px 12px;border:2px solid #1d1008;border-radius:10px;background:linear-gradient(#8a6be0,#4a318f);color:#fff;font:700 13px inherit;cursor:pointer}
+#menu .fr button.da{background:linear-gradient(#ffd24a,#e3951c);color:#3a2004}
+#menu .fr button.ne{background:linear-gradient(#d8483a,#8a2018)}
+#menu .fr button:disabled{opacity:.5}
+#pozivbar{position:fixed;left:50%;top:10px;translate:-50% 0;z-index:300;width:min(92vw,380px);box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:10px 12px;border:3px solid #f0bd45;border-radius:16px;background:linear-gradient(#3b2d78,#1a1240);color:#fff3d0;box-shadow:0 0 0 3px #1d1008,0 10px 30px #000c;font:700 14px/1.25 inherit;animation:pb-ulaz .35s cubic-bezier(.2,1.3,.4,1)}
+#pozivbar span{flex:1;min-width:0}#pozivbar b{color:#ffd23f}
+#pozivbar button{flex:none;padding:7px 12px;border:2px solid #1d1008;border-radius:10px;font:700 13px inherit;cursor:pointer;background:linear-gradient(#ffd24a,#e3951c);color:#3a2004}
+#pozivbar button.ne{background:linear-gradient(#d8483a,#8a2018);color:#fff}
+@keyframes pb-ulaz{from{translate:-50% -140%}}`;
 document.head.appendChild(st);
 
 const clean=x=>typeof x==='string'?x.replace(/[<>]/g,''):Array.isArray(x)?x.map(clean):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,clean(v)])):x; // ništa s druge strane ne smije postati HTML
@@ -4891,11 +4916,73 @@ async function join(code,say){
   peer.on('error',e=>{if(e.type==='peer-unavailable'){leave();say('Nema sobe sa tim kodom. Proveri kod.')}else if(!ONL||!ONL.conn)say('Povezivanje nije uspelo. Probaj ponovo.')});
 }
 
+/* ---- prijatelji: zahtjevi po nadimku i pozivi u partiju (Supabase funkcije iz baza-prijatelji.sql) ---- */
+let lista=[];const vidjeni={};
+const moj=()=>{const p=profil();return p&&p.id&&BAZA.url?{p_id:p.id,p_kljuc:p.kljuc}:null};
+const nova=()=>lista.filter(f=>f.stanje==='stize'||(f.stanje==='prijatelj'&&f.soba&&vidjeni[f.id]!==f.soba)).length;
+async function osvjezi(){const j=moj();if(!j){lista=[];document.body.classList.remove('ima-zahtjeva');return false}
+  try{lista=(await bazaZovi('rpc/prijatelji_lista',j))||[]}catch(_){return false} // dok funkcije ne postoje ili nema interneta, tiho se preskace
+  document.body.classList.toggle('ima-zahtjeva',nova()>0);return true}
+const cekaj=(m,naslov,tekst,nazad)=>{m.className='on';MENU=true;m.innerHTML=`<div class="mbox"><h2>${naslov}</h2><p id="nmsg">${tekst}</p><button class="msm" id="fnaz">◀ Nazad</button></div>`;m.querySelector('#fnaz').onclick=()=>{leave();nazad()}};
+function prihvati(f){const j=moj(),m=document.getElementById('menu');vidjeni[f.id]=f.soba;
+  const bar=document.getElementById('pozivbar');if(bar)bar.remove();
+  if(j)bazaZovi('rpc/odbij_poziv',{...j,p_od:f.id}).catch(()=>{}); // poziv je potrosen
+  cekaj(m,'Povezujem…',`Ulazim u partiju sa igračem <b>${cisto(f.ime)}</b>…`,ekran);
+  join(f.soba,t=>{const p=m.querySelector('#nmsg');if(p&&t)p.textContent=t})}
+function pozovi(f){const j=moj(),m=document.getElementById('menu');if(!j)return;
+  cekaj(m,'Pozivam…','Pravim sobu…',ekran);
+  host((t,code)=>{const p=m.querySelector('#nmsg');if(!code){if(p&&t)p.textContent=t;return}
+    bazaZovi('rpc/pozovi',{...j,p_ka:f.id,p_soba:code}).then(()=>{const q=m.querySelector('#nmsg');if(q)q.innerHTML=`Poziv je poslat igraču <b>${cisto(f.ime)}</b>. Partija počinje čim prihvati. Ne zatvaraj igru.`})
+      .catch(()=>{leave();const q=m.querySelector('#nmsg');if(q)q.textContent='Poziv nije poslat. Proveri internet i probaj ponovo.'})})}
+function ekran(){
+  const m=document.getElementById('menu');m.className='on';MENU=true;const j=moj();
+  const stara=document.getElementById('pozivbar');if(stara)stara.remove();
+  if(!j){m.innerHTML=`<div class="mbox"><h2>Prijatelji</h2><p>Da bi te prijatelji našli, treba ti profil sa nadimkom. Napravi ga u početnom meniju (dugme gore levo).</p><button class="mbig" id="fpoc">Na početni ekran</button><button class="msm" id="fback">◀ Nazad</button></div>`;
+    m.querySelector('#fpoc').onclick=()=>showMenu();m.querySelector('#fback').onclick=()=>screen();return}
+  m.innerHTML=`<div class="mbox"><h2>Prijatelji</h2><p class="msub">dodaj nadimkom, pa se pozovite u partiju</p>
+    <div class="fdodaj"><input class="netunos fime" id="fime" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="nadimak prijatelja"><button class="mbig" id="fdodaj">Dodaj</button></div><p id="fmsg"></p>
+    <div id="fl" class="fl"><p>Učitavam…</p></div><button class="msm" id="fback">◀ Nazad</button></div>`;
+  const fl=m.querySelector('#fl'),msg=m.querySelector('#fmsg'),unos=m.querySelector('#fime');
+  const crtaj=()=>{if(!fl.isConnected)return;
+    const poz=lista.filter(f=>f.stanje==='prijatelj'&&f.soba),stize=lista.filter(f=>f.stanje==='stize'),pr=lista.filter(f=>f.stanje==='prijatelj'),posl=lista.filter(f=>f.stanje==='poslato');
+    let h='';
+    if(poz.length)h+='<h4>Pozivi u partiju</h4>'+poz.map(f=>`<div class="fr poziv"><span class="fi"><b>${cisto(f.ime)}</b><small>te poziva na partiju</small></span><button class="da" data-a="prihvati" data-i="${f.id}">⚔ Prihvati</button><button class="ne" data-a="odbij" data-i="${f.id}" aria-label="Odbij">✕</button></div>`).join('');
+    if(stize.length)h+='<h4>Zahtevi</h4>'+stize.map(f=>`<div class="fr"><span class="fi"><b>${cisto(f.ime)}</b><small>želi da vam budete prijatelji</small></span><button class="da" data-a="da" data-i="${f.id}">✔ Prihvati</button><button class="ne" data-a="ne" data-i="${f.id}" aria-label="Odbij">✕</button></div>`).join('');
+    h+='<h4>Prijatelji</h4>'+(pr.length?pr.map(f=>`<div class="fr"><span class="tacka${f.na_mrezi?' on':''}"></span><span class="fi"><b>${cisto(f.ime)}</b><small>${titula(RANG[rangOd(+f.bod||0)].n,f.ime)} · ${f.na_mrezi?'na mreži':'van mreže'}</small></span><button data-a="pozovi" data-i="${f.id}">⚔ Pozovi</button><button class="ne" data-a="ukloni" data-i="${f.id}" aria-label="Ukloni prijatelja">✕</button></div>`).join(''):'<p style="margin:2px 0;font-size:14px;opacity:.8">Još nemaš prijatelja. Upiši nadimak iznad.</p>');
+    if(posl.length)h+='<h4>Poslato</h4>'+posl.map(f=>`<div class="fr"><span class="fi"><b>${cisto(f.ime)}</b><small>čeka odgovor</small></span><button class="ne" data-a="ukloni" data-i="${f.id}">Otkaži</button></div>`).join('');
+    fl.innerHTML=h};
+  ekranCrtaj=crtaj;crtaj();osvjezi().then(crtaj);
+  fl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=lista.find(x=>x.id===b.dataset.i);if(!f)return;const a=b.dataset.a;
+    if(a==='prihvati')return prihvati(f);if(a==='pozovi')return pozovi(f);
+    b.disabled=true;
+    const p=a==='odbij'?bazaZovi('rpc/odbij_poziv',{...j,p_od:f.id}).then(()=>{vidjeni[f.id]=f.soba}):bazaZovi('rpc/odgovori',{...j,p_drugi:f.id,p_da:a==='da'});
+    p.then(osvjezi).then(crtaj).catch(()=>{b.disabled=false;msg.textContent='Nije uspelo, proveri internet.'})};
+  const dodaj=()=>{const ime=unos.value.trim();if(ime.length<2){msg.textContent='Nadimak ima bar 2 slova.';return}
+    const d=m.querySelector('#fdodaj');d.disabled=true;msg.textContent='Sačekaj…';
+    const tekst={nema:'Nema igrača sa tim nadimkom.',sebe:'To si ti.',vec:'Već ste prijatelji.',prijatelji:'Sad ste prijatelji!',poslato:'Zahtev je poslat. Čeka da ga prihvati.',previse:'Previše zahteva na čekanju.'};
+    bazaZovi('rpc/zatrazi_prijatelja',{...j,p_ime:ime}).then(r=>{msg.textContent=tekst[r]||'Nije uspelo.';if(r==='poslato'||r==='prijatelji'||r==='vec')unos.value='';return osvjezi()}).then(crtaj)
+      .catch(()=>{msg.textContent='Nije uspelo, proveri internet.'}).finally(()=>{d.disabled=false})};
+  m.querySelector('#fdodaj').onclick=dodaj;unos.onkeydown=e=>{if(e.key==='Enter')dodaj()};
+  m.querySelector('#fback').onclick=()=>screen();
+}
+let ekranCrtaj=null;
+// traka na vrhu kad prijatelj pozove u partiju (dok je otvoren neki meni i nije u toku igra preko interneta)
+function traka(){const f=lista.find(x=>x.stanje==='prijatelj'&&x.soba&&vidjeni[x.id]!==x.soba);let b=document.getElementById('pozivbar');
+  if(!f||ONL||!MENU||document.getElementById('fl')||document.getElementById('nmsg')){if(b)b.remove();return}
+  const kljuc=f.id+f.soba;if(b&&b.dataset.k===kljuc)return;if(b)b.remove();
+  b=document.createElement('div');b.id='pozivbar';b.dataset.k=kljuc;b.setAttribute('role','alert');
+  b.innerHTML=`<span><b>${cisto(f.ime)}</b> te poziva na partiju</span><button data-a="da">Prihvati</button><button class="ne" data-a="ne" aria-label="Odbij">✕</button>`;
+  b.querySelector('[data-a=da]').onclick=()=>prihvati(f);
+  b.querySelector('[data-a=ne]').onclick=()=>{vidjeni[f.id]=f.soba;b.remove();const j=moj();if(j)bazaZovi('rpc/odbij_poziv',{...j,p_od:f.id}).catch(()=>{});document.body.classList.toggle('ima-zahtjeva',nova()>0)};
+  document.body.appendChild(b)}
+const kucaj=()=>{if(document.hidden||ONL)return;osvjezi().then(ok=>{if(!ok)return;traka();if(ekranCrtaj)ekranCrtaj()})};
+setInterval(kucaj,5000);setTimeout(kucaj,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)kucaj()});
+
 /* prozor u meniju */
 function screen(preset){
   const m=document.getElementById('menu');m.className='on';MENU=true;
   const home=()=>{m.innerHTML=`<div class="mbox"><h2>Igra preko interneta</h2><p class="msub">svako na svom telefonu</p>
-    <button class="mbig" id="nhost">🏰 Napravi igru (ti si beli)</button><h3>Imaš kod od prijatelja?</h3>
+    <button class="mbig" id="nfr">Prijatelji</button><button class="mbig sec" id="nhost">🏰 Napravi igru (ti si beli)</button><h3>Imaš kod od prijatelja?</h3>
     <input class="netunos" id="ncode" maxlength="5" autocomplete="off" placeholder="KOD"><button class="mbig sec" id="njoin">⚔ Pridruži se (crni)</button>
     <p id="nmsg"></p><button class="msm" id="nback">◀ Nazad</button></div>`;
     const say=(t,code)=>{const box=m.querySelector('.mbox');if(!box)return;
@@ -4904,6 +4991,7 @@ function screen(preset){
         const l=box.querySelector('#nlink');if(l)l.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(location.origin+location.pathname+'?soba='+code);l.textContent='✔ Link je kopiran'};
         box.querySelector('#nstop').onclick=()=>{leave();home()};return}
       const p=box.querySelector('#nmsg');if(p)p.textContent=t};
+    m.querySelector('#nfr').onclick=()=>ekran();
     m.querySelector('#nhost').onclick=()=>host(say);
     m.querySelector('#njoin').onclick=()=>join(m.querySelector('#ncode').value,say);
     m.querySelector('#nback').onclick=()=>{leave();showMenu()};
@@ -4922,7 +5010,7 @@ const draw=render;render=function(){flip();draw.apply(this,arguments);if(ONL){ch
 const begin=newGame;newGame=function(){if(ONL&&!starting)leave();return begin.apply(this,arguments)};
 setInterval(()=>{if(ONL){pushState();chip()}},700);
 addEventListener('pagehide',()=>send({t:'bye'}));
-NET={host,join,leave,screen,wait:(t,f)=>{if(t in inbox){const v=inbox[t];delete inbox[t];setTimeout(()=>f(v),0)}else waiters[t]=f},send};
+NET={host,join,leave,screen,prijatelji:ekran,wait:(t,f)=>{if(t in inbox){const v=inbox[t];delete inbox[t];setTimeout(()=>f(v),0)}else waiters[t]=f},send};
 const invited=new URLSearchParams(location.search).get('soba');if(invited)screen(invited.slice(0,5));
 })();
 </script>
