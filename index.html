@@ -20,6 +20,10 @@ h1{margin:0 0 6px;font-size:30px;text-align:center;letter-spacing:.05em;backgrou
 .wrap{display:flex;gap:22px;justify-content:center;align-items:flex-start;flex-wrap:wrap;max-width:1000px;margin:0 auto}
 /* na telefonu nevidljivi efekti (talas poslije unapredjenja i slicno) ne smiju prosiriti stranicu pa da desna strana ispadne iz ekrana */
 @media(max-width:899px){.wrap{overflow-x:clip}}
+/* dok je otvoren pocetni ekran (nijedna partija nije pokrenuta) stranica se ne skroluje i tabla iza se ne vidi, ni kad se traka pretrazivaca skupi ili se prst povuce preko ruba */
+html:has(#menu.on:not(.pauza)),body:has(#menu.on:not(.pauza)){overflow:hidden;overscroll-behavior:none}
+body:has(#menu.on:not(.pauza))>:is(h1,.hint,.wrap){visibility:hidden}
+#menu{overscroll-behavior:contain}
 
 #stage{flex:none;width:var(--bs);height:calc(var(--bs)*.95);perspective:2400px;perspective-origin:50% 35%;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none}
 #stage:active{cursor:grabbing}
