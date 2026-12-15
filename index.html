@@ -2878,7 +2878,7 @@ function rulesPage(m,onBack){
       box('🐴','Napad na konja (pešak ili lovac)',['Konj se krije u jednoj od <b>2 štale</b>.','Pogodak: konj je uništen.','Promašaj lovca: konj mora odmah da se pomeri.'])+
       box('🏰','Napad na kralja (lovac ili Vitez)',['Kralj se krije u jednom od <b>3 zamka</b>.','Pogodak: pada blok kule.','Promašaj: taj zamak se ruši i ostaje jedan manje.'])+
       box('🔱','Koplje na kralja',['Drži miš, nanišani, pa pusti. Na punoj jačini samo poleti.','Samo <b>centar mete</b> ruši blok.'])+
-      box('🎲','Kockanje',['Kad kralj ili kraljica pojede konja, a imaš bar 1 🪙 i svog konja.','Biraš ulog i konja za trku.','Pobeda: uzimaš protivniku koliko si uložio. Poraz: gubiš ulog.'])],
+      box('🎲','Kockanje',['Kad god kralj ili kraljica pojede konja, ponudi ti se kockanje (za ulog treba bar 1 🪙).','Biraš ulog i konja za trku.','Pobeda: uzimaš protivniku koliko si uložio. Poraz: gubiš ulog.'])],
     ['🪙','Poeni',()=>
       `<section class="rbox rfull"><h4><i>➕</i>Kako se dobijaju</h4><ul><li>Za svaku pojedenu ili uništenu figuru.</li><li>Slabija figura za isti plen dobija više.</li></ul><button id="ptbtn" class="msm">📊 Ko koliko dobija</button><div id="pttab" hidden>${ptTable()}</div></section>`+
       box('♻','Napuni moć',['Platiš onoliko 🪙 koliko poteza još fali.','Odaberi figuru pa klikni karticu, ili obrnuto.','<b>Ne troši potez.</b>','Moć radi tek od <b>sledećeg poteza</b>.'])+
@@ -3833,7 +3833,7 @@ function doAct(a,duel){
   if(gam&&!S.over&&isAI(gam)){let kn=0;each(S,x=>{if(x.t==='n'&&x.c===gam)kn++});if(kn)aiGamble(gam)}
   const qp=a.k==='m'&&!S.over?S.b[a.to[0]][a.to[1]]:null,qg=qp&&qp.t==='q'?grabTargets(S,a.to[0],a.to[1]):[];
   const knCnt={w:0,b:0};each(S,x=>{if(x.t==='n')knCnt[x.c]++}); // kladjenje samo ako igrač koji se kocka ima bar jednog konja (pojedeni konj protivnika se još računa)
-  if(gam&&!S.over&&S.pts[gam]>=1&&knCnt[gam]>=1&&!isAI(gam)){duelOn=true;setTimeout(()=>openGamble(gam,goAI),700)}
+  if(gam&&!S.over&&!isAI(gam)){duelOn=true;setTimeout(()=>openGamble(gam,goAI),700)}
   else goAI();
 }
 // kraljica je došla do kralja: igrač uzima kralja ili završava potez bez toga
@@ -4023,7 +4023,7 @@ ${bor(30,62,1.1)}${bor(48,64,.8)}${bor(112,60,.9)}${bor(290,60,1)}${bor(308,64,.
 <path d="M0 57Q300 57 600 57" fill="none" stroke="#1d1008" stroke-width="1"/><g stroke="#1d1008" stroke-width=".8">${zast}</g></svg>`})();
   const glava=t=>`<h2>${TR_ZASTAVA.replace('tr-zn','tr-zn l')}${t}${TR_ZASTAVA}</h2><div class="tr-crta"></div>`;
   let stake=1;
-  const step1=()=>{box.innerHTML=`${glava('Trka konja')}<div class="tr-scena tr-kocka">${kockaSlika()}</div><p>${cap(col)} ${S.b[last[1][0]]&&S.b[last[1][0]][last[1][1]]&&S.b[last[1][0]][last[1][1]].t==='q'?'kraljica je pojela':'kralj je pojeo'} konja. Želiš li da se kockaš? Imaš ${mine} 🪙.</p><div class="gbtns"><button class="pw" id="gy">Da, kockam se</button><button class="pw gno" id="gn">Ne</button></div>`;ov.classList.add('on');SFX.coins();$('gy').onclick=step2;$('gn').onclick=close};
+  const step1=()=>{box.innerHTML=`${glava('Trka konja')}<div class="tr-scena tr-kocka">${kockaSlika()}</div><p>${cap(col)} ${S.b[last[1][0]]&&S.b[last[1][0]][last[1][1]]&&S.b[last[1][0]][last[1][1]].t==='q'?'kraljica je pojela':'kralj je pojeo'} konja. Želiš li da se kockaš? Imaš ${mine} 🪙.</p><div class="gbtns"><button class="pw" id="gy"${mine<1?' disabled style="opacity:.5"':''}>Da, kockam se</button><button class="pw gno" id="gn">Ne</button></div>${mine<1?'<p><small>Nemaš nijedan poen za ulog.</small></p>':''}`;ov.classList.add('on');SFX.coins();$('gy').onclick=step2;$('gn').onclick=close};
   const step2=()=>{box.innerHTML=`${glava('Ulog')}<p>Koliko poena ulažeš? Pobedom od protivnika dobijaš toliko poena koliko uložiš, ali najviše onoliko koliko on ima (to ne znaš — broj poena je privatan). Gubitkom gubiš ulog. Ti imaš ${mine} 🪙.</p><div class="gstake"><input type="range" id="gr" min="1" max="${mine}" value="1"><span class="gpoen"><b id="gv">1</b><i>🪙</i></span></div><button class="pw" id="gnext">Dalje — biraj konja</button>`;
     const r=$('gr');r.oninput=()=>{stake=+r.value;$('gv').textContent=stake};$('gnext').onclick=step3};
   const step3=()=>{box.innerHTML=`${glava('Izaberi konja')}<p>Ulog: ${stake} 🪙. Klikni konja na kog se kladiš.</p><div class="gpick">${HORSES.map((h,i)=>`<button data-i="${i}" style="--c:${h.c}">${trkac(i)}<em>${h.n}</em></button>`).join('')}</div>`;
@@ -5264,6 +5264,7 @@ const st=document.createElement('style');st.textContent=`
 .sq.fz .tok::after{content:""!important;width:18px;height:18px;background:url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'+M['❄']+'</svg>')}") center/contain no-repeat}
 #status .baner.b:after{content:""!important;background:url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'+skull+'</svg>')}") center/contain no-repeat!important}`;
 st.textContent+=`
+@media (max-width:700px),(orientation:portrait) and (max-width:1100px){.sq .twr.z{font-size:15px!important}}
 #menu button .zn{width:1.55em;height:1.55em;vertical-align:-.4em;filter:drop-shadow(0 1px 1px #0007)}
 .shop .shopit.sh-reset:disabled .si,#shopB .shopit.sh-reset:disabled .si{filter:grayscale(1);opacity:.45}`;
 document.head.appendChild(st);
