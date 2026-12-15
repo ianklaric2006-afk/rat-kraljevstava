@@ -518,7 +518,7 @@ body[data-tabla=bozic][data-tabla] #topbar[data-s][data-s] :is(#shrink,#vreme) .
 <script>
 const INFO={
  p:{n:'Pešak',a:'Bočni korak',cd:2,i:2,d:'Pomeri se jedno polje levo, desno ili nazad (na prazno polje) ili skoči na svog topa koji je odmah pored i postanu Topdžija (za to moć ne mora biti spremna). Kada stigne do kraja table pre nego što se sruše redovi napred i nazad, postaje Kopljanik.'},
- n:{n:'Konj',a:'Udarac kopitom',cd:3,i:3,d:'Udari figuru pored sebe (i ukoso), protivničku ili svoju. Svoja nikad ne strada i ne može da se udari ako nema gde da sleti. Svog pešaka možeš da šutneš do kraja table i postaje Kopljanik. Tvoja kraljica koja nosi kralja ne može da se udari; kad udariš protivničku, samo ona odleti, a kralj je slobodan. Udarena figura odleti jedno polje dalje, na polje s kog konj može da je napadne sledećim skokom (ako su slobodna dva takva, na jedno od njih). Ako upadne u rupu ili na srušen deo table, nestaje; ako su ta dva polja zauzeta, leti na polje između njih, a ako je i ono zauzeto, nestaje (kralj ne može tako da nestane). Udarac u kralja ruši mu blok kule, a kralja koji je već na podu ubija. Konj ostaje na svom mestu. Skokom na svog lovca pored sebe (moć ne mora biti spremna) postaje Vitez.'},
+ n:{n:'Konj',a:'Udarac kopitom',cd:3,i:3,d:'Udari figuru pored sebe (i ukoso), protivničku ili svoju. Svoja nikad ne strada i ne može da se udari ako nema gde da sleti. Svog pešaka možeš da šutneš do kraja table i postaje Kopljanik. Tvoja kraljica koja nosi kralja ne može da se udari; kad udariš protivničku, samo ona odleti, a kralj je slobodan. Udarena figura odleti jedno polje dalje, na polje s kog konj može da je napadne sledećim skokom (ako su slobodna dva takva, na jedno od njih). Ako upadne u rupu ili na srušen deo table, nestaje; ako su ta dva polja zauzeta, leti na polje između njih, a ako je i ono zauzeto, nestaje (kralj ne može tako da nestane). Udarac u kralja ruši mu blok kule, a kralja koji je već na podu ubija; to važi i za kralja kog drži protivnička kraljica (ako odleti, kraljica ga ispušta). Konj ostaje na svom mestu. Skokom na svog lovca pored sebe (moć ne mora biti spremna) postaje Vitez.'},
  b:{n:'Lovac',a:'Odbijanje',cd:3,i:3,d:'Kreće se dijagonalno do zida, odbije se od njega i nastavi još toliko polja koliko je bio daleko od zida (može da pojede neprijatelja, osim konja). Ako je pored njega njegov konj, i bez spremne moći konj može skočiti na njega i postaju Vitez.'},
  r:{n:'Top',a:'Topovska kugla',cd:6,i:6,d:'Prvo izabereš jednu od 4 linije topa (klikni polje na njoj), pa se otvara scena gledana sa strane u kojoj od nule podešavaš snagu i visinu nišana i ispaljuješ kuglu preko svih figura. Ko god stoji na tom polju biva uništen, pa i tvoja figura! Kula kralja zaustavlja kuglu: ako udari u blok, ruši ga, pa su figure iza kralja zaštićenije (kroz samog kralja i ostale likove kugla prolazi). Ako zategneš top do kraja (100%) i nanišaniš više od polovine visine, kugla leti van table.'},
  q:{n:'Kraljica',a:'Eksplozija',cd:8,i:8,d:'Uništi sve neprijateljske figure oko sebe (osim kralja i zaštićenih). Polja na kojima je neko uništen postaju rupe na 10 poteza: niko ne može da stane na njih ni da prođe preko njih (konj može da ih preskoči).'},
@@ -605,7 +605,7 @@ function kickSpots(s,r,c,tr,tc){const q=s.b[tr][tc],out=[],promo=[],svoj=q.c===s
 const horsePartner=(s,r,c,y,x)=>{const q=s.b[y][x];return !!q&&q.t==='b'&&q.c===s.b[r][c].c&&!q.fz};
 // figure koje konj sa spremnom moći može da šutne: protivničke i svoje (svoje samo ako imaju gde da slete)
 function kickTargets(s,r,c){const p=s.b[r][c],out=[];if(!p||p.t!=='n'||p.cd!==0||p.fz||p.cap||(s===S&&forced))return out;
-  for(const[dr,dc]of ALL){const y=r+dr,x=c+dc;if(!inb(y,x))continue;const q=s.b[y][x];if(!q||q.sh||q.cap||(q.c===p.c&&q.t==='q'&&heldKing(s,q)))continue; // svoja kraljica koja nosi kralja ne može da se udari
+  for(const[dr,dc]of ALL){const y=r+dr,x=c+dc;if(!inb(y,x))continue;const q=s.b[y][x];if(!q||q.sh||(q.cap&&!(q.t==='k'&&q.c!==p.c))||(q.c===p.c&&q.t==='q'&&heldKing(s,q)))continue; // zarobljen kralj može da se udari samo protivničkim konjem; svoja kraljica koja nosi kralja ne može da se udari
     if(q.c!==p.c||kickSpots(s,r,c,y,x).length)out.push([y,x])}
   return out}
 function abTargets(s,r,c){
@@ -665,7 +665,7 @@ function apply(s,a){
         const polja=kickSpots(s,fr,fc,tr,tc),[y,x]=a.dest||polja[Math.random()*polja.length|0]||[];
         const hk=m.t==='q'?heldKing(s,m):null;if(hk)s.b[hk[0]][hk[1]].cap=false; // udarena kraljica ispusti kralja, samo ona odleti
         if(m.t==='k'&&m.c!==p.c){F({r:tr,c:tc,t:'boom'}); // protivnicki kralj gubi blok kule; ako ima kuda, odleti
-          if(m.tw>0){m.tw--;msg=`${nm(p)} udara kopitom: ${nm(m)} gubi blok kule (ostalo ${m.tw})`;if(polja.length){s.b[tr][tc]=null;s.b[y][x]=m;msg+=' i odleti'}}
+          if(m.tw>0){m.tw--;msg=`${nm(p)} udara kopitom: ${nm(m)} gubi blok kule (ostalo ${m.tw})`;if(polja.length){s.b[tr][tc]=null;s.b[y][x]=m;m.cap=false;msg+=' i odleti, kraljica ga je ispustila'}}
           else{F({r:tr,c:tc,t:'dead',g:'k',col:m.c});s.b[tr][tc]=null;s.over=p.c;msg=`${nm(p)} udara kopitom: ${nm(m)} je bio na podu, kralj je mrtav!`}
           break}
         s.b[tr][tc]=null;F({r:tr,c:tc,t:'boom'});
@@ -814,7 +814,7 @@ const $=id=>document.getElementById(id);
 const has=(l,r,c)=>l.some(x=>x[0]===r&&x[1]===c);
 
 let prev={};
-function newGame(){pend=null;forced=null;ptMode=null;ptType=null;prev={};S=newState();S.tlim=vremeIzbor();if($('mode').value==='ai'&&store('sah-ranked')==='1')S.rk=rangOd(rangStanje().bod);tKey=null;sel=null;mode='move';last=[];log=[];busy=false;vsAI=$('mode').value==='ai';aiAll=$('mode').value==='aa';GEN++;duelOn=false;$('duel').classList.remove('on');document.body.classList.toggle('watch',aiAll);paused=false;pendingAI=false;plies=0;seenPos={};lastMv={w:null,b:null};
+function newGame(){REC=[];pend=null;forced=null;ptMode=null;ptType=null;prev={};S=newState();S.tlim=vremeIzbor();if($('mode').value==='ai'&&store('sah-ranked')==='1')S.rk=rangOd(rangStanje().bod);tKey=null;sel=null;mode='move';last=[];log=[];busy=false;vsAI=$('mode').value==='ai';aiAll=$('mode').value==='aa';GEN++;duelOn=false;$('duel').classList.remove('on');document.body.classList.toggle('watch',aiAll);paused=false;pendingAI=false;plies=0;seenPos={};lastMv={w:null,b:null};
   const pb=$('pause');if(pb){pb.style.display=aiAll?'':'none';pb.textContent='⏸ Pauza'}
   if(aiAll)busy=true;render();if(aiAll)aiLater(1200)}
 /* ---- dvoboj: lovac napada konja ---- */
@@ -1148,9 +1148,12 @@ function shrink(s){
   return msg;
 }
 // poslije svakog stvarnog poteza: broji poteze, ruši tablu i preskače igrača koji nema šta da odigra
+let REC=[]; // snimak partije: po jedna slika table za svaki potez
+const recFrame=()=>{try{REC.push(S.b.map((row,r)=>row.map((p,c)=>gone(S,r,c)?'x':p?p.t+p.c+(p.t==='k'?p.tw:''):'').join(',')).join(';'))}catch(_){}};
 function tick(){
   if(S.over)return;S.n++;each(S,p=>{if(p.cd<0)p.cd=0}); // kupljena moć postaje spremna tek kad se potez završi
   if(S.n>=shNext(S)){log.unshift(shrink(S));SH_UNTIL=Date.now()+3100;sel=null;if(forced){const q=S.b[forced[0]][forced[1]];if(!q||q.t!=='n'||q.c!==S.turn)forced=null}}
+  recFrame();
   if(S.over||isAI(S.turn)||listActions(S,S.turn).length)return;
   const col=S.turn;let can=false;
   if(S.dead[col].some(t=>S.pts[col]>=PT_COST.revive[t])&&homeRows(col).some(r=>S.b[r].some((q,c)=>!q&&!HOLE(S,r,c))))can=true;
@@ -1510,6 +1513,7 @@ function nagradi(){
   else if(S.over==='b')n=-upisiPoraz(d,S.rk);else d.rem++;
   if(rangOd(d.bod)>prije)S.napredak=[prije,rangOd(d.bod)];
   S.nagrada=n;store('sah-rang',JSON.stringify(d));posalji();
+  recFrame();{const pr=profil();if(BAZA.url&&pr&&pr.id&&REC.length>2)bazaZovi('rpc/upis_partije',{p_id:pr.id,p_kljuc:pr.kljuc,p_protivnik:r.n,p_ishod:S.over,p_bodovi:n,p_poteza:S.n,p_snimak:REC}).catch(()=>{})}
 }
 /* ---- nivoi težine računara ---- */
 let AI_ERR=.4;const AI_COL={w:0,b:0}; // AI_COL: poseban nivo po boji (koristi se za probe)
@@ -1539,13 +1543,13 @@ function aiDeep(cands,me,opp){let best=null,bs=-1e9;
 const SAVE_KEY='sah-partija';
 function saveGame(){if(MENU||ONL)return;try{
   if(S.over){localStorage.removeItem(SAVE_KEY);return}
-  localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,S:{...S,fx:[]},log:log.slice(0,60),last,plies,forced,mode:$('mode').value,level:$('level').value,pend}))}catch(_){}}
+  localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,S:{...S,fx:[]},log:log.slice(0,60),last,plies,forced,mode:$('mode').value,level:$('level').value,pend,rec:REC}))}catch(_){}}
 function loadGame(){
   let d=null,lv=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY));lv=localStorage.getItem('sah-nivo')}catch(_){}
   if(lv)$('level').value=lv;
   if(!d||d.v!==1||!d.S||d.S.over)return false;
   $('mode').value=d.mode;$('level').value=d.level;newGame();GEN++;
-  S=d.S;if(S.tlim===undefined)S.tlim=vremeIzbor();log=d.log;last=d.last;plies=d.plies;forced=d.forced;pend=d.pend||null;busy=false;
+  S=d.S;REC=d.rec||[];if(S.tlim===undefined)S.tlim=vremeIzbor();log=d.log;last=d.last;plies=d.plies;forced=d.forced;pend=d.pend||null;busy=false;
   each(S,p=>{if(p.id>UID)UID=p.id});SFX.sync();render();
   if(!S.over&&isAI(S.turn)){busy=true;render();aiLater(900)}
   return true}
@@ -2139,6 +2143,14 @@ const SCENA_CSS=`
   #menu .pf .hb-put{margin:8px auto 20px}
   #menu details.pf-stari{margin:12px 0 4px;font-size:13px}
   #menu details.pf-stari summary{cursor:pointer;opacity:.8;margin-bottom:6px}
+  #menu .pt-lista{max-height:34vh;overflow:auto;text-align:left}
+  #menu .pt-red{display:grid;grid-template-columns:62px 1fr auto;gap:8px;align-items:center;width:100%;box-sizing:border-box;margin:3px 0;padding:7px 10px;border:2px solid #a8854e;border-radius:10px;background:#fff8;color:inherit;font:inherit;cursor:pointer;text-align:left}
+  #menu .pt-red.w b{color:#2a7a2a}#menu .pt-red.b b{color:#a02a1a}
+  #menu .pt-red small{display:block;opacity:.7;font-size:11px}
+  #menu .pt-red i{font-style:normal;font-weight:800}
+  #menu .rpb{--bs:min(78vw,380px);width:var(--bs);height:var(--bs);margin:8px auto;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:3px solid #6b4a24;border-radius:4px;overflow:hidden}
+  #menu .rpb .sq{cursor:default}#menu .rpb .sq.gone{background:#1c0f06!important;box-shadow:none}
+  #menu .rp-dug{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
   #menu .pf .pf-mreza{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
   #menu .pf .pf-mreza span{display:flex;flex-direction:column;align-items:center;padding:7px 2px;border:2px solid #1d1008;border-radius:12px;background:#1c1540;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
   #menu .pf .pf-mreza b{font:800 21px/1.1 Arial,Helvetica,sans-serif;color:#ffd23f;text-transform:none;letter-spacing:0}
@@ -2615,25 +2627,70 @@ function showMenu(){
     const lista=$('mlista');
     uskladi().then(()=>bazaZovi('igraci?select=id,ime,bod,pob,por&order=bod.desc&limit=20')).then(rows=>{
       lista.innerHTML=rows.length?`<div class="rl-red rl-glava"><span>#</span><span>Igrač</span><span>P / I</span><span>Poeni</span></div>`+
-        rows.map((x,k)=>`<div class="rl-red${ja&&x.id===ja.id?' ja':''}"><span class="rl-mesto${k<3?' m'+(k+1):''}">${k+1}</span><span class="rl-ime"><b>${cisto(x.ime)}</b><small>${titula(RANG[rangOd(+x.bod)].n,x.ime)}</small></span><span>${+x.pob} / ${+x.por}</span><span class="rl-bod">${+x.bod}</span></div>`).join(''):'<p>Još nema igrača.</p>';
+        rows.map((x,k)=>`<div class="rl-red${ja&&x.id===ja.id?' ja':''}" data-k="${k}" style="cursor:pointer"><span class="rl-mesto${k<3?' m'+(k+1):''}">${k+1}</span><span class="rl-ime"><b>${cisto(x.ime)}</b><small>${titula(RANG[rangOd(+x.bod)].n,x.ime)}</small></span><span>${+x.pob} / ${+x.por}</span><span class="rl-bod">${+x.bod}</span></div>`).join(''):'<p>Još nema igrača.</p>';
+      lista.querySelectorAll('.rl-red[data-k]').forEach(e=>e.onclick=()=>partije(rows[+e.dataset.k]));
       if(!ja)lista.insertAdjacentHTML('beforeend','<p>Napravi <b>Profil</b> da se i ti pojaviš.</p>');
     }).catch(()=>{lista.innerHTML='<p>Lista trenutno nije dostupna.</p>'});
   };
+  // tuđi (ili moj) profil sa spiskom odigranih partija; svaka se može pogledati potez po potez
+  const partije=(x)=>{
+    const ja=profil(),moj=!!ja&&x.id===ja.id,i=rangOd(+x.bod||0);
+    m.innerHTML=`<div class="mbox pf"><div class="pf-vrh">${hbGrb(i,'pf')}<h3 class="pf-ime">${cisto(x.ime)}</h3><div class="pf-rang">${titula(RANG[i].n,x.ime)}</div></div>
+      <div class="pf-mreza"><span><b>${+x.pob||0}</b>pobede</span><span><b>${+x.por||0}</b>porazi</span><span><b>${+x.rem||0}</b>remiji</span></div>
+      <h3 style="margin:10px 0 4px">Odigrane partije</h3><div id="ptl" class="pt-lista"><p>Učitavam…</p></div>
+      <button class="msm" id="mback">← Nazad</button></div>`;
+    $('mback').onclick=()=>moj?profile():root();
+    const sl=$('ptl');
+    if(!BAZA.url){sl.innerHTML='<p>Partije trenutno nisu dostupne.</p>';return}
+    bazaZovi('partije?igrac=eq.'+encodeURIComponent(x.id)+'&select=id,protivnik,ishod,bodovi,poteza,nastalo&order=nastalo.desc&limit=20').then(r=>{
+      if(!r.length){sl.innerHTML='<p>Još nema snimljenih partija.</p>';return}
+      sl.innerHTML=r.map((g,k)=>{const rez=g.ishod==='w'?'Pobeda':g.ishod==='b'?'Poraz':'Remi',b=+g.bodovi||0;
+        return`<button class="pt-red ${g.ishod}" data-k="${k}"><b>${rez}</b><span>protiv: ${cisto(g.protivnik)}<small>${new Date(g.nastalo).toLocaleDateString('sr-Latn')} · ${+g.poteza||0} poteza</small></span><i>${b>0?'+':''}${b}</i></button>`}).join('');
+      sl.querySelectorAll('.pt-red').forEach(e=>e.onclick=()=>gledaj(r[+e.dataset.k],x));
+    }).catch(()=>{sl.innerHTML='<p>Partije trenutno nisu dostupne.</p>'});
+  };
+  // pregled jedne partije: tabla, dugmad za korak unazad i unapred, klizač i puštanje
+  const gledaj=(g,x)=>{
+    m.innerHTML=`<div class="mbox pf"><h2>${cisto(x.ime)}</h2><p class="msub">Učitavam…</p><button class="msm" id="mback">← Nazad</button></div>`;
+    $('mback').onclick=()=>partije(x);
+    bazaZovi('partije?id=eq.'+g.id+'&select=snimak').then(r=>{
+      const F=r[0]&&r[0].snimak;if(!F||!F.length)throw 0;let k=F.length-1,tm=null;
+      m.innerHTML=`<div class="mbox pf"><h2>${g.ishod==='w'?'Pobeda':g.ishod==='b'?'Poraz':'Remi'}</h2><p class="msub">${cisto(x.ime)} protiv: ${cisto(g.protivnik)}</p>
+        <div class="rpb" id="rpb"></div><p class="msub" id="rpk"></p>
+        <input type="range" id="rpr" min="0" max="${F.length-1}" value="${k}" style="width:90%">
+        <div class="rp-dug"><button class="msm" id="rp0">⏮</button><button class="msm" id="rpn">‹</button><button class="msm" id="rpp">▶ Pusti</button><button class="msm" id="rpx">›</button><button class="msm" id="rp1">⏭</button></div>
+        <button class="msm" id="mback">← Nazad</button></div>`;
+      const crtaj=()=>{
+        const rows=F[k].split(';').map(q=>q.split(','));let h='';
+        for(let r=0;r<8;r++)for(let c=0;c<8;c++){const z=rows[r][c],mrtvo=z==='x',t=z[0],col=z[1];
+          h+=`<div class="sq ${(r+c)%2?'d':'l'}${mrtvo?' gone':''}">${z&&!mrtvo?`<span class="tok ${col}">${tokSVG(t,col)}${t==='k'?`<span class="twr${+z[2]?'':' z'}">${+z[2]?[3,2,1,0].map(i=>`<i class="${i<+z[2]?'on':''}"></i>`).join(''):'☠'}</span>`:''}</span>`:''}</div>`}
+        $('rpb').innerHTML=h;$('rpk').textContent=`Potez ${k+1} / ${F.length}`;$('rpr').value=k};
+      const idi=n=>{k=Math.max(0,Math.min(F.length-1,n));crtaj()},stani=()=>{if(tm){clearInterval(tm);tm=null;$('rpp').textContent='▶ Pusti'}};
+      $('rp0').onclick=()=>{stani();idi(0)};$('rp1').onclick=()=>{stani();idi(F.length-1)};
+      $('rpn').onclick=()=>{stani();idi(k-1)};$('rpx').onclick=()=>{stani();idi(k+1)};
+      $('rpr').oninput=e=>{stani();idi(+e.target.value)};
+      $('rpp').onclick=()=>{if(tm)return stani();if(k>=F.length-1)k=0;$('rpp').textContent='❚❚ Stani';crtaj();tm=setInterval(()=>{if(k>=F.length-1)return stani();idi(k+1)},700)};
+      $('mback').onclick=()=>{stani();partije(x)};crtaj();
+    }).catch(()=>{m.innerHTML=`<div class="mbox pf"><h2>Partija</h2><p>Snimak nije dostupan.</p><button class="msm" id="mback">← Nazad</button></div>`;$('mback').onclick=()=>partije(x)});
+  };
   // profil: nadimak i lozinka (čuva se u bazi), kod za povratak ako se lozinka zaboravi
-  const profile=()=>{
-    const p=profil(),polje='style="box-sizing:border-box;font:inherit;padding:10px;width:80%;margin:4px 0;text-align:center;border:2px solid #a8854e;border-radius:10px"';
+  let obav=false; // prvi ulaz bez profila: profil je obavezan
+  const profile=(o)=>{
+    if(o===true)obav=true;
+    const p=profil();
+    if(p&&obav){obav=false;return root()}
+    const polje='style="box-sizing:border-box;font:inherit;padding:10px;width:80%;margin:4px 0;text-align:center;border:2px solid #a8854e;border-radius:10px"';
     const upis=(id,ph,tip,max,auto)=>`<input id="${id}" type="${tip}" maxlength="${max}" placeholder="${ph}" autocomplete="${auto}" autocapitalize="off" ${polje}>`;
-    m.innerHTML=`<div class="mbox${p?' pf':''}"><h2>Profil</h2>${p?'':'<p class="msub">ime na rang listi</p>'}
+    m.innerHTML=`<div class="mbox${p?' pf':''}"><h2>${obav?'Dobro došao':'Profil'}</h2>${p?'':'<p class="msub">ime na rang listi</p>'}
       ${p?`<div class="pf-vrh">${hbGrb(rangOd(rangStanje().bod),'pf')}<h3 class="pf-ime">${cisto(p.ime)}</h3><div class="pf-rang">${titula(RANG[rangOd(rangStanje().bod)].n,p.ime)}</div></div>
         ${(()=>{const d=rangStanje(),i=rangOd(d.bod),dalje=RANG[i+1],uk=d.pob+d.por+d.rem,pct=dalje?Math.round(100*(d.bod-RANG[i].od)/(dalje.od-RANG[i].od)):100;
           return`<div class="hb-put"><div class="hb-traka"><i style="width:${pct}%"></i><b>${d.bod}${dalje?' / '+dalje.od:''} poena</b></div></div>
           <div class="pf-mreza"><span><b>${d.pob}</b>pobede</span><span><b>${d.por}</b>porazi</span><span><b>${d.rem}</b>remiji</span><span><b>${uk}</b>odigrano</span><span><b>${uk?Math.round(100*d.pob/uk):0}%</b>pobeda</span><span><b id="pmesto">…</b>na listi</span></div>`})()}
-        <div id="pmejl"></div><p id="mgr"></p>`
-        :`<p>Prijavi se ili napravi profil preko Gmail-a. Pošaljemo ti kod na mejl, bez lozinke.</p><div id="gbox"></div><p id="mgr"></p>
-          <details class="pf-stari"><summary>Stari način: nadimak i lozinka</summary><p>${upis('mime','nadimak','text',16,'username')}<br>${upis('mpass','lozinka','password',72,'current-password')}</p>
-          <button class="mbig sec" id="mulaz">▶ Prijavi se</button><p>Imaš kod za povratak?<br>${upis('mkodu','XXXXX-XXXXX','text',14,'off')}</p><button class="msm" id="mvrati">Vrati profil</button></details>`}
-      <button class="msm" id="mback">← Nazad</button>${p?'<button class="msm" id="modjava">Odjavi se</button>':''}</div>`;
+        <button class="msm" id="mpart">Moje partije</button><div id="pmejl"></div><p id="mgr"></p>`
+        :`<p>${obav?'Za igru ti treba profil. ':''}Upiši svoj Gmail i poslaćemo ti kod na mejl, bez lozinke.</p><div id="gbox"></div><button class="msm" id="gnaz" style="display:none">← Promeni izbor</button><p id="mgr"></p>`}
+      <button class="msm" id="mback"${obav&&!p?' style="display:none"':''}>← Nazad</button>${p?'<button class="msm" id="modjava">Odjavi se</button>':''}</div>`;
     $('mback').onclick=()=>root();
+    if(p&&$('mpart'))$('mpart').onclick=()=>{const d=rangStanje();partije({id:p.id,ime:p.ime,bod:d.bod,pob:d.pob,por:d.por,rem:d.rem})};
     const gr=$('mgr'),zapamti=(r,ime)=>{store('sah-profil',JSON.stringify({id:r.id,kljuc:r.kljuc,ime:r.ime||ime}));
       if(r.bod!=null){store('sah-rang',JSON.stringify({bod:r.bod,pob:r.pob,por:r.por,rem:r.rem}));store('sah-neposlato','0')}};
     const greska=e=>/duplicate|23505/.test(e.message)?'Taj nadimak je već zauzet.':/kratka/.test(e.message)?'Lozinka mora imati bar 6 znakova.':'Nije uspelo, proveri internet.';
@@ -2661,38 +2718,45 @@ function showMenu(){
       const kodZaPovratak=()=>{const kk=$('pmejl');if(!kk||kk.querySelector('#mkod'))return;kk.insertAdjacentHTML('beforeend',`<div class="pf-kod"><small>Kod za povratak</small><b id="mkod">…</b><small>Zapiši ga za slučaj da zaboraviš prijavu. Nemoj ga davati drugima.</small></div>`);
         const k=$('mkod');bazaZovi('rpc/moj_kod',ja).then(c=>{k.textContent=c?c.slice(0,5)+'-'+c.slice(5):'nije dostupan'}).catch(()=>{k.textContent='nije dostupan'})};
       bazaZovi('rpc/mejl_adresa',ja).then(a=>{const kk=$('pmejl');if(!kk)return;
-        if(a){kk.innerHTML=`<div class="pf-kod"><small>Prijava preko Gmail-a</small><b style="font-size:17px;letter-spacing:.02em">${cisto(a)}</b><small>Ako izgubiš prijavu, upiši taj Gmail na ekranu Profil i stići će ti kod.</small></div>`;return}
+        if(a)return;
         kk.innerHTML=`<div class="pf-kod"><small>Poveži Gmail</small><div id="gbox"></div><small>Tako ti kod stiže na mejl i ne moraš da čuvaš kod za povratak.</small></div>`;
         mejlKod($('gbox'),async(zeton,por)=>{const r=await bazaZovi('rpc/mejl_povezi',ja,zeton);if(r==='ok')return profile();por('Taj Gmail je već vezan za drugi profil.')});
         kodZaPovratak()}).catch(kodZaPovratak);      bazaZovi('igraci?select=id&bod=gt.'+(+rangStanje().bod||0)).then(x=>{const e=$('pmesto');if(e)e.textContent='#'+((x||[]).length+1)}).catch(()=>{const e=$('pmesto');if(e)e.textContent='–'});
       $('modjava').onclick=async()=>{await uskladi();if(store('sah-neposlato')==='1'){gr.textContent='Poeni još nisu poslati. Proveri internet pa probaj opet.';return}
-        try{localStorage.removeItem('sah-profil');localStorage.removeItem('sah-rang')}catch(_){}profile()};
+        try{localStorage.removeItem('sah-profil');localStorage.removeItem('sah-rang')}catch(_){}profile(true)};
       return}
-    const unos=()=>{const ime=$('mime').value.trim(),l=$('mpass').value;
-      if(ime.length<2){gr.textContent='Nadimak mora imati bar 2 slova.';return null}
-      if(l.length<6){gr.textContent='Lozinka mora imati bar 6 znakova.';return null}
-      return{p_ime:ime,p_lozinka:l}};
-    $('mulaz').onclick=()=>{const x=unos();if(x)radi($('mulaz'),async()=>{const r=await bazaZovi('rpc/prijavi',x);
-      if(!r)return 'Pogrešan nadimak ili lozinka.';if(r.zakljucan)return 'Previše pokušaja. Probaj ponovo za 5 minuta.';zapamti(r);profile()})};
-    mejlKod($('gbox'),async(zeton,por)=>{
-      const r=await bazaZovi('rpc/mejl_prijava',{},zeton);
-      if(r){zapamti(r);return profile()}
-      // novi mejl: bira se nadimak za rang listu
-      const kont=$('gbox');kont.innerHTML=`<p>Gmail je potvrđen. Izaberi nadimak za rang listu.</p>${upis('gime','nadimak','text',16,'username')}<button class="mbig" id="gnap">✔ Napravi profil</button><p id="gp2"></p>`;
-      $('gnap').onclick=async()=>{const ime=$('gime').value.trim(),poruka=t=>{const e=$('gp2');if(e)e.textContent=t};
+    let nacin='',novoIme='';
+    const izbor=()=>{nacin='';novoIme='';$('gnaz').style.display='none';$('gbox').innerHTML=`<button class="mbig" id="gprij">Prijavi se</button><button class="mbig sec" id="gnovi">Napravi profil</button>`;
+      $('gprij').onclick=()=>{nacin='prijava';$('gnaz').style.display='';mejlKod($('gbox'),gotovo)};
+      $('gnovi').onclick=()=>{nacin='novi';$('gnaz').style.display='';imeKorak()}};
+    $('gnaz').onclick=izbor;
+    // napraviti profil: prvo nadimak (mora biti slobodan), pa Gmail i kod
+    const imeKorak=(tekst)=>{const kont=$('gbox');
+      kont.innerHTML=`<p>Izaberi nadimak za rang listu.</p>${upis('gime','nadimak','text',16,'username')}<button class="mbig" id="gdalje">Dalje</button><p id="gp2">${tekst||''}</p>`;
+      const u=$('gime'),d=$('gdalje'),poruka=t=>{const e=$('gp2');if(e)e.textContent=t};
+      if(novoIme)u.value=novoIme;
+      const dalje=async()=>{const ime=u.value.trim().replace(/\s+/g,' ');
         if(ime.length<2){poruka('Nadimak mora imati bar 2 slova.');return}
-        $('gnap').disabled=true;poruka('Sačekaj…');
-        try{const x=await bazaZovi('rpc/mejl_registruj',{p_ime:ime},zeton);
-          if(x&&x.postoji){zapamti(await bazaZovi('rpc/mejl_prijava',{},zeton));return profile()}
-          zapamti(x,ime);await posalji();profile()}
-        catch(e){const d=$('gnap');if(d)d.disabled=false;poruka(/duplicate|23505/.test(e.message)?'Taj nadimak je već zauzet.':'Nije uspelo, proveri internet.')}}});
-    $('mvrati').onclick=()=>{const kod=$('mkodu').value.toUpperCase().replace(/[^0-9A-Z]/g,'');
-      if(kod.length!==10){gr.textContent='Kod ima 10 znakova.';return}
-      radi($('mvrati'),async()=>{const r=await bazaZovi('rpc/povrati',{p_kod:kod});if(!r)return 'Nema profila sa tim kodom.';zapamti(r);profile()})};
+        d.disabled=true;poruka('Proveravam…');
+        try{const x=await bazaZovi('igraci?select=id&ime=eq.'+encodeURIComponent(ime));
+          if(x&&x.length){d.disabled=false;poruka('Taj nadimak je već zauzet. Izaberi drugi.');return}}catch(_){}
+        novoIme=ime;kont.innerHTML='<p>Nadimak: <b>'+cisto(ime)+'</b></p><div id="gbox2"></div>';mejlKod($('gbox2'),gotovo)};
+      d.onclick=dalje;u.onkeydown=ev=>{if(ev.key==='Enter')dalje()}};
+    const gotovo=async(zeton,por)=>{
+      const r=await bazaZovi('rpc/mejl_prijava',{},zeton);
+      if(nacin==='prijava'){
+        if(r){zapamti(r);return profile()}
+        $('gbox').innerHTML='<p>Za taj Gmail još nema profila. Izaberi „Promeni izbor“, pa „Napravi profil“.</p>';return}
+      if(r){zapamti(r);return profile()} // taj Gmail već ima profil: samo ga prijavi
+      try{const x=await bazaZovi('rpc/mejl_registruj',{p_ime:novoIme},zeton);
+        if(x&&x.postoji){zapamti(await bazaZovi('rpc/mejl_prijava',{},zeton));return profile()}
+        zapamti(x,novoIme);await posalji();profile()}
+      catch(e){if(/duplicate|23505/.test(e.message)){imeKorak('Taj nadimak je u međuvremenu zauzet. Izaberi drugi.');return}throw e}};
+    izbor();
   };
   const rules=()=>rulesPage(m,()=>root());
   const close=()=>{MENU=false;m.className=''};
-  root();
+  if(!playing&&!profil())profile(true);else root();
 }
 /* ---- tajmer po potezu ---- */
 const vremeIzbor=()=>{const v=store('sah-tajmer');return v==null?60:+v};
@@ -2801,7 +2865,7 @@ function rulesPage(m,onBack){
       box('🏰','Kralj i kula',['Kralj stoji na kuli od <b>4 bloka</b>.','Kraljevi ne smeju jedan pored drugog.','Kralja ne može da pojede obična figura.'])],
     ['♞','Figure',()=>
       piece('p','jedno polje napred (sa početka dva), jede ukoso.',['Korak levo, desno ili nazad.','Seda na svog topa pored sebe: <b>Topdžija</b> (i bez spremne moći).'],'Na kraju table postaje Kopljanik, ali samo pre rušenja redova napred i nazad.')+
-      piece('n','u obliku slova L, preskače figure.',['<b>Udarac kopitom:</b> figura pored njega (i tvoja, koja nikad ne strada) odleti jedno polje dalje, na polje s kog konj može odmah da ga napadne. Ako su oba zauzeta, leti na polje između. Bez mesta ili u rupi nestaje.','Svog pešaka tako možeš da doguraš do Kopljanika. Tvoja kraljica koja nosi kralja ne može da se udari; kad udariš protivničku, samo ona odleti, a kralj je slobodan.','Udarac u <b>kralja</b> ruši mu blok kule.','Sa lovcem pored sebe postaje <b>Vitez</b>.'])+
+      piece('n','u obliku slova L, preskače figure.',['<b>Udarac kopitom:</b> figura pored njega (i tvoja, koja nikad ne strada) odleti jedno polje dalje, na polje s kog konj može odmah da ga napadne. Ako su oba zauzeta, leti na polje između. Bez mesta ili u rupi nestaje.','Svog pešaka tako možeš da doguraš do Kopljanika. Tvoja kraljica koja nosi kralja ne može da se udari; kad udariš protivničku, samo ona odleti, a kralj je slobodan.','Udarac u <b>kralja</b> ruši mu blok kule, čak i dok ga drži protivnička kraljica; ako kralj odleti, kraljica ga ispušta.','Sa lovcem pored sebe postaje <b>Vitez</b>.'])+
       piece('b','ukoso, koliko hoće.',['Odbija se od zida i ide dalje.','Gađa kralja: dvoboj sa zamcima.','Konj pored njega skače na njega: <b>Vitez</b>.'])+
       piece('r','pravo, koliko hoće.',['<b>Topovska kugla:</b> biraš liniju, snagu i visinu. Ruši sve na šta padne, i tvoje.','<b>Kula kralja zaustavlja kuglu</b> i gubi blok, pa štiti figure iza.','Snaga i visina kreću od nule, sam ih namestiš.'])+
       piece('q','u svim smerovima.',['<b>Eksplozija:</b> uništava neprijatelje oko sebe i ostavlja rupe.','<b>Uzmi kralja:</b> kad stoji pravo do njega (ne troši potez).'],'Dok nosi kralja ide samo po jedno polje. Može da ga pusti, i to troši potez.')+
@@ -4759,8 +4823,14 @@ function confetti(cv,kind){
 function open(over){
   close();const k=over==='d'?'d':over,box=document.createElement('div');box.id='win';box.className=k;
   const who=over==='w'?'Belo kraljevstvo slavi!':over==='b'?'Goblini su osvojili tvrđavu!':'Nijedno kraljevstvo nije palo.';
-  box.innerHTML=`<div class="zraci"></div><canvas></canvas><div class="kutija"><div class="junak">${tokSVG('k',over==='b'?'b':'w')}</div><h2>${over==='d'?'Remi!':'Pobeda!'}</h2><p>${who}</p>${over==='d'&&!S.why?'':`<p class="zasto">${krajPartije()[0]}</p>`}${rangira()?`<p class="zasto"><b>${over==='w'?'+'+S.nagrada+' poena':over==='b'?S.nagrada+' poena':'Remi: poeni ostaju isti'}</b><br>Ukupno ${rangStanje().bod} · rang ${titula(RANG[rangOd(rangStanje().bod)].n,mojeIme())}</p>`:''}<button data-a="new">⚔ Nova partija</button><button class="tiho" data-a="look">👁 Pogledaj tablu</button><button class="tiho" data-a="menu">☰ Meni</button></div>`;
+  const kr=(()=>{if(!rangira())return null;const bod=rangStanje().bod,iN=rangOd(bod),iO=S.napredak?S.napredak[0]:iN,staro=Math.max(0,bod-(S.nagrada||0)),
+    pc=(b,i)=>RANG[i+1]?Math.max(0,Math.min(100,Math.round(100*(b-RANG[i].od)/(RANG[i+1].od-RANG[i].od)))):100;
+    return{bod,iN,dalje:RANG[iN+1],p0:pc(staro,iO),p1:pc(bod,iN),prekid:iO!==iN}})();
+  box.innerHTML=`<div class="zraci"></div><canvas></canvas><div class="kutija"><div class="junak">${tokSVG('k',over==='b'?'b':'w')}</div><h2>${over==='d'?'Remi!':'Pobeda!'}</h2><p>${who}</p>${over==='d'&&!S.why?'':`<p class="zasto">${krajPartije()[0]}</p>`}${rangira()?`<p class="zasto"><b>${over==='w'?'+'+S.nagrada+' poena':over==='b'?S.nagrada+' poena':'Remi: poeni ostaju isti'}</b></p><div class="hb-put"><div class="hb-traka"><i id="krt" style="width:${kr.p0}%"></i><b>${kr.bod}${kr.dalje?' / '+kr.dalje.od:''} poena</b></div></div>`:''}<button data-a="new">⚔ Nova partija</button><button class="tiho" data-a="look">👁 Pogledaj tablu</button><button class="tiho" data-a="menu">☰ Meni</button></div>`;
   document.body.appendChild(box);confetti(box.querySelector('canvas'),k);
+  {const tr=box.querySelector('#krt');if(tr&&kr){tr.style.transition='width 1.6s ease-out';
+    setTimeout(()=>{tr.style.width=(kr.prekid?100:kr.p1)+'%'},500);
+    if(kr.prekid)setTimeout(()=>{tr.style.transition='none';tr.style.width='0%';void tr.offsetWidth;tr.style.transition='width 1.2s ease-out';tr.style.width=kr.p1+'%'},2300)}}
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;close();if(a==='new'){newGame();ucitaj()}else if(a==='menu')showMenu()});
 }
 const draw=render;
