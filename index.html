@@ -1468,8 +1468,14 @@ function krajPartije(){
 /* ---- zajednička rang lista (Supabase): adresa i javni ključ projekta; prazno = samo ovaj uređaj ---- */
 const BAZA={url:'https://bxepxjsasjpvbgmdxxzt.supabase.co',kljuc:'sb_publishable_3JQWEEpV5Cre3kFLq9prZg_0ZULA-T6'};
 const profil=()=>{try{return JSON.parse(store('sah-profil'))}catch(_){return null}};
-async function bazaZovi(put,telo){
+// kod na mejl: salje ga i provjerava Supabase Auth (bez lozinke); igra nikad ne vidi tudje mejlove
+async function authZovi(put,telo){
+  const r=await fetch(BAZA.url+'/auth/v1/'+put,{method:'POST',headers:{apikey:BAZA.kljuc,'Content-Type':'application/json'},body:JSON.stringify(telo)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(_){}
+  if(!r.ok){const e=new Error((j&&(j.msg||j.message||j.error_description))||t||'greska');e.status=r.status;throw e}return j}
+async function bazaZovi(put,telo,zeton){
   const h={apikey:BAZA.kljuc,'Content-Type':'application/json'};if(BAZA.kljuc.startsWith('eyJ'))h.Authorization='Bearer '+BAZA.kljuc;
+  if(zeton)h.Authorization='Bearer '+zeton; // token koji je baza dala kad je kod iz mejla potvrdjen
   const r=await fetch(BAZA.url+'/rest/v1/'+put,{method:telo?'POST':'GET',headers:h,body:telo?JSON.stringify(telo):undefined});
   const t=await r.text();if(!r.ok)throw new Error(t);return t?JSON.parse(t):null;
 }
@@ -2125,6 +2131,34 @@ const SCENA_CSS=`
   .hb-karta{box-sizing:border-box;padding:16px;border:4px solid #f0bd45;border-radius:24px;background:linear-gradient(#2a2056f5,#140f2ef7);box-shadow:0 0 0 3px #1d1008,0 16px 40px #000c}
   .hb-prozor{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:16px;background:#080514cc;animation:hb-pokazi .2s ease both}
   .hb-prozor[hidden]{display:none}
+  #menu .pf{max-height:92vh;overflow:auto}
+  #menu .pf .pf-vrh{display:flex;flex-direction:column;align-items:center}
+  #menu .pf svg.hb-grb{display:block;height:104px;width:auto;filter:drop-shadow(0 6px 6px #000a)}
+  #menu .pf .pf-ime{margin:4px 0 0;font-size:26px;color:#ffd23f}
+  #menu .pf .pf-rang{font-variant:small-caps;letter-spacing:.07em;font-size:18px}
+  #menu .pf .hb-put{margin:8px auto 20px}
+  #menu details.pf-stari{margin:12px 0 4px;font-size:13px}
+  #menu details.pf-stari summary{cursor:pointer;opacity:.8;margin-bottom:6px}
+  #menu .pf .pf-mreza{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+  #menu .pf .pf-mreza span{display:flex;flex-direction:column;align-items:center;padding:7px 2px;border:2px solid #1d1008;border-radius:12px;background:#1c1540;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+  #menu .pf .pf-mreza b{font:800 21px/1.1 Arial,Helvetica,sans-serif;color:#ffd23f;text-transform:none;letter-spacing:0}
+  #menu .pf .pf-kod{display:flex;flex-direction:column;gap:2px;margin:8px 0;padding:8px;border:2px dashed #6a5aa8;border-radius:12px;background:#ffffff0d}
+  #menu .pf .pf-kod b{font:800 20px Arial,Helvetica,sans-serif;letter-spacing:.12em;user-select:all}
+  #menu .pf .pf-kod small{font-size:11px;opacity:.75}
+  .hb-okr svg{display:block;width:30px;height:30px;margin:auto}
+  .hb-uskoro{text-align:center;font-size:20px;font-variant:small-caps;letter-spacing:.08em;color:#cfc0ee;opacity:.8}
+  .hb-spust{position:absolute;inset:0;z-index:30;display:flex;justify-content:center;align-items:flex-end;padding:0 14px 14px;background:#080514b8;animation:hb-pokazi .2s ease both}
+  .hb-spust .hb-karta{width:min(100%,380px);display:flex;flex-direction:column;gap:10px;text-align:center;animation:hb-podigni .38s cubic-bezier(.2,1.15,.4,1) both}
+  .hb-spust .hb-karta h3{margin:0}.hb-spust .hb-karta p{margin:0}
+  .hb-spust .mbig{margin:0}
+  #menu .hb-spust .mbig.sec{background:linear-gradient(#8a6be0,#4a318f);color:#fff;text-shadow:0 2px 0 #1d1008;box-shadow:inset 0 3px 0 #ffffff55,0 4px 0 #2c1b5c,0 7px 0 #1d1008}
+  #menu .hb-spust .msm{display:block;margin:0 auto;padding:8px 20px;border:3px solid #1d1008;border-radius:12px;background:linear-gradient(#4b3a86,#231a4a);color:#fff3d0;font:700 14px inherit;cursor:pointer;box-shadow:inset 0 2px 0 #ffffff33,0 3px 0 #1d1008}
+  @keyframes hb-podigni{from{transform:translateY(130%);opacity:0}}
+  #menu .vr{margin:10px 0 4px}
+  #menu .vr-n{margin:0 0 6px;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:#ffd23f}
+  #menu .vr-red{display:flex;gap:6px}
+  #menu .vr-red button{flex:1;min-width:0;margin:0;padding:10px 2px;border:3px solid #1d1008;border-radius:12px;background:linear-gradient(#4b3a86,#231a4a);color:#e8defb;font:800 15px/1 Arial,Helvetica,sans-serif;font-variant-numeric:lining-nums tabular-nums;text-shadow:none;cursor:pointer;box-shadow:inset 0 2px 0 #ffffff33,0 3px 0 #1d1008}
+  #menu .vr-red button.sel{background:linear-gradient(#ffe27a,#e3951c);color:#3a2004;box-shadow:inset 0 2px 0 #fff8,0 3px 0 #1d1008}
   .hb-prozor .hb-karta{position:relative;animation:hb-iskoci .28s cubic-bezier(.2,1.4,.4,1) both}
   #menu .hb .hb-x{position:absolute;top:10px;right:10px;width:36px;height:36px;margin:0;padding:0;border:3px solid #1d1008;border-radius:12px;background:linear-gradient(#d8483a,#8a2018);color:#fff;font-size:17px;box-shadow:inset 0 2px 0 #ffffff44,0 3px 0 #1d1008;cursor:pointer}
   #menu .hb .rl .rl-lista{max-height:56vh}
@@ -2481,6 +2515,7 @@ function showMenu(){
     const L={macevi:`${mac}<g transform="translate(48 0) scale(-1 1)">${mac}</g>`,
       racunar:`<rect x="7" y="9" width="34" height="23" rx="3" fill="${Z}" ${O}/><rect x="11" y="13" width="26" height="15" rx="1.500" fill="#221a4e" stroke="#140d1e" stroke-width="1.5"/><path d="M16 25L15 17L20 21L24 15L28 21L33 17L32 25Z" fill="${Z}"/><path d="M20 32H28L30 38H18Z" fill="${C}" ${O}/><path d="M13 38H35V42H13Z" fill="${Z}" ${O}/>`,
       dvoje:`<g transform="translate(14 27) rotate(-6) scale(1.25)">${kaciga(C,'#d8332a')}</g><g transform="translate(34 27) rotate(6) scale(-1.25 1.25)">${kaciga('#9d8fc4','#b45ae0')}</g>`,
+      prijatelji:`<circle cx="32" cy="16" r="7" fill="${C}" ${O}/><path d="M20 40Q20 26 32 26Q44 26 44 40Z" fill="${C}" ${O}/><circle cx="17" cy="21" r="7.500" fill="${Z}" ${O}/><path d="M4 44Q4 30 17 30Q30 30 30 44Z" fill="${Z}" ${O}/><path d="M13 18Q15 16 18 16" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
       svijet:`<circle cx="24" cy="24" r="17" fill="#2456a8" ${O}/><path d="M13 14Q20 11 24 15Q22 20 17 21Q15 27 10 25Q9 19 13 14ZM28 24Q34 21 38 26Q37 34 30 38Q27 34 29 31Q25 28 28 24Z" fill="#59a83f" stroke="#140d1e" stroke-width="1"/><g fill="none" stroke="${Z}" stroke-width="1.8"><ellipse cx="24" cy="24" rx="8" ry="17"/><path d="M7 24H41M10 15H38M10 33H38"/></g><circle cx="24" cy="24" r="17" fill="none" stroke="${Z}" stroke-width="3"/><path d="M14 13Q19 9 25 9" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none" stroke-linecap="round"/>`};
     return`<svg class="hb-ik" viewBox="0 0 48 48" aria-hidden="true">${defs}${L[ime]}</svg>`};
   let strana=1; // koja se strana gleda: 0 tabla, 1 bitka, 2 rang
@@ -2491,17 +2526,15 @@ function showMenu(){
     const tema=(v,a,b,ime,sub)=>`<button class="${v===tabla?'sel':''}" data-v="${v}">${uz(a,b)}<b>${ime}</b><small>${sub}</small></button>`;
     m.innerHTML=`<div class="hb">
       <div class="hb-vrh"><button class="hb-cip" id="mprof">${hbGrb(i)}<span>${ja?cisto(ja.ime):'Profil'}<small>${d.bod} poena</small></span></button>
-        <div class="hb-desno"><button class="hb-okr" id="mrules" title="Pravila" aria-label="Pravila">📜</button><button class="hb-okr" id="msnd" title="Zvuk i muzika" aria-label="Zvuk i muzika">🔊</button></div></div>
+        <div class="hb-desno"><button class="hb-okr" id="mpod" title="Podešavanja" aria-label="Podešavanja"><svg viewBox="-12 -12 24 24" aria-hidden="true"><defs><linearGradient id="kpt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7ff"/><stop offset=".55" stop-color="#aab4cc"/><stop offset="1" stop-color="#5d6880"/></linearGradient><radialGradient id="kpz" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#f0bd45"/><stop offset="1" stop-color="#9a6a10"/></radialGradient></defs><rect x="-9.500" y="-8.8" width="19" height="2.600" rx="1.300" fill="url(#kpt)" stroke="#140d1e" stroke-width="1.100"/><circle cx="-3.5" cy="-6.7" r="3.300" fill="#000" opacity=".35"/><circle cx="-3.5" cy="-7.5" r="3.300" fill="url(#kpz)" stroke="#140d1e" stroke-width="1.400"/><circle cx="-4.5" cy="-8.6" r="1" fill="#fff" opacity=".85"/><rect x="-9.500" y="-1.3" width="19" height="2.600" rx="1.300" fill="url(#kpt)" stroke="#140d1e" stroke-width="1.100"/><circle cx="4.5" cy="0.8" r="3.300" fill="#000" opacity=".35"/><circle cx="4.5" cy="0" r="3.300" fill="url(#kpz)" stroke="#140d1e" stroke-width="1.400"/><circle cx="3.5" cy="-1.1" r="1" fill="#fff" opacity=".85"/><rect x="-9.500" y="6.2" width="19" height="2.600" rx="1.300" fill="url(#kpt)" stroke="#140d1e" stroke-width="1.100"/><circle cx="-1" cy="8.3" r="3.300" fill="#000" opacity=".35"/><circle cx="-1" cy="7.5" r="3.300" fill="url(#kpz)" stroke="#140d1e" stroke-width="1.400"/><circle cx="-2" cy="6.4" r="1" fill="#fff" opacity=".85"/></svg></button></div></div>
       <div class="hb-strane" id="hbs">
-        <section class="hb-strana"><div class="hb-u hb-karta"><h3>Bojno polje</h3>
-          <div class="hb-teme">${tema('zemlja','#a5977a','#49502f','Bojište','kamen i zemlja')}${tema('kamen','#cdc6b5','#5d5955','Tvrđava','viteški zid')}${tema('mermer','#f6f1e4','#173278','Dvor','kraljevski mermer')}${tema('bozic','#e6f0f7','#1f5238','Božić','sneg i jelka')}</div>
-          <button class="hb-sire" id="mtaj">⏳ Vreme po potezu: ${vremeIzbor()?vremeIzbor()+' s':'bez'}</button></div></section>
+        <section class="hb-strana"><div class="hb-u hb-uskoro">Uskoro</div></section>
         <section class="hb-strana"><div class="hb-u">
           <div class="hb-rang"><button class="hb-amblem" id="hbg" aria-label="Tvoj put i svi rangovi"><i></i>${hbGrb(i)}</button><h2>${titula(r.n,mojeIme())}</h2>
             <div class="hb-put"><div class="hb-traka"><i style="width:${pct}%"></i><b>${d.bod}${dalje?' / '+dalje.od:''} poena</b></div>${dalje?`<span class="hb-cilj" title="Sledeći rang: ${dalje.n}">${hbGrb(i+1)}</span>`:''}</div></div>
           ${canGo?'<button class="mbig" id="mcont">▶ Nastavi partiju</button>':''}
           <button class="mbig" id="mrank">${hbIkona('macevi')}<span>Borba</span></button>
-          <div class="hb-red"><button id="mai"><i>${hbIkona('racunar')}</i><span>Računar</span></button><button id="mtwo"><i>${hbIkona('dvoje')}</i><span>Dva igrača</span></button><button id="monline"><i>${hbIkona('svijet')}</i><span>Internet</span></button></div>
+          <div class="hb-red"><button id="mai"><i>${hbIkona('racunar')}</i><span>Računar</span></button><button id="mtwo"><i>${hbIkona('dvoje')}</i><span>Dva igrača</span></button><button id="monline"><i>${hbIkona('prijatelji')}</i><span>Prijatelji</span></button></div>
           ${warn()}</div></section>
         <section class="hb-strana"><div class="hb-u hb-karta rl"><h3>Rang lista</h3><p class="msub">najbolji vladari</p>
           <div id="mlista" class="rl-lista"><p>${BAZA.url?'Učitavam…':'Lista ostalih igrača dolazi uskoro.'}</p></div></div></section>
@@ -2521,11 +2554,17 @@ function showMenu(){
     jez.forEach((b,k)=>b.onclick=()=>{cilj=k;idi(k,true)});
     $('hbl').onclick=()=>{cilj=strana-1;idi(cilj,true)};$('hbd').onclick=()=>{cilj=strana+1;idi(cilj,true)};
     traka.onscroll=()=>{clearTimeout(smiri);smiri=setTimeout(()=>cilj=null,150);if(cilj!==null||!traka.clientWidth)return;strana=Math.round(traka.scrollLeft/traka.clientWidth);oznaci()};
-    m.querySelectorAll('.hb-teme button').forEach(b=>b.onclick=()=>{tabla=b.dataset.v;store('sah-tabla',tabla);document.body.dataset.tabla=tabla;home()});
-    $('mtaj').onclick=()=>{const v=[0,30,60,90,120];store('sah-tajmer',String(v[(v.indexOf(vremeIzbor())+1)%v.length]));home()};
-    puniListu();$('mprof').onclick=profile;$('mrules').onclick=rules;$('msnd').onclick=sounds;
+    $('mpod').onclick=()=>{const h=m.querySelector('.hb');if(!h||h.querySelector('.hb-spust'))return;
+      const o=document.createElement('div');o.className='hb-spust';h.appendChild(o);
+      const glavni=()=>{o.innerHTML=`<div class="hb-karta" role="dialog" aria-label="Podešavanja"><h3>Podešavanja</h3><button class="mbig sec" id="ptm">Teme table</button><button class="mbig sec" id="ppr">Pravila</button><button class="mbig sec" id="pzv">Zvuk i muzika</button><button class="msm" id="pno">Zatvori</button></div>`;
+        o.querySelector('#ptm').onclick=teme;o.querySelector('#ppr').onclick=rules;o.querySelector('#pzv').onclick=sounds;o.querySelector('#pno').onclick=()=>o.remove()};
+      const teme=()=>{o.innerHTML=`<div class="hb-karta" role="dialog" aria-label="Teme table"><h3>Bojno polje</h3><div class="hb-teme">${tema('zemlja','#a5977a','#49502f','Bojište','kamen i zemlja')}${tema('kamen','#cdc6b5','#5d5955','Tvrđava','viteški zid')}${tema('mermer','#f6f1e4','#173278','Dvor','kraljevski mermer')}${tema('bozic','#e6f0f7','#1f5238','Božić','sneg i jelka')}</div><button class="msm" id="mtno">◀ Nazad</button></div>`;
+        o.querySelectorAll('.hb-teme button').forEach(b=>b.onclick=()=>{tabla=b.dataset.v;store('sah-tabla',tabla);document.body.dataset.tabla=tabla;o.querySelectorAll('.hb-teme button').forEach(x=>x.classList.toggle('sel',x===b))});
+        o.querySelector('#mtno').onclick=glavni};
+      o.onclick=e=>{if(e.target===o)o.remove()};glavni()};
+    puniListu();$('mprof').onclick=profile;
     $('mrank').onclick=()=>{predajRang();store('sah-ranked','1');mode='ai';close();$('mode').value='ai';newGame();ucitaj()};
-    $('mai').onclick=levels;$('mtwo').onclick=()=>start('2');$('monline').onclick=()=>NET.screen();
+    $('mai').onclick=levels;$('mtwo').onclick=panelDvoje;$('monline').onclick=()=>NET.prijatelji();
     if(canGo)$('mcont').onclick=resume;
   };
   const resume=()=>{close();if(playing){render();if(isAI(S.turn)){busy=true;render();aiLater(500)}}else{loadGame();ucitaj()}};
@@ -2553,12 +2592,21 @@ function showMenu(){
   };
   const warn=()=>canGo?`<p><b>⚠ Nova partija briše onu koja je sačuvana.${napustaSeRang()!=null?' Rangirana se računa kao poraz.':''}</b></p>`:'';
   const start=md=>{mode=md;store('sah-mod',mode);store('sah-ranked','0');predajRang();close();$('mode').value=mode;$('level').value=level;newGame();ucitaj()};
+  // vreme po potezu: isto biranje na dva mjesta (protiv racunara uz tezinu, i za dva igraca)
+  const vremeHtml=()=>`<div class="vr"><p class="vr-n">Vreme po potezu</p><div class="vr-red">${[0,30,60,90,120].map(v=>`<button type="button" data-v="${v}" class="${v===vremeIzbor()?'sel':''}">${v?v+' s':'bez'}</button>`).join('')}</div></div>`;
+  const vremeVezi=kor=>kor.querySelectorAll('.vr-red button').forEach(b=>b.onclick=()=>{store('sah-tajmer',b.dataset.v);kor.querySelectorAll('.vr-red button').forEach(x=>x.classList.toggle('sel',x===b))}); // samo se pomjeri oznaka, panel se ne crta iznova
+  // panel koji se spusti odozgo: biranje vremena pa pocetak partije za dva igraca
+  const panelDvoje=()=>{const h=m.querySelector('.hb');if(!h||h.querySelector('.hb-spust'))return;
+    const o=document.createElement('div');o.className='hb-spust';h.appendChild(o);
+    const crtaj=()=>{o.innerHTML=`<div class="hb-karta" role="dialog" aria-label="Dva igrača"><h3>Dva igrača</h3>${vremeHtml()}<button class="mbig" id="mpgo">⚔ Igraj</button>${warn()}<button class="msm" id="mpno">Otkaži</button></div>`;
+      vremeVezi(o);o.querySelector('#mpgo').onclick=()=>start('2');o.querySelector('#mpno').onclick=()=>o.remove()};
+    o.onclick=e=>{if(e.target===o)o.remove()};crtaj()};
   const levels=()=>{
     m.innerHTML=`<div class="mbox"><h2>Protiv računara</h2><p class="msub">ti si beli · izaberi težinu</p>
       <div class="mrow">${opt('level','1',level,'🌱','Lak','za učenje')}${opt('level','2',level,'⚔','Srednji','pravi izazov')}${opt('level','3',level,'🔥','Težak','ne prašta greške')}</div>
-      <button class="mbig" id="mgo">⚔ Igraj</button>${warn()}<button class="msm" id="mback">← Nazad</button></div>`;
+      ${vremeHtml()}<button class="mbig" id="mgo">⚔ Igraj</button>${warn()}<button class="msm" id="mback">← Nazad</button></div>`;
     m.querySelectorAll('.mopt').forEach(b=>b.onclick=()=>{level=b.dataset.v;store('sah-nivo',level);levels()});
-    $('mgo').onclick=()=>start('ai');$('mback').onclick=home;
+    vremeVezi(m);$('mgo').onclick=()=>start('ai');$('mback').onclick=home;
   };
   // lista svih igrača na strani Rang
   const puniListu=()=>{
@@ -2575,26 +2623,48 @@ function showMenu(){
   const profile=()=>{
     const p=profil(),polje='style="box-sizing:border-box;font:inherit;padding:10px;width:80%;margin:4px 0;text-align:center;border:2px solid #a8854e;border-radius:10px"';
     const upis=(id,ph,tip,max,auto)=>`<input id="${id}" type="${tip}" maxlength="${max}" placeholder="${ph}" autocomplete="${auto}" autocapitalize="off" ${polje}>`;
-    m.innerHTML=`<div class="mbox"><h2>Profil</h2><p class="msub">ime na rang listi</p>
-      ${p?`<p>Prijavljen si kao <b>${cisto(p.ime)}</b>.</p><div id="mloz"></div><p>Kod za povratak:<br><b id="mkod" style="font-size:22px;letter-spacing:.12em;user-select:all">…</b></p><p style="font-size:13px">Zapiši ga za slučaj da zaboraviš lozinku. Nemoj ga davati drugima.</p><p id="mgr"></p><button class="msm" id="modjava">Odjavi se</button> `
-        :`<p>${upis('mime','nadimak','text',16,'username')}<br>${upis('mpass','lozinka (bar 6 znakova)','password',72,'current-password')}</p>
-          <button class="mbig" id="mulaz">▶ Prijavi se</button><button class="mbig sec hov" id="msave">✔ Napravi profil</button><p id="mgr"></p>
-          <p style="font-size:13px">Zaboravljena lozinka? Upiši kod za povratak.</p><p>${upis('mkodu','XXXXX-XXXXX','text',14,'off')}</p><button class="msm" id="mvrati">Vrati profil</button> `}
-      <button class="msm" id="mback">← Nazad</button></div>`;
+    m.innerHTML=`<div class="mbox${p?' pf':''}"><h2>Profil</h2>${p?'':'<p class="msub">ime na rang listi</p>'}
+      ${p?`<div class="pf-vrh">${hbGrb(rangOd(rangStanje().bod),'pf')}<h3 class="pf-ime">${cisto(p.ime)}</h3><div class="pf-rang">${titula(RANG[rangOd(rangStanje().bod)].n,p.ime)}</div></div>
+        ${(()=>{const d=rangStanje(),i=rangOd(d.bod),dalje=RANG[i+1],uk=d.pob+d.por+d.rem,pct=dalje?Math.round(100*(d.bod-RANG[i].od)/(dalje.od-RANG[i].od)):100;
+          return`<div class="hb-put"><div class="hb-traka"><i style="width:${pct}%"></i><b>${d.bod}${dalje?' / '+dalje.od:''} poena</b></div></div>
+          <div class="pf-mreza"><span><b>${d.pob}</b>pobede</span><span><b>${d.por}</b>porazi</span><span><b>${d.rem}</b>remiji</span><span><b>${uk}</b>odigrano</span><span><b>${uk?Math.round(100*d.pob/uk):0}%</b>pobeda</span><span><b id="pmesto">…</b>na listi</span></div>`})()}
+        <div id="pmejl"></div><p id="mgr"></p>`
+        :`<p>Prijavi se ili napravi profil preko Gmail-a. Pošaljemo ti kod na mejl, bez lozinke.</p><div id="gbox"></div><p id="mgr"></p>
+          <details class="pf-stari"><summary>Stari način: nadimak i lozinka</summary><p>${upis('mime','nadimak','text',16,'username')}<br>${upis('mpass','lozinka','password',72,'current-password')}</p>
+          <button class="mbig sec" id="mulaz">▶ Prijavi se</button><p>Imaš kod za povratak?<br>${upis('mkodu','XXXXX-XXXXX','text',14,'off')}</p><button class="msm" id="mvrati">Vrati profil</button></details>`}
+      <button class="msm" id="mback">← Nazad</button>${p?'<button class="msm" id="modjava">Odjavi se</button>':''}</div>`;
     $('mback').onclick=()=>root();
     const gr=$('mgr'),zapamti=(r,ime)=>{store('sah-profil',JSON.stringify({id:r.id,kljuc:r.kljuc,ime:r.ime||ime}));
       if(r.bod!=null){store('sah-rang',JSON.stringify({bod:r.bod,pob:r.pob,por:r.por,rem:r.rem}));store('sah-neposlato','0')}};
     const greska=e=>/duplicate|23505/.test(e.message)?'Taj nadimak je već zauzet.':/kratka/.test(e.message)?'Lozinka mora imati bar 6 znakova.':'Nije uspelo, proveri internet.';
     const radi=async(dugme,f)=>{dugme.disabled=true;gr.textContent='Sačekaj…';try{const poruka=await f();if(poruka){dugme.disabled=false;gr.textContent=poruka}}catch(e){dugme.disabled=false;gr.textContent=greska(e)}};
+    // kod na mejl: 1) upisi mejl, 2) upisi kod iz mejla; kad je potvrdjen, zove se uspjeh(token, poruka)
+    const mejlKod=(kont,uspjeh)=>{
+      let mejl='';const por=t=>{const e=kont.querySelector('.gpor');if(e)e.textContent=t};
+      const korak1=()=>{kont.innerHTML=`<input class="gin" type="email" autocomplete="email" autocapitalize="off" placeholder="tvoj@gmail.com" ${polje}><button class="mbig" data-g="sl">Pošalji kod na mejl</button><p class="gpor"></p>`;
+        const u=kont.querySelector('.gin'),d=kont.querySelector('[data-g=sl]');
+        const salji=async()=>{const e=u.value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){por('Upiši ispravan mejl.');return}
+          d.disabled=true;por('Šaljem…');
+          try{await authZovi('otp',{email:e,create_user:true});mejl=e;korak2()}catch(x){d.disabled=false;por(x.status===429?'Sačekaj minut pa probaj ponovo.':'Mejl nije poslat. Probaj kasnije.')}};
+        d.onclick=salji;u.onkeydown=ev=>{if(ev.key==='Enter')salji()}};
+      const korak2=()=>{kont.innerHTML=`<p>Kod je poslat na <b>${cisto(mejl)}</b>. Pogledaj i neželjenu poštu.</p><input class="gin" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="kod iz mejla" ${polje}><button class="mbig" data-g="pot">Potvrdi</button><button class="msm" data-g="nov">Drugi mejl</button><p class="gpor"></p>`;
+        const u=kont.querySelector('.gin'),d=kont.querySelector('[data-g=pot]');
+        const potvrdi=async()=>{const k=u.value.replace(/\D/g,'');if(k.length<6){por('Upiši kod iz mejla.');return}
+          d.disabled=true;por('Proveravam…');let zeton;
+          try{const r=await authZovi('verify',{type:'email',email:mejl,token:k});zeton=r&&r.access_token;if(!zeton)throw new Error('nema')}
+          catch(x){d.disabled=false;por(x.status===429?'Previše pokušaja. Sačekaj malo.':'Pogrešan ili istekao kod.');return}
+          try{await uspjeh(zeton,por)}catch(x){d.disabled=false;por('Nije uspelo, proveri internet.')}};
+        d.onclick=potvrdi;u.onkeydown=ev=>{if(ev.key==='Enter')potvrdi()};kont.querySelector('[data-g=nov]').onclick=korak1};
+      korak1()};
     if(p){
-      const k=$('mkod'),ja={p_id:p.id,p_kljuc:p.kljuc};
-      bazaZovi('rpc/moj_kod',ja).then(c=>{k.textContent=c?c.slice(0,5)+'-'+c.slice(5):'nije dostupan'}).catch(()=>{k.textContent='nije dostupan'});
-      bazaZovi('rpc/ima_lozinku',ja).then(ima=>{
-        const box=$('mloz');if(!box)return;
-        box.innerHTML=`${ima?'':'<p><b>Dodaj lozinku</b> da se možeš prijaviti na drugom uređaju.</p>'}<p>${upis('mpass',ima?'nova lozinka':'lozinka (bar 6 znakova)','password',72,'new-password')}</p><button class="msm" id="mstavi">${ima?'Promeni lozinku':'✔ Sačuvaj lozinku'}</button>`;
-        $('mstavi').onclick=()=>{const l=$('mpass').value;if(l.length<6){gr.textContent='Lozinka mora imati bar 6 znakova.';return}
-          radi($('mstavi'),async()=>{await bazaZovi('rpc/postavi_lozinku',{...ja,p_lozinka:l});$('mpass').value='';return 'Lozinka je sačuvana.'}).then(()=>{const d=$('mstavi');if(d)d.disabled=false})};
-      }).catch(()=>{});
+      const ja={p_id:p.id,p_kljuc:p.kljuc};
+      const kodZaPovratak=()=>{const kk=$('pmejl');if(!kk||kk.querySelector('#mkod'))return;kk.insertAdjacentHTML('beforeend',`<div class="pf-kod"><small>Kod za povratak</small><b id="mkod">…</b><small>Zapiši ga za slučaj da zaboraviš prijavu. Nemoj ga davati drugima.</small></div>`);
+        const k=$('mkod');bazaZovi('rpc/moj_kod',ja).then(c=>{k.textContent=c?c.slice(0,5)+'-'+c.slice(5):'nije dostupan'}).catch(()=>{k.textContent='nije dostupan'})};
+      bazaZovi('rpc/mejl_adresa',ja).then(a=>{const kk=$('pmejl');if(!kk)return;
+        if(a){kk.innerHTML=`<div class="pf-kod"><small>Prijava preko Gmail-a</small><b style="font-size:17px;letter-spacing:.02em">${cisto(a)}</b><small>Ako izgubiš prijavu, upiši taj Gmail na ekranu Profil i stići će ti kod.</small></div>`;return}
+        kk.innerHTML=`<div class="pf-kod"><small>Poveži Gmail</small><div id="gbox"></div><small>Tako ti kod stiže na mejl i ne moraš da čuvaš kod za povratak.</small></div>`;
+        mejlKod($('gbox'),async(zeton,por)=>{const r=await bazaZovi('rpc/mejl_povezi',ja,zeton);if(r==='ok')return profile();por('Taj Gmail je već vezan za drugi profil.')});
+        kodZaPovratak()}).catch(kodZaPovratak);      bazaZovi('igraci?select=id&bod=gt.'+(+rangStanje().bod||0)).then(x=>{const e=$('pmesto');if(e)e.textContent='#'+((x||[]).length+1)}).catch(()=>{const e=$('pmesto');if(e)e.textContent='–'});
       $('modjava').onclick=async()=>{await uskladi();if(store('sah-neposlato')==='1'){gr.textContent='Poeni još nisu poslati. Proveri internet pa probaj opet.';return}
         try{localStorage.removeItem('sah-profil');localStorage.removeItem('sah-rang')}catch(_){}profile()};
       return}
@@ -2604,7 +2674,18 @@ function showMenu(){
       return{p_ime:ime,p_lozinka:l}};
     $('mulaz').onclick=()=>{const x=unos();if(x)radi($('mulaz'),async()=>{const r=await bazaZovi('rpc/prijavi',x);
       if(!r)return 'Pogrešan nadimak ili lozinka.';if(r.zakljucan)return 'Previše pokušaja. Probaj ponovo za 5 minuta.';zapamti(r);profile()})};
-    $('msave').onclick=()=>{const x=unos();if(x)radi($('msave'),async()=>{const r=await bazaZovi('rpc/registruj',x);zapamti(r,x.p_ime);await posalji();profile()})};
+    mejlKod($('gbox'),async(zeton,por)=>{
+      const r=await bazaZovi('rpc/mejl_prijava',{},zeton);
+      if(r){zapamti(r);return profile()}
+      // novi mejl: bira se nadimak za rang listu
+      const kont=$('gbox');kont.innerHTML=`<p>Gmail je potvrđen. Izaberi nadimak za rang listu.</p>${upis('gime','nadimak','text',16,'username')}<button class="mbig" id="gnap">✔ Napravi profil</button><p id="gp2"></p>`;
+      $('gnap').onclick=async()=>{const ime=$('gime').value.trim(),poruka=t=>{const e=$('gp2');if(e)e.textContent=t};
+        if(ime.length<2){poruka('Nadimak mora imati bar 2 slova.');return}
+        $('gnap').disabled=true;poruka('Sačekaj…');
+        try{const x=await bazaZovi('rpc/mejl_registruj',{p_ime:ime},zeton);
+          if(x&&x.postoji){zapamti(await bazaZovi('rpc/mejl_prijava',{},zeton));return profile()}
+          zapamti(x,ime);await posalji();profile()}
+        catch(e){const d=$('gnap');if(d)d.disabled=false;poruka(/duplicate|23505/.test(e.message)?'Taj nadimak je već zauzet.':'Nije uspelo, proveri internet.')}}});
     $('mvrati').onclick=()=>{const kod=$('mkodu').value.toUpperCase().replace(/[^0-9A-Z]/g,'');
       if(kod.length!==10){gr.textContent='Kod ima 10 znakova.';return}
       radi($('mvrati'),async()=>{const r=await bazaZovi('rpc/povrati',{p_kod:kod});if(!r)return 'Nema profila sa tim kodom.';zapamti(r);profile()})};
@@ -4830,7 +4911,7 @@ const TURN={username:'e2646a0cd76bb167ec3d7828',credential:'nCjf6zaa4KOUAU5F'};
 const OPCIJE={config:{iceServers:[{urls:'stun:stun.relay.metered.ca:80'},...['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'].map(urls=>({urls,...TURN}))]}};
 let peer=null,starting=false,lastKey='',lastLock=false,queued=false;const waiters={},inbox={};
 const st=document.createElement('style');st.textContent=`
-#netchip{position:fixed;left:8px;top:8px;z-index:125;max-width:calc(100vw - 130px);padding:5px 12px;border-radius:14px;border:2px solid #f3d584;background:#2a1a0cee;color:#fbe9c0;font-size:13px;font-weight:700;line-height:1.3}
+#netchip{display:none!important;position:fixed;left:8px;top:8px;z-index:125;max-width:calc(100vw - 130px);padding:5px 12px;border-radius:14px;border:2px solid #f3d584;background:#2a1a0cee;color:#fbe9c0;font-size:13px;font-weight:700;line-height:1.3}
 #netchip.moj{background:#2f5c1ef0}
 .netkod{margin:10px 0;font-size:40px;font-weight:700;letter-spacing:.3em;color:#8e1b1b;user-select:all}
 .netunos{width:100%;box-sizing:border-box;margin:6px 0;padding:10px;font-size:26px;text-align:center;letter-spacing:.3em;text-transform:uppercase;border-radius:10px;border:2px solid #8a5f2c;font-family:inherit}
@@ -4938,10 +5019,10 @@ function ekran(){
   const m=document.getElementById('menu');m.className='on';MENU=true;const j=moj();
   const stara=document.getElementById('pozivbar');if(stara)stara.remove();
   if(!j){m.innerHTML=`<div class="mbox"><h2>Prijatelji</h2><p>Da bi te prijatelji našli, treba ti profil sa nadimkom. Napravi ga u početnom meniju (dugme gore levo).</p><button class="mbig" id="fpoc">Na početni ekran</button><button class="msm" id="fback">◀ Nazad</button></div>`;
-    m.querySelector('#fpoc').onclick=()=>showMenu();m.querySelector('#fback').onclick=()=>screen();return}
+    m.querySelector('#fpoc').onclick=()=>showMenu();m.querySelector('#fback').onclick=()=>showMenu();return}
   m.innerHTML=`<div class="mbox"><h2>Prijatelji</h2><p class="msub">dodaj nadimkom, pa se pozovite u partiju</p>
     <div class="fdodaj"><input class="netunos fime" id="fime" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="nadimak prijatelja"><button class="mbig" id="fdodaj">Dodaj</button></div><p id="fmsg"></p>
-    <div id="fl" class="fl"><p>Učitavam…</p></div><button class="msm" id="fback">◀ Nazad</button></div>`;
+    <div id="fl" class="fl"><p>Učitavam…</p></div><button class="mbig sec" id="fkod">Igra preko koda sobe</button><button class="msm" id="fback">◀ Nazad</button></div>`;
   const fl=m.querySelector('#fl'),msg=m.querySelector('#fmsg'),unos=m.querySelector('#fime');
   const crtaj=()=>{if(!fl.isConnected)return;
     const poz=lista.filter(f=>f.stanje==='prijatelj'&&f.soba),stize=lista.filter(f=>f.stanje==='stize'),pr=lista.filter(f=>f.stanje==='prijatelj'),posl=lista.filter(f=>f.stanje==='poslato');
@@ -4963,7 +5044,7 @@ function ekran(){
     bazaZovi('rpc/zatrazi_prijatelja',{...j,p_ime:ime}).then(r=>{msg.textContent=tekst[r]||'Nije uspelo.';if(r==='poslato'||r==='prijatelji'||r==='vec')unos.value='';return osvjezi()}).then(crtaj)
       .catch(()=>{msg.textContent='Nije uspelo, proveri internet.'}).finally(()=>{d.disabled=false})};
   m.querySelector('#fdodaj').onclick=dodaj;unos.onkeydown=e=>{if(e.key==='Enter')dodaj()};
-  m.querySelector('#fback').onclick=()=>screen();
+  m.querySelector('#fkod').onclick=()=>screen();m.querySelector('#fback').onclick=()=>showMenu();
 }
 let ekranCrtaj=null;
 // traka na vrhu kad prijatelj pozove u partiju (dok je otvoren neki meni i nije u toku igra preko interneta)
@@ -4982,7 +5063,7 @@ setInterval(kucaj,5000);setTimeout(kucaj,2500);document.addEventListener('visibi
 function screen(preset){
   const m=document.getElementById('menu');m.className='on';MENU=true;
   const home=()=>{m.innerHTML=`<div class="mbox"><h2>Igra preko interneta</h2><p class="msub">svako na svom telefonu</p>
-    <button class="mbig" id="nfr">Prijatelji</button><button class="mbig sec" id="nhost">🏰 Napravi igru (ti si beli)</button><h3>Imaš kod od prijatelja?</h3>
+    <button class="mbig" id="nhost">🏰 Napravi igru (ti si beli)</button><h3>Imaš kod od prijatelja?</h3>
     <input class="netunos" id="ncode" maxlength="5" autocomplete="off" placeholder="KOD"><button class="mbig sec" id="njoin">⚔ Pridruži se (crni)</button>
     <p id="nmsg"></p><button class="msm" id="nback">◀ Nazad</button></div>`;
     const say=(t,code)=>{const box=m.querySelector('.mbox');if(!box)return;
@@ -4991,10 +5072,9 @@ function screen(preset){
         const l=box.querySelector('#nlink');if(l)l.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(location.origin+location.pathname+'?soba='+code);l.textContent='✔ Link je kopiran'};
         box.querySelector('#nstop').onclick=()=>{leave();home()};return}
       const p=box.querySelector('#nmsg');if(p)p.textContent=t};
-    m.querySelector('#nfr').onclick=()=>ekran();
     m.querySelector('#nhost').onclick=()=>host(say);
     m.querySelector('#njoin').onclick=()=>join(m.querySelector('#ncode').value,say);
-    m.querySelector('#nback').onclick=()=>{leave();showMenu()};
+    m.querySelector('#nback').onclick=()=>{leave();ekran()};
     if(preset){m.querySelector('#ncode').value=preset;preset=null}
   };
   home();
