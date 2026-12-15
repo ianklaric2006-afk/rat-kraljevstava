@@ -1492,7 +1492,7 @@ function posalji(){
 function uskladi(){
   const p=profil();if(!BAZA.url||!p||!p.id)return Promise.resolve();
   return bazaZovi('igraci?id=eq.'+p.id+'&select=bod,pob,por,rem').then(x=>{
-    if(x&&!x.length){try{for(const k of['sah-profil','sah-rang','sah-neposlato'])localStorage.removeItem(k)}catch(_){}return} // profil je obrisan iz baze: odjavi
+    if(x&&!x.length)return; // prazan odgovor nikad ne odjavljuje: odjava je samo dugme Odjavi se
     if(store('sah-neposlato')==='1')return posalji();
     if(x&&x[0])store('sah-rang',JSON.stringify(x[0]))}).catch(()=>{});
 }
