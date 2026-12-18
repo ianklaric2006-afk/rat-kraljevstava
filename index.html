@@ -3204,15 +3204,58 @@ function showMenu(){
       const starT=tex(x=>{x.fillStyle='#fff';x.beginPath();for(let i=0;i<8;i++){const r=i%2?9:60,a=Math.PI/4*i-Math.PI/2;x.lineTo(64+Math.cos(a)*r,64+Math.sin(a)*r)}x.closePath();x.fill()});
       const spr=(map,s,o=1)=>{const m=new T.Sprite(new T.SpriteMaterial({map,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false}));m.scale.set(s,s,1);S.add(m);return m};
       const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
-      const gemGeo=seed=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;
-        for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),j=(hash(Math.round(x*100)+seed,Math.round(y*100),Math.round(z*100))-.5)*.34,
-          w=1-.52*Math.pow(Math.min(1,Math.abs(y-.12)/1.1),1.3);p.setXYZ(i,x*w*(1+j),y*1.3+.1*j,z*w*.84*(1+j))}
-        g.computeVertexNormals();return g};
-      const gradCol=(b,y)=>{const t=Math.max(0,Math.min(1,(y+1.35)/2.7)),A=new T.Color(b.a),L=new T.Color(b.l),D=A.clone().multiplyScalar(.45);return t<.5?D.lerp(A,t*2):A.lerp(L,(t-.5)*1.4)};
-      const gem=(b,seed,s)=>{const g=gemGeo(seed),p=g.attributes.position,cs=new Float32Array(p.count*3);
-        for(let i=0;i<p.count;i++){const c=gradCol(b,p.getY(i));cs[i*3]=c.r;cs[i*3+1]=c.g;cs[i*3+2]=c.b}
-        g.setAttribute('color',new T.BufferAttribute(cs,3));
-        const m=new T.Mesh(g,new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:80,specular:0x999999,emissive:b.a,emissiveIntensity:.13}));m.scale.setScalar(s);return m};
+      // brušeni dragulj: fasete su prave ravni (redovi po visini), a telo je njihov presek; ed = 0 na ivici fasete, 1 u sredini
+      const gemRavni=(seed,mali)=>{const n=mali?6:8,o=[], // red: nagib, pomeraj oko ose, udaljenost od sredine
+          red=mali?[[4,0,.8],[22,.5,.88],[40,0,.93],[-21,.5,.85],[-40,0,.91]]:[[5,0,.95],[18,.25,1.012],[18,.75,1.012],[30,.5,1.006],[46,0,1.08],[-26,.5,.966],[-42,0,1.004]];
+        red.forEach(([el,pola,d],k)=>{for(let i=0;i<n;i++){const e=(el+(hash(i,k,seed)-.5)*3)*Math.PI/180,a=tau*(i+pola+(hash(k,seed,i)-.5)*.1)/n,c=Math.cos(e);
+          o.push(new T.Vector4(c*Math.cos(a),Math.sin(e),c*Math.sin(a),d*(1+(hash(seed,i,k)-.5)*.035)))}});return o};
+      const gemGeo=(seed,mali)=>{const R=gemRavni(seed,mali),ps=[],nn=[],ed=[],fa=[];
+        R.forEach((q,i)=>{const n=new T.Vector3(q.x,q.y,q.z),u=new T.Vector3(0,1,0).cross(n).normalize(),v=n.clone().cross(u),o=n.clone().multiplyScalar(q.w);
+          let P=[[-4,-4],[4,-4],[4,4],[-4,4]].map(([a,b])=>o.clone().addScaledVector(u,a).addScaledVector(v,b));
+          R.forEach((w,j)=>{if(j===i)return;const f=p=>p.x*w.x+p.y*w.y+p.z*w.z-w.w,Q=[];P.forEach((a,k)=>{const b=P[(k+1)%P.length],x=f(a),y=f(b);if(x<=0)Q.push(a);if(x*y<0)Q.push(a.clone().lerp(b,x/(x-y)))});P=Q});
+          if(P.length<3)return;const c=P.reduce((a,p)=>a.add(p),new T.Vector3()).multiplyScalar(1/P.length);
+          P.forEach((a,k)=>{const b=P[(k+1)%P.length];if(a.distanceToSquared(b)<1e-6)return;for(const[p,e]of[[c,1],[a,0],[b,0]]){ps.push(p.x,p.y,p.z);nn.push(n.x,n.y,n.z);ed.push(e);fa.push(hash(i,seed,1))}})});
+        const g=new T.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new T.Float32BufferAttribute(a,n));A('position',ps,3);A('normal',nn,3);A('ed',ed,1);A('fa',fa,1);return g};
+      // staklo: zrak uđe, prelomi se i odbija o prave fasete iznutra; preko toga odsjaj svetala, jezgro, iskre i svetle ivice
+      const uT={value:0},uV={value:new T.Vector3(0,0,1)};
+      const gemMat=(b,seed,mali)=>{const R=gemRavni(seed,mali);return new T.ShaderMaterial({extensions:{derivatives:true},defines:{NR:R.length},uniforms:{uA:{value:new T.Color(b.a)},uL:{value:new T.Color(b.l)},uO:{value:1},uT,uV,uP:{value:new T.Vector3()},uR:{value:R}},
+        vertexShader:`attribute float ed,fa;uniform vec3 uP;varying vec3 vN,vO,vC;varying float vF,vE;
+          void main(){vO=position+uP;vE=ed;vF=fa;vN=mat3(modelMatrix)*normal;vec4 w=modelViewMatrix*vec4(position,1.);vC=(w.xyz-(modelViewMatrix*vec4(-uP,1.)).xyz)/length(modelMatrix[0].xyz);gl_Position=projectionMatrix*w;}`,
+        fragmentShader:`uniform vec3 uA,uL,uV;uniform float uO,uT;uniform vec4 uR[NR];uniform mat4 modelMatrix;varying vec3 vN,vO,vC;varying float vF,vE;
+          float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+          float sv(vec3 d,vec3 l,float a,float b){return smoothstep(a,b,dot(d,normalize(l)));}
+          float soba(vec3 d){ // svetla oko kristala
+            return .1+.34*smoothstep(-.4,1.,d.y)+1.3*sv(d,vec3(-.55,.62,.56),.74,.88)+.9*sv(d,vec3(.85,.2,.5),.88,.95)+.6*sv(d,vec3(.1,-.8,.55),.82,.94)+.9*sv(d,vec3(.4,.5,-.75),.78,.92)+.7*sv(d,vec3(-.75,-.1,-.65),.85,.94);}
+          float pruge(vec3 d){return soba(d)*(.65+.6*smoothstep(-.1,.5,sin(d.x*6.+d.y*4.+d.z*3.)));}
+          vec3 boja(float x){vec3 t=uA*uA*.3+uA*.06;return x<.45?mix(t,uA,x/.45):x<.95?mix(uA,uL,(x-.45)/.5):mix(uL,vec3(1.),min(1.,(x-.95)/.7));}
+          void main(){
+            vec3 V=normalize(uV),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=max(dot(N,V),0.);
+            mat3 M=mat3(modelMatrix);float ms=length(M[0]);M/=ms;
+            vec3 o=normalize(refract(-V,N,.5)*M),p=vO-normalize(N*M)*.002;float L=0.,k=1.;
+            for(int i=0;i<4;i++){
+              float t=9.;vec3 n=vec3(0.,1.,0.);
+              for(int j=0;j<NR;j++){vec4 q=uR[j];float a=dot(q.xyz,o);if(a>1e-4){float x=(q.w-dot(q.xyz,p))/a;if(x>1e-4&&x<t){t=x;n=q.xyz;}}}
+              if(t>8.)break;p+=o*t;k*=exp(-t*.16);
+              vec3 iz=refract(o,-n,1.95);float prop=dot(iz,iz)<.01?0.:.8*(1.-pow(1.-max(dot(o,n),0.),4.));
+              if(prop>0.)L+=k*prop*pruge(M*normalize(iz));
+              k*=1.-prop;o=reflect(o,n);p-=n*.002;
+            }
+            L+=k*pruge(M*o);
+            float y=clamp((vO.y+1.45)/2.9,0.,1.),sj=clamp(dot(N,normalize(vec3(-.45,.75,.5))),0.,1.);
+            float j=exp(-dot(vC.xy*vec2(1.3,.9),vC.xy*vec2(1.3,.9))*2.4);
+            vec3 c=boja(L*.82+.16*y+.2*sj-.15+.1*(vF-.5)+j*(.13+.03*sin(uT*1.8)));
+            // odsjaj površine
+            vec3 R=reflect(-V,N);float fr=.06+.7*pow(1.-nv,3.);vec3 bela=mix(uL,vec3(1.),.5);
+            c=mix(c,bela*min(1.2,soba(R)),fr*.6);
+            c+=sv(R,vec3(-.55,.62,.56),.9,.99)*.42+sv(R,vec3(.85,.2,.5),.95,.995)*.3;
+            // sitne iskre u unutrašnjosti
+            vec3 g=vO*6.,ce=floor(g);float zr=h(ce),tr=pow(max(0.,sin(uT*(1.+zr*2.)+zr*40.)),14.);
+            c+=bela*step(.88,zr)*tr*smoothstep(.2,0.,length(fract(g)-.5));
+            // brušene ivice: tanak zakošen rub koji hvata svetlo odozgo
+            float f=fwidth(vE),iv=1.-smoothstep(f*.5,f*1.7,vE),mek=1.-smoothstep(0.,.14,vE);
+            c+=bela*iv*(.1+.34*sj*y+.1*vF)+uL*mek*.05;
+            gl_FragColor=vec4(min(c,vec3(1.)),uO);}`})};
+      const gem=(b,seed,s,mali)=>{const m=new T.Mesh(gemGeo(seed,mali),gemMat(b,seed,mali));m.scale.setScalar(s);return m};
       const floor=new T.Mesh(new T.PlaneGeometry(4.6,4.6),new T.MeshBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.55;S.add(floor);
       const floor2=new T.Mesh(new T.PlaneGeometry(2.4,2.4),new T.MeshBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false}));floor2.rotation.x=-Math.PI/2;floor2.position.y=-1.54;S.add(floor2);
       const halo=spr(null,4.9,.8),core=spr(null,1,0),flash=spr(null,4.9,0);
@@ -3226,11 +3269,16 @@ function showMenu(){
         add(new T.CylinderGeometry(1.5,1.38,.2,96),kamen(0x3f3368),-1.56);
         add(new T.CylinderGeometry(1.34,1.5,.24,96),kamen(0x54468a),-1.34);prsten(1.5,.03,-1.46);
         add(new T.CylinderGeometry(1.2,1.2,.02,96),kamen(0x241b45),-1.215);prsten(1.27,.034,-1.215);
-        const krugC=document.createElement('canvas');krugC.width=krugC.height=512;
-        {const x=krugC.getContext('2d');x.scale(4,4);x.translate(64,64);x.strokeStyle=x.fillStyle='#fff';x.lineJoin='round';
-          for(const[q,w]of[[61,2.6],[47,1.8],[20,1.6]]){x.lineWidth=w;x.beginPath();x.arc(0,0,q,0,tau);x.stroke()}
-          x.lineWidth=2;for(let i=0;i<12;i++){x.save();x.rotate(tau*i/12);x.beginPath();x.moveTo(0,-59);x.lineTo(4,-54);x.lineTo(0,-49);x.lineTo(-4,-54);x.closePath();i%2?x.stroke():x.fill();x.restore()}
-          x.lineCap='round';x.lineWidth=2.2;for(let i=0;i<24;i++){const a=tau*i/24,r=i%2?38:43;x.beginPath();x.moveTo(Math.cos(a)*26,Math.sin(a)*26);x.lineTo(Math.cos(a)*r,Math.sin(a)*r);x.stroke()}}
+        const krugC=document.createElement('canvas');krugC.width=krugC.height=1024;
+        {const x=krugC.getContext('2d');x.scale(8,8);x.translate(64,64);x.strokeStyle=x.fillStyle='#fff';x.lineJoin='round';
+          for(const[q,w]of[[61.5,1.6],[58.6,.6],[47,1.3],[44.6,.5],[19,1.3],[16.6,.5]]){x.lineWidth=w;x.beginPath();x.arc(0,0,q,0,tau);x.stroke()}
+          // rune u spoljnom prstenu, između njih rombovi
+          const rune=['M0-4V4M0-4L3-1M0 0L3 3','M-2.5-4V4M2.5-4V4M-2.5-1L2.5 1','M0-4V4M-3-1L0-4L3-1','M-2-4V4M-2-4L2.5-2L-2 0L2.5 4','M-2.5-4L2.5 4M2.5-4L-2.5 4','M0-4L3 0L0 4L-3 0Z'];
+          x.lineCap='round';for(let i=0;i<24;i++){x.save();x.rotate(tau*i/24);x.translate(0,-52.8);if(i%2){x.lineWidth=1.1;x.stroke(new Path2D(rune[(i>>1)%6]))}else{x.beginPath();x.moveTo(0,-4);x.lineTo(2.6,0);x.lineTo(0,4);x.lineTo(-2.6,0);x.closePath();x.fill()}x.restore()}
+          // osmokraka zvezda od dva kvadrata i zraci
+          x.lineWidth=1;for(let k=0;k<2;k++){x.beginPath();for(let i=0;i<4;i++){const a=tau*(i/4+k/8);x.lineTo(Math.cos(a)*43,Math.sin(a)*43)}x.closePath();x.stroke()}
+          for(let i=0;i<32;i++){const a=tau*i/32,r=i%4===0?39:i%2?24:28;x.lineWidth=i%4?.9:1.8;x.beginPath();x.moveTo(Math.cos(a)*21.5,Math.sin(a)*21.5);x.lineTo(Math.cos(a)*r,Math.sin(a)*r);x.stroke()}
+          for(let i=0;i<8;i++){const a=tau*(i+.5)/8;x.beginPath();x.arc(Math.cos(a)*38.5,Math.sin(a)*38.5,1.4,0,tau);x.fill()}}
         const krug=new T.CanvasTexture(krugC);krug.anisotropy=8;
         const adit=o=>new T.MeshBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,...o});
         const mk=adit({map:krug}),kr=add(new T.PlaneGeometry(2.4,2.4),mk,-1.19);kr.rotation.x=-Math.PI/2;
@@ -3241,14 +3289,14 @@ function showMenu(){
         meko(halo.material);halo.renderOrder=-10;halo.material.needsUpdate=true;
         // sjaj samo unutrašnjih linija: zamućena kopija crteža preko njih, u boji kristala, polako pulsira
         const gc=document.createElement('canvas');gc.width=gc.height=512;
-        {const x=gc.getContext('2d');x.shadowColor='#fff';for(const b of[30,14,6]){x.shadowBlur=b;x.drawImage(krugC,0,0)}}
+        {const x=gc.getContext('2d');x.shadowColor='#fff';for(const b of[30,14,6]){x.shadowBlur=b;x.drawImage(krugC,0,0,512,512)}}
         const sjaj=[1,.9].map((o,i)=>{const m=adit({map:i?krug:new T.CanvasTexture(gc),opacity:o}),q=add(new T.PlaneGeometry(2.4,2.4),m,-1.185+i*.003);q.rotation.x=-Math.PI/2;return{m,o,q}});
         const sen=new T.Mesh(new T.PlaneGeometry(4.3,4.3),new T.MeshBasicMaterial({map:tex(x=>{const g=x.createRadialGradient(64,64,20,64,64,64);g.addColorStop(0,'#000c');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,128,128)}),transparent:true,depthWrite:false}));sen.rotation.x=-Math.PI/2;sen.position.y=-2.07;G.add(sen);
         const isk=Array.from({length:10},(_,i)=>{const s=spr(starT,.16,0);s.userData={a:i*2.4,r:.25+.7*((i*.37)%1),v:.22+.18*((i*.61)%1),f:(i*.29)%1};return s});
         G.scale.setScalar(.7);G.position.y=-1.22*.3;S.add(G);ped={G,kr,mk,ms,mb,isk,boje,sjaj,boja:c=>{for(const m of[mk,ms,mb,...sjaj.map(x=>x.m)])m.color.set(c);boje.forEach(m=>m.emissive.set(c));isk.forEach(s=>s.material.color.set(c))}};
         ped.boja('#b9a9ff')};
       const BELA={a:0xc9d2e8,l:0xffffff,g:'#ffffff'};
-      const recolor=(mesh,b)=>{const p=mesh.geometry.attributes.position,c=mesh.geometry.attributes.color;for(let i=0;i<p.count;i++){const q=gradCol(b,p.getY(i));c.setXYZ(i,q.r,q.g,q.b)}c.needsUpdate=true;mesh.material.emissive.setHex(b.a)};
+      const recolor=(mesh,b)=>{mesh.material.uniforms.uA.value.setHex(b.a);mesh.material.uniforms.uL.value.setHex(b.l)};
       const glowSet=gs=>{const g=glowT(gs);halo.material.map=g;flash.material.map=glowT(gs);floor.material.map=g;[halo,flash,floor].forEach(o=>o.material.needsUpdate=true)};
       // rast kristala: p od 0 do 1; veliki kristal iz bele prelazi kroz sve boje do svoje, mali nastaju redom od najslabijeg
       const rast=p=>{const m=roll.m,pal=[BELA,...KR_BOJE.slice(0,m+1)],f=Math.max(0,Math.min(1,p))*(pal.length-1),i=Math.min(pal.length-2,Math.floor(f)),t=f-i,A=pal[i],B=pal[i+1],mx=k=>'#'+new T.Color(A[k]).lerp(new T.Color(B[k]),t).getHexString(),
@@ -3256,24 +3304,25 @@ function showMenu(){
         recolor(main,b);main.scale.setScalar(.88*(.6+.4*sm(p*2.5))*(stoji?1.18:1));
         const col=p>=1?KR_BOJE[m].css:'#'+new T.Color(A.a).lerp(new T.Color(B.a),t).getHexString(),stg=Math.round(f*12);if(ped)ped.boja(col);if(stg!==gst){gst=stg;glowSet(col)}
         const N=sat.length;gk=sat.map((_,j)=>sm((p-(.12+.78*j/N))/.1));sat.forEach((s,j)=>{s.visible=gk[j]>.01});return col};
+      const sjT=[],sjajT=q=>sjT[q]||(sjT[q]=glowT(KR_BOJE[q].g));
       const nova=r=>{roll=r;bc=KR_BOJE[r.m];gk=null;gst=-1;
-        for(const o of[main,...sat])if(o){S.remove(o);o.geometry.dispose();o.material.dispose()}
+        for(const o of[main,...sat])if(o){S.remove(o);o.children.forEach(k=>k.material.dispose());o.geometry.dispose();o.material.dispose()}
         shards.forEach(o=>{S.remove(o.m);o.m.geometry.dispose();o.m.material.dispose()});shards=[];
-        main=gem(bc,7,.88);S.add(main);sat=r.sat.map((q,i)=>{const m=gem(KR_BOJE[q],20+i*3,.36+.04*(i%2));S.add(m);return m});
+        main=gem(bc,7,.88);S.add(main);sat=r.sat.map((q,i)=>{const m=gem(KR_BOJE[q],20+i*3,.36+.04*(i%2),true),o=new T.Sprite(new T.SpriteMaterial({map:sjajT(q),transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false}));o.scale.set(4.4,4.4,1);m.add(o);S.add(m);return m});
         const g=glowT(bc.g);halo.material.map=g;core.material.map=glowT('#ffffff');flash.material.map=glowT(bc.g);floor.material.map=g;floor2.material.map=glowT('#ffffff');if(ped)ped.boja(bc.css);
         [halo,core,flash,floor,floor2].forEach(o=>o.material.needsUpdate=true);
         Object.assign(st,{mode:'idle',ang:0,rot:0,time:0,u:0,tb:0});pose(0)};
       const burst=()=>{st.mode='burst';st.tb=0;main.updateMatrixWorld(true);
         const g=main.geometry,p=g.attributes.position,a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),o=new T.Vector3();
-        for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);
+        for(let i=0;i<p.count;i+=3){if(hash(i,2,5)<.55)continue;a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);
           const ce=a.clone().add(b).add(c).multiplyScalar(1/3),pv=[a,b,c].map(v=>v.clone().sub(ce)),ap=ce.clone().multiplyScalar(-.8),
             pos=new Float32Array([...pv[0].toArray(),...pv[1].toArray(),...pv[2].toArray(),...pv[0].toArray(),...pv[2].toArray(),...ap.toArray(),...pv[2].toArray(),...pv[1].toArray(),...ap.toArray(),...pv[1].toArray(),...pv[0].toArray(),...ap.toArray()]),
-            gg=new T.BufferGeometry();gg.setAttribute('position',new T.BufferAttribute(pos,3));gg.computeVertexNormals();
-          const m=new T.Mesh(gg,new T.MeshPhongMaterial({color:gradCol(bc,ce.y),flatShading:true,shininess:80,specular:0x999999,emissive:bc.a,emissiveIntensity:.18,side:T.DoubleSide,transparent:true}));
+            gg=new T.BufferGeometry();gg.setAttribute('position',new T.BufferAttribute(pos,3));gg.setAttribute('ed',new T.Float32BufferAttribute([1,0,0,0,0,1,0,1,0,1,0,0],1));gg.setAttribute('fa',new T.Float32BufferAttribute(new Array(12).fill(hash(i,1,1)),1));gg.computeVertexNormals();
+          const mt=gemMat(bc,7);mt.side=T.DoubleSide;mt.transparent=true;mt.uniforms.uP.value.copy(ce);const m=new T.Mesh(gg,mt);
           o.copy(ce).applyMatrix4(main.matrixWorld);m.position.copy(o);m.quaternion.copy(main.quaternion);m.scale.copy(main.scale);S.add(m);
-          const dir=o.clone().sub(main.position).normalize();shards.push({m,v:dir.multiplyScalar(1.2+Math.random()*1.5).add(new T.Vector3(0,.9+Math.random()*.8,0)),w:new T.Vector3((Math.random()-.5)*7,(Math.random()-.5)*7,(Math.random()-.5)*7)})}
+          const dir=o.clone().sub(main.position).normalize();shards.push({m,v:dir.multiplyScalar(1.6+Math.random()*2.2).add(new T.Vector3(0,.9+Math.random()*.8,0)),w:new T.Vector3((Math.random()-.5)*7,(Math.random()-.5)*7,(Math.random()-.5)*7)})}
         main.visible=false;sat.forEach(s=>s.visible=false);if(cb){const f=cb;cb=null;f()}};
-      function pose(dt){
+      function pose(dt){uT.value=st.time;uV.value.set(0,0,1).applyQuaternion(C.quaternion);
         const N=sat.length;
         if(st.mode==='idle'){st.ang+=dt*.9;st.rot+=dt*.5}
         else if(st.mode==='spin'){st.u+=dt;const om=.9+Math.pow(Math.min(1,st.u/1.5),2)*13;st.ang+=dt*om;st.rot+=dt*(.5+om*.55);if(st.u>=1.95)burst()}
@@ -3285,12 +3334,12 @@ function showMenu(){
         floor.material.opacity=Math.min(1.4,.95*glowK);floor2.material.opacity=Math.min(1.4,.65*glowK);
         sp.forEach(s=>{const u=s.userData,v=Math.max(0,Math.sin(st.time*2.2+u.a*3))**2;s.position.set(Math.cos(u.a+st.time*.15)*u.r,.15+Math.sin(u.a*2)*.9,Math.sin(u.a+st.time*.15)*u.r*.6);s.material.opacity=st.mode==='idle'||st.mode==='spin'?v*.9:0;s.scale.setScalar(.2+.25*v)});
         if(st.mode==='burst'){st.tb+=dt;const tb=st.tb;
-          shards.forEach(o=>{o.v.y-=2.8*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=o.w.x*dt;o.m.rotation.y+=o.w.y*dt;o.m.rotation.z+=o.w.z*dt;const s=1-sm((tb-.7)/1);o.m.scale.setScalar(Math.max(.001,s*main.scale.x));o.m.material.opacity=Math.max(0,s)});
+          shards.forEach(o=>{o.v.y-=2.8*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=o.w.x*dt;o.m.rotation.y+=o.w.y*dt;o.m.rotation.z+=o.w.z*dt;const s=1-sm((tb-.7)/1);o.m.scale.setScalar(Math.max(.001,s*main.scale.x));o.m.material.uniforms.uO.value=Math.max(0,s)});
           core.material.opacity=Math.min(1,tb*3);core.scale.setScalar(1+.7*sm(tb*1.5)+.08*Math.sin(tb*6));core.position.set(0,.1,0);
           flash.material.opacity=Math.max(0,1-tb*2.2);flash.position.set(0,.1,1);halo.material.opacity=1.1;floor.material.opacity=1.2;floor2.material.opacity=1}
         else{flash.material.opacity=0;core.material.opacity=0}}
       const loop=t=>{const dt=Math.min(.05,(t-(last||t))/1000);last=t;pose(dt);R.render(S,C);raf=requestAnimationFrame(loop)};
-      return{nova,rast,stoj:()=>{stoji=true;floor.visible=floor2.visible=false;halo.scale.set(3.6,3.6,1);C.position.set(0,4.1,10);C.lookAt(0,-.45,0);if(!ped)postolje()},duh:()=>{const m=main.material;m.transparent=true;m.opacity=.32;m.depthWrite=false;main.add(new T.LineSegments(new T.EdgesGeometry(main.geometry,8),new T.LineBasicMaterial({color:0xd8ccff,transparent:true,opacity:.75})));halo.visible=false},samo:()=>{C.position.x=.1;C.lookAt(.1,.1,0);[halo,core,flash,floor,floor2,...sp].forEach(o=>o.visible=false);recolor(main,{a:0x86a8f5,l:0xffffff});main.material.emissiveIntensity=.22;main.material.shininess=140;main.add(new T.LineSegments(new T.EdgesGeometry(main.geometry,8),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7})))},pokreni:f=>{if(st.mode!=='idle')return;cb=f;st.mode='spin';st.u=0},start:()=>{last=0;raf=requestAnimationFrame(loop)},stani:()=>cancelAnimationFrame(raf),
+      return{nova,rast,stoj:()=>{stoji=true;floor.visible=floor2.visible=false;halo.scale.set(3.6,3.6,1);C.position.set(0,4.1,10);C.lookAt(0,-.45,0);if(!ped)postolje()},duh:()=>{const m=main.material;m.transparent=true;m.uniforms.uO.value=.32;m.depthWrite=false;main.add(new T.LineSegments(new T.EdgesGeometry(main.geometry,8),new T.LineBasicMaterial({color:0xd8ccff,transparent:true,opacity:.75})));halo.visible=false},samo:()=>{C.position.x=.1;C.lookAt(.1,.1,0);[halo,core,flash,floor,floor2,...sp].forEach(o=>o.visible=false);recolor(main,{a:0xb4c8f6,l:0xffffff});},pokreni:f=>{if(st.mode!=='idle')return;cb=f;st.mode='spin';st.u=0},start:()=>{last=0;raf=requestAnimationFrame(loop)},stani:()=>cancelAnimationFrame(raf),
         snimak:()=>{pose(0);R.render(S,C);return cv.toDataURL('image/png')},
         dispose:()=>{cancelAnimationFrame(raf);try{R.dispose();R.forceContextLoss&&R.forceContextLoss()}catch(_){}}}};
     const krSlika=()=>{if(window._krSlika)return window._krSlika;try{const c=document.createElement('canvas'),s=KristScena(c,256,2.55);s.nova({m:2,sat:[1,2,3,4]});const u=s.snimak();s.dispose();window._krSlika=u;return u}catch(_){return''}};
@@ -4252,7 +4301,7 @@ function cnSlika(t,c){c=vl(c);
     const[vx,vy,vw,vh]=o.okvir,k=Math.min(w/vw,h/vh),ox=(w-vw*k)/2-vx*k,oy=(h-vh*k)/2-vy*k; // art -> pikseli
     Object.assign(o,{cv,w,h,l,r,t:tp,b,cx:ox+50*k,vatra:o.plamen,ok:true})};
   let svg=tokSVG(t==='g-'?'g':t,c);
-  if(t==='g')svg=svg.replaceAll('transform="translate(44 66)"','transform="translate(44 57.6)"').replaceAll('cx="84" cy="102"','cx="84" cy="99"').replaceAll('cx="82.4" cy="100.2"','cx="82.4" cy="97.2"'); // u mini igri top i kugle ne propadaju u tlo
+  if(t==='g'&&c!=='b')svg=svg.replaceAll('transform="translate(44 66)"','transform="translate(44 57.6)"').replaceAll('cx="84" cy="102"','cx="84" cy="99"').replaceAll('cx="82.4" cy="100.2"','cx="82.4" cy="97.2"'); // u mini igri top i kugle ne propadaju u tlo
   if(t==='g-'){const d=new DOMParser().parseFromString(svg,'image/svg+xml');d.querySelectorAll('g[transform="translate(44 66)"],g.top-d').forEach(e=>e.remove());svg=new XMLSerializer().serializeToString(d)}
   let vatra=null,vb=[0,0,1,1],plamenSvg='';
   {const h=document.createElement('div');h.style.cssText='position:fixed;left:-3000px;top:0;visibility:hidden';h.innerHTML=svg;document.body.appendChild(h);
@@ -4578,23 +4627,86 @@ function cnTop(g,now){ // top na drvenom lafetu; cijev se diže kako se namjesti
 function cnBomba(g,x,y,now){g.save();g.translate(x,y);g.beginPath();g.arc(0,0,.3,0,7);const rg=g.createRadialGradient(-.1,-.1,.02,0,0,.3);rg.addColorStop(0,'#8a8a9a');rg.addColorStop(1,'#141018');g.fillStyle=rg;g.fill();g.strokeStyle='#8dff2e';g.lineWidth=.06;g.stroke();
   g.fillStyle='#8dff2e';for(const[a,b,r]of[[-.14,.2,.09],[.16,.14,.07],[.04,.3,.06]]){g.beginPath();g.arc(a,b,r,0,7);g.fill()}
   g.fillStyle=Math.sin(now/60)>0?'#ffe27a':'#ff7a1a';g.beginPath();g.arc(.16,-.32,.09,0,7);g.fill();g.restore()}
-// goblinski katapult: krak se zategne unazad (što više snage, to niže), pa izbaci teret
+// goblinski katapult: snaga zateže krak unazad preko čekrka, visina pomera graničnik po luku, a krak udari u graničnik i izbaci teret
+const KAT={px:.12+CNTX,L:1.12,zam:190};
+const cnKatStop=a=>Math.PI/2+a*.72; // ugao na kom graničnik zaustavi krak
+const cnKatTeret=(th,d)=>[KAT.px+KAT.L*Math.cos(th)+d*Math.sin(th),1+KAT.L*Math.sin(th)-d*Math.cos(th)];
+function cnKatMesto(P,tt,tEnd){ // let kreće iz kašike i glatko pređe na proračunatu putanju
+  const x=P.dx0+P.vh*tt,y=P.h0+P.vs*tt-.5*P.g*tt*tt,k=Math.min(1,tt/Math.min(.42,(tEnd||P.tL)*.55)),m=1-k*k*(3-2*k),[a,b]=cnKatTeret(cnKatStop(P.a),CN.gunner?.5:.22);
+  return[x+(a-P.dx0)*m,y+(b-P.h0)*m]}
 function cnKatapult(g,now){
-  const O='#1d1008',px=.12+CNTX,py=-1,L=1.05,a=CN.shot?CN.shot.P.a:CN.ang;
-  const nazad=Math.PI*(.8+.18*(CN.pow||0)),k=CN.shot?Math.min(1,(now-CN.shot.t0)/170):0,th=CN.shot?nazad+(a-nazad)*k:nazad;
-  const linija=(x0,y0,x1,y1,w,boja)=>{g.lineCap='round';g.strokeStyle=O;g.lineWidth=w+.09;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.strokeStyle=boja;g.lineWidth=w;g.stroke()};
-  const krug=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=f;g.fill();g.strokeStyle=O;g.lineWidth=.06;g.stroke()};
-  g.save();g.lineJoin='round';
-  linija(px-1.15,-.34,px+.85,-.34,.24,'#8a5a2b'); // osnova
-  linija(px-.5,-.36,px,py,.16,'#6e4420');linija(px+.55,-.36,px,py,.16,'#a8743a'); // stubovi
-  const ex=px+L*Math.cos(th),ey=py-L*Math.sin(th);
-  linija(px-.9,-.36,px+.72*L*Math.cos(th),py-.72*L*Math.sin(th),.035,'#e2c98e'); // uže
-  linija(px-.25*Math.cos(th),py+.25*Math.sin(th),ex,ey,.15,'#c08a4a'); // krak
-  g.save();g.translate(ex,ey);g.rotate(-th+Math.PI/2);g.beginPath();g.arc(0,0,.27,0,Math.PI);g.closePath();g.fillStyle='#4f7a24';g.fill();g.strokeStyle=O;g.lineWidth=.06;g.stroke();g.restore(); // kašika
-  krug(px,py,.13,'#8dff2e');
-  for(const x of[px-.85,px+.55]){krug(x,-.27,.29,'#5a3818');krug(x,-.27,.19,'#9a6530');for(let i=0;i<4;i++){const u=i*Math.PI/4;linija(x-.18*Math.cos(u),-.27-.18*Math.sin(u),x+.18*Math.cos(u),-.27+.18*Math.sin(u),.03,'#3a2410')}krug(x,-.27,.07,'#8dff2e')}
+  const O='#1d1008',{px,L}=KAT,py=-1,lv=CN.lv||1,lc=MOC_BOJE[vl(CN.col)]||MOC_BOJE.b,tn=now/1000,s=CN.shot;
+  let M=['#b9bfd0','#636a7d','#2a2e3a'],Z=['#ffe08a','#c8901f','#6e4608'];const D=['#c08a4a','#8a5a2b','#4a2f16'],T=['#8a5a2e','#5d3a1c','#2e1c0e'];
+  if(lv===2)M=['#d0d6ea','#7a84a8','#2b3048'];
+  if(lv===3){M=['#b0b6cc','#4d5470','#171a26'];Z=[lc[2],lc[0],lc[1]]}
+  if(lv>3){M=['#fff3b8','#f0b83a','#8a5a10'];Z=['#ffffff','#ffd54a','#c8901f']}
+  // zatezanje i graničnik se pomeraju glatko
+  const ciljZ=CN.gled&&!s?.55+.12*Math.sin(tn*1.6):CN.gled?CN.kz:CN.pow||0,ciljA=s?s.P.a:CN.gled?.6:CN.ang;
+  if(CN.kz==null){CN.kz=ciljZ;CN.ka=ciljA}CN.kz+=(ciljZ-CN.kz)*.3;CN.ka+=(ciljA-CN.ka)*.3;
+  const nazad=Math.PI*(.935+.175*CN.kz),stop=cnKatStop(CN.ka);let th=nazad,posle=-1;
+  if(s){const k=Math.min(1,Math.max(0,(now-s.t0)/KAT.zam+1)),kraj=cnKatStop(s.P.a);th=nazad+(kraj-nazad)*Math.pow(k,2.2);posle=(now-s.t0)/1000;
+    if(posle>0)th+=.2*Math.exp(-5*posle)*Math.abs(Math.sin(15*posle))}
+  const trzaj=posle>0?Math.exp(-6*posle)*Math.sin(26*posle):0;
+  const prelaz=(x0,y0,x1,y1,c)=>{const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,c[0]);q.addColorStop(.5,c[1]);q.addColorStop(1,c[2]);return q};
+  const rub=(f,w=.055)=>{g.fillStyle=f;g.fill();g.strokeStyle=O;g.lineWidth=w;g.stroke()};
+  const krug=(x,y,r,f,w=.045)=>{g.beginPath();g.arc(x,y,r,0,7);rub(f,w)};
+  const crta=(boja,w,...t)=>{g.strokeStyle=boja;g.lineWidth=w;g.beginPath();g.moveTo(t[0],t[1]);for(let i=2;i<t.length;i+=2)g.lineTo(t[i],t[i+1]);g.stroke()};
+  const greda=(x0,y0,x1,y1,w0,w1,boje,okovi=[])=>{ // tesana greda: tri tona, godovi i okovi sa zakovicama
+    const d=Math.hypot(x1-x0,y1-y0);g.save();g.translate(x0,y0);g.rotate(Math.atan2(y1-y0,x1-x0));
+    g.beginPath();g.moveTo(0,-w0/2);g.lineTo(d,-w1/2);g.lineTo(d,w1/2);g.lineTo(0,w0/2);g.closePath();rub(prelaz(0,-w0/2,0,w0/2,boje));
+    crta('#00000040',.018,.06,w0*.12,d*.45,w1*.02);crta('#00000040',.018,d*.5,w1*.2,d-.06,w1*.16);crta('#ffffff55',.022,.05,-w0*.3,d-.05,-w1*.3);
+    for(const u of okovi){const h=(w0+(w1-w0)*u)+.05;cnObl(g,u*d-.05,-h/2,.1,h,.025);rub(prelaz(0,-h/2,0,h/2,M),.035);g.fillStyle=M[0];g.beginPath();g.arc(u*d,-h*.22,.017,0,7);g.arc(u*d,h*.22,.017,0,7);g.fill()}
+    g.restore()};
+  const uze=(x0,y0,x1,y1,w=.05)=>{crta(O,w+.04,x0,y0,x1,y1);crta('#e2c98e',w,x0,y0,x1,y1);g.save();g.setLineDash([.03,.05]);crta('#94703c',w*.8,x0,y0,x1,y1);g.restore()};
+  const tocak=(x,y,r,tamni)=>{krug(x,y,r,tamni?T[2]:prelaz(x-r,y-r,x+r,y+r,M),.05);if(tamni)return;
+    krug(x,y,r*.82,prelaz(x-r,y-r,x+r,y+r,D),.03);krug(x,y,r*.56,'#1d120a',.03);
+    g.save();g.translate(x,y);g.rotate(trzaj*.12);for(let i=0;i<6;i++){const u=i*Math.PI/3+.3;crta(O,.1,0,0,r*.62*Math.cos(u),r*.62*Math.sin(u));crta(D[0],.055,0,0,r*.62*Math.cos(u),r*.62*Math.sin(u))}g.restore();
+    for(let i=0;i<6;i++){const u=i*Math.PI/3+.8;g.fillStyle=O;g.beginPath();g.arc(x+r*.91*Math.cos(u),y+r*.91*Math.sin(u),.018,0,7);g.fill()}
+    krug(x,y,r*.27,prelaz(x-.08,y-.08,x+.08,y+.08,Z),.035);krug(x,y,r*.1,M[2],.02)};
+  g.save();g.lineJoin='round';g.lineCap='round';
+  if(posle>0){g.translate(trzaj*.05,0);g.translate(px+.8,0);g.rotate(trzaj*.025);g.translate(-px-.8,0)}
+  if(lv>2){g.save();g.globalCompositeOperation='lighter';const au=g.createRadialGradient(px,-.8,0,px,-.8,1.8);au.addColorStop(0,lc[0]+(lv>3?'66':'3a'));au.addColorStop(1,lc[0]+'00');g.globalAlpha=.75+.25*Math.sin(tn*3);g.fillStyle=au;g.beginPath();g.arc(px,-.8,1.8,0,7);g.fill();g.restore()}
+  // dalja strana rama
+  tocak(px-.7,-.36,.28,true);tocak(px+.82,-.36,.28,true);
+  greda(px-1.02,-.5,px+1.06,-.5,.14,.14,T);
+  greda(px-.4,-.52,px+.08,-1.1,.12,.1,T);greda(px+.66,-.52,px+.08,-1.1,.12,.1,T);
+  // gvozdeni luk sa rupama po kom ide graničnik
+  const R=.6,a0=-Math.PI*.48,a1=-Math.PI*.87;
+  g.beginPath();g.arc(px,py,R,a0,a1,true);g.strokeStyle=O;g.lineWidth=.15;g.stroke();g.strokeStyle=M[1];g.lineWidth=.09;g.stroke();g.beginPath();g.arc(px,py,R+.025,a0,a1,true);g.strokeStyle=M[0];g.lineWidth=.02;g.stroke();
+  for(let i=0;i<=7;i++){const u=a0+(a1-a0)*(i+.5)/8;g.fillStyle=O;g.beginPath();g.arc(px+R*Math.cos(u),py+R*Math.sin(u),.02,0,7);g.fill()}
+  crta(O,.12,px,py,px+R*Math.cos(a0),py+R*Math.sin(a0));crta(M[1],.06,px,py,px+R*Math.cos(a0),py+R*Math.sin(a0));
+  // krak sa kašikom
+  const cx=px-.9,cy=-.62,na=u=>[px+u*L*Math.cos(th),py-u*L*Math.sin(th)];
+  if(!s||now<s.t0-KAT.zam)uze(cx,cy,...na(.7));else{g.strokeStyle=O;g.lineWidth=.08;g.beginPath();g.moveTo(cx,cy);g.quadraticCurveTo(cx-.25,cy+.1,cx-.32,-.1);g.stroke();g.strokeStyle='#e2c98e';g.lineWidth=.045;g.stroke()}
+  const[tx,ty]=na(1),[rx,ry]=na(-.26);
+  if(CN.gunner&&(!s||now<s.t0)){g.save();g.translate(tx,ty);g.rotate(Math.PI-th);cnLik(g,'p',CN.me.c,0,.02,false,1,.62);g.restore()} // pešak sedi u kašici
+  greda(rx,ry,...na(.86),.21,.12,D,[.12,.5,.93]);
+  for(const u of[.36,.41,.46])crta('#e2c98e',.035,px+u*L*Math.cos(th)-.085*Math.sin(th),py-u*L*Math.sin(th)-.085*Math.cos(th),px+u*L*Math.cos(th)+.085*Math.sin(th),py-u*L*Math.sin(th)+.085*Math.cos(th));
+  if(!CN.gunner&&(!s||now<s.t0)){const[bx,by]=cnKatTeret(th,.22);cnBomba(g,bx,-by,now)}
+  g.save();g.translate(tx,ty);g.rotate(Math.PI-th); // kašika: kovana zdela sa zupcima, otvorena u smeru zamaha
+  g.beginPath();g.moveTo(-.31,-.1);g.quadraticCurveTo(-.27,.2,0,.2);g.quadraticCurveTo(.27,.2,.31,-.1);g.quadraticCurveTo(0,.02,-.31,-.1);g.closePath();rub(prelaz(-.3,-.1,.25,.2,M));
+  crta(Z[0],.035,-.28,-.06,0,.035,.28,-.06);for(const x of[-.15,0,.15]){g.fillStyle=Z[1];g.beginPath();g.arc(x,.11-Math.abs(x)*.2,.026,0,7);g.fill()}g.restore();
+  // kožni graničnik
+  g.save();g.translate(px+R*Math.cos(stop),py-R*Math.sin(stop));g.rotate(-stop);cnObl(g,-.12,.07,.24,.15,.06);rub(prelaz(0,.07,0,.22,['#9a55c4','#632690','#35114f']),.04);crta('#d9b0f0',.018,-.07,.11,.07,.11);crta(O,.02,-.04,.08,-.04,.21);crta(O,.02,.04,.08,.04,.21);g.restore();
+  // bliža strana rama
+  greda(px-.52,-.5,px+.02,py-.04,.17,.13,D,[.5]);greda(px+.6,-.5,px-.02,py-.04,.17,.13,D,[.5]);
+  // snop upredenog užeta koji okreće krak
+  krug(px,py,.2,prelaz(px-.16,py-.16,px+.16,py+.16,Z),.05);krug(px,py,.135,'#b08a4c',.03);
+  g.save();g.translate(px,py);g.rotate(-th*1.6);g.strokeStyle='#6a4a22';g.lineWidth=.022;for(let i=0;i<5;i++){g.rotate(Math.PI*.4);g.beginPath();g.arc(.07,0,.07,Math.PI,Math.PI*1.9);g.stroke()}g.restore();krug(px,py,.045,lv>1?lc[0]:'#8dff2e',.025);
+  // osnova
+  greda(px-1.16,-.4,px+1.06,-.4,.22,.22,D,[.07,.31,.68,.93]);
+  g.beginPath();g.moveTo(px+1.04,-.52);g.lineTo(px+1.3,-.4);g.lineTo(px+1.04,-.28);g.closePath();rub(prelaz(0,-.52,0,-.28,M),.045); // šiljak napred
+  tocak(px-.78,-.3,.3);tocak(px+.72,-.3,.3);
+  // čekrk
+  krug(cx,cy,.15,prelaz(cx-.12,cy-.12,cx+.12,cy+.12,D),.045);g.save();g.translate(cx,cy);g.rotate(s&&posle>-KAT.zam/1000?CN.kz*9-Math.min(1,posle+.19)*9:CN.kz*9);for(let i=0;i<4;i++){g.rotate(Math.PI/2);crta(O,.085,0,0,.24,0);crta(M[0],.04,0,0,.24,0);krug(.24,0,.035,Z[1],.02)}g.restore();krug(cx,cy,.05,Z[0],.025);
+  // lobanja na osnovi
+  g.save();g.translate(px-.03,-.42);g.scale(1.1,1.1);g.beginPath();g.moveTo(-.13,.01);g.bezierCurveTo(-.16,-.2,.16,-.2,.13,.01);g.quadraticCurveTo(.12,.05,.075,.06);g.lineTo(.07,.14);g.lineTo(-.07,.14);g.lineTo(-.075,.06);g.quadraticCurveTo(-.12,.05,-.13,.01);g.closePath();rub('#f1e4bf',.035);
+  g.fillStyle=O;for(const x of[-.055,.055]){g.beginPath();g.arc(x,-.015,.04,0,7);g.fill()}g.fillStyle=lv>1?lc[0]:'#8dff2e';for(const x of[-.055,.055]){g.beginPath();g.arc(x,-.015,.017,0,7);g.fill()}crta(O,.02,-.025,.08,-.025,.13);crta(O,.02,.025,.08,.025,.13);g.restore();
+  // viši nivoi: rune na osnovi, iskre oko kašike
+  if(lv>1){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.6+.35*Math.sin(tn*4);for(const x of[-.42,.3]){crta(lc[0],.03,px+x,-.45,px+x+.05,-.4,px+x,-.35,px+x+.05,-.31)}
+    if(lv>2){const r=.5+.05*Math.sin(tn*3),hg=g.createRadialGradient(tx,ty,0,tx,ty,r);hg.addColorStop(0,lc[0]+'88');hg.addColorStop(1,lc[0]+'00');g.fillStyle=hg;g.beginPath();g.arc(tx,ty,r,0,7);g.fill()}
+    if(lv>3)for(let i=0;i<5;i++){const u=tn*2+i*1.257;krug(tx+.42*Math.cos(u),ty+.42*Math.sin(u)*.6,.03,lc[2],.001)}g.restore()}
   g.restore();
-  if(!CN.shot){if(CN.gunner)cnLik(g,'p',CN.me.c,ex,-ey-.12,false,1,.62);else cnBomba(g,ex,ey-.16,now)}
 }
 function cnFitilj(g,now){ // fitilj na zadnjem kraju cijevi; plamen ga pojede pa top opali
   const a=CN.shot?CN.shot.P.a:CN.ang,c=Math.cos(a),s=Math.sin(a),bx=.12+CNTX-.3*c-.25*s,by=-1+.3*s-.25*c;
@@ -4633,7 +4745,7 @@ function cnDraw(now){
   cnTlo(g,(-ox)/u-1,(W-ox)/u+1,(H-gy)/u+1,now);
   // oznake i sjenke ispod likova, pa likovi
   const sjena=(x,boja)=>{g.fillStyle='#00000066';g.beginPath();g.ellipse(x,.06,.78,.13,0,0,7);g.fill();g.strokeStyle=boja;g.lineWidth=.07;g.beginPath();g.ellipse(x,.07,.86,.15,0,0,7);g.stroke()};
-  const topdzija=CN.me.t==='g'&&!CN.kat;if(topdzija){g.fillStyle='#00000066';g.beginPath();g.ellipse(-.55,.06,1.3,.15,0,0,7);g.fill();g.strokeStyle='#34d399';g.lineWidth=.07;g.beginPath();g.ellipse(-.55,.07,1.42,.18,0,0,7);g.stroke()}else sjena(-.15,'#34d399'); // Topdžija i njegov top dijele jedan veći krug
+  const topdzija=CN.me.t==='g'&&!CN.kat;if(topdzija){g.fillStyle='#00000066';g.beginPath();g.ellipse(-.55,.06,1.3,.15,0,0,7);g.fill();g.strokeStyle='#34d399';g.lineWidth=.07;g.beginPath();g.ellipse(-.55,.07,1.42,.18,0,0,7);g.stroke()}else if(CN.kat){const x=-.25,w=1.45;g.fillStyle='#00000066';g.beginPath();g.ellipse(x,.06,w-.1,.15,0,0,7);g.fill();g.strokeStyle='#34d399';g.lineWidth=.07;g.beginPath();g.ellipse(x,.07,w,.18,0,0,7);g.stroke()}else sjena(-.15,'#34d399'); // Topdžija i njegov top dijele jedan veći krug
   const dise=(k)=>Math.sin(now/420+k*1.7)*.025;
   if(topdzija){const e=now-CN.pali,nagib=CN.pali?(e<360?e/360:e<470?1:Math.max(0,1-(e-470)/300)):0; // nagne se, zapali fitilj i odmah se uspravi
     g.save();g.translate(-1.2,0);g.rotate(Math.min(1,nagib)*.3);cnLik(g,'g-',CN.me.c,0,.02+dise(0),false);g.restore()} // Topdžija stoji uz svoj top i pali ga bakljom
@@ -4648,11 +4760,11 @@ function cnDraw(now){
   // nišanska linija (samo Topdžija, prva polovina leta)
   if(CN.gunner&&!CN.shot&&CN.pow>0){const P=cnShotPhys(1,.5,.5);g.fillStyle='#ffe08a';g.strokeStyle='#1d1008';g.lineWidth=.03;
     const zid=cnUKulu(P,CN.cells.filter(o=>o.p&&o.p.t==='k').map(o=>({k:o.k,tw:o.p.tw}))),kraj=Math.min(P.tL*.6,zid?zid.t:P.tL);
-    for(let tt=0,put=0,iduca=.4,px=P.dx0,py=P.h0;tt<kraj&&put<4.4;){tt+=.004;const x=P.dx0+P.vh*tt,y=P.h0+P.vs*tt-.5*P.g*tt*tt;put+=Math.hypot(x-px,y-py);px=x;py=y;
+    for(let tt=0,put=0,iduca=CN.kat?.7:.4,[px,py]=CN.kat?cnKatMesto(P,0):[P.dx0,P.h0];tt<kraj&&put<4.4;){tt+=.004;const[x,y]=CN.kat?cnKatMesto(P,tt,zid&&zid.t):[P.dx0+P.vh*tt,P.h0+P.vs*tt-.5*P.g*tt*tt];put+=Math.hypot(x-px,y-py);px=x;py=y;
       if(put>=iduca&&y>.05){iduca+=.48;g.beginPath();g.arc(x,-y,.095,0,7);g.fill();g.stroke()}}}
   // kugla u letu
   const s=CN.shot;
-  if(s&&!s.done){const t=(now-s.t0)/1000*1.15,P=s.P,tt=Math.min(t,s.tEnd),x=P.dx0+P.vh*tt,y=Math.max(.1,P.h0+P.vs*tt-.5*P.g*tt*tt);
+  if(s&&!s.done&&now>=s.t0){const t=(now-s.t0)/1000*1.15,P=s.P,tt=Math.min(t,s.tEnd),[x,y0]=CN.kat?cnKatMesto(P,tt,s.tEnd):[P.dx0+P.vh*tt,P.h0+P.vs*tt-.5*P.g*tt*tt],y=Math.max(.1,y0);
     const lv=CN.lv,lb=MOC_BOJE[vl(CN.col)];
     if(now-s.last>18){s.last=now;s.trag.push([x,y]);if(s.trag.length>8+lv*8)s.trag.shift();cnDim(x,y,1,.1,0,0,'#b9b2a5',700);if(lv>2)cnDim(x,y,lv-2,.09,0,0,lb[0],600)}
     if(lv>1){g.save();g.globalCompositeOperation='lighter';
@@ -4662,7 +4774,7 @@ function cnDraw(now){
       g.restore()}
     s.trag.forEach(([a,b],i)=>{const k=i/s.trag.length;g.fillStyle=`rgba(255,${Math.round(140+90*k)},60,${k*.6})`;g.beginPath();g.arc(a,-b,.06+.14*k,0,7);g.fill()});
     if(!CN.kat)cnKugla(g,x,y,lv,lb);
-    else if(CN.gunner){g.save();g.translate(x,-y);g.rotate(tt*7);cnLik(g,'p',CN.me.c,0,-.55,false,1,.62);g.restore()}
+    else if(CN.gunner){g.save();g.translate(x,-y);g.rotate(Math.PI-cnKatStop(P.a)+tt*7);cnLik(g,'p',CN.me.c,0,-.55,false,1,.62);g.restore()}
     else cnBomba(g,x,-y,now);
     if(t>=s.tEnd){s.done=true;cnImpact(x,y);
       if(lv===2){CN.fx.push({x,y,vel:.8,t0:now,d:500,bljesak:true});cnKomadi(x,y,10,['#ffb347','#ff7a1a'],.8,.1)}
@@ -4689,7 +4801,7 @@ function cnLoop(){if(!cnOpen)return;requestAnimationFrame(cnLoop);cnDraw(perform
 function openCannon(r,c,dr0,dc0,gled){ // gled: gledam protivnikov pucanj (bez klizača)
   duelOn=true;if(!CN)cnInit();CN.gled=gled||null;CN.lv=gled?gled.lv:mocNivo(S.b[r][c].c,S.b[r][c].t==='g'?'g':'r');$('cannon').classList.toggle('gled',!!gled);
   CN.r0=r;CN.c0=c;CN.col=S.b[r][c].c;CN.gunner=S.b[r][c].t==='g';CN.kat=gobV(S,CN.col);CN.sleteo=null;$('cnfire').textContent=CN.kat?'BACI!':'🔥 PALI!';document.querySelector('#cntop b').textContent=CN.kat?(CN.gunner?'Katapult':'Katapult i lepljiva bomba'):'💣 Topovska kugla';if(CN.kat&&CN.gunner)cnSlika('p',CN.col);CN.dir=Math.max(0,DIRS.findIndex(d=>d[0]===dr0&&d[1]===dc0));
-  CN.bias=.95+Math.random()*.1;CN.pow=0;CN.ang=0; /* snaga i visina uvijek kreću od nule, igrač ih sam namješta */ CN.shot=null;CN.result=null;CN.shake=0;CN.recoil=0;CN.u=null;CN.pali=0;CN.poz=null;CN.upaljen=false;
+  CN.bias=.95+Math.random()*.1;CN.pow=0;CN.ang=0; /* snaga i visina uvijek kreću od nule, igrač ih sam namješta */ CN.shot=null;CN.result=null;CN.shake=0;CN.recoil=0;CN.u=null;CN.kz=null;CN.pali=0;CN.poz=null;CN.upaljen=false;
   $('cnpow').value=0;$('cnang').value=0;$('cnres').innerHTML='';$('cnfire').disabled=false;$('cncancel').style.display='';
   cnBuild(r,c);$('cannon').classList.add('on');cnOpen=true;cnOkret();cnResize();cnHud();requestAnimationFrame(cnLoop);
   if(gled)$('cnres').innerHTML='<div class="cntxt">Protivnik nišani…</div>';else cnJavi({k:'open',r,c,d:CN.dir,lv:CN.lv});
@@ -4703,9 +4815,9 @@ function cnKraj(P,k){ // kugla staje kad udari u ono što stoji na ciljanom polj
   return P.tL}
 function cnLansiraj(P,k,zid,tEnd){
   const[dr,dc]=DIRS[((CN.dir%4)+4)%4];
-  CN.shot={t0:performance.now(),P,k,zid,dr,dc,tEnd,done:false,trag:[],last:0};SFX.zvizduk();
+  CN.shot={t0:performance.now()+(CN.kat?KAT.zam:0),P,k,zid,dr,dc,tEnd,done:false,trag:[],last:0};SFX.zvizduk();
   const mx=P.dx0,my=P.h0;CN.recoil=performance.now();
-  if(CN.kat){try{SFX.whoosh()}catch(_){}cnDim(.2+CNTX,.3,8,.3,0,.3,'#a89a84',900);return}
+  if(CN.kat){try{SFX.whoosh()}catch(_){}setTimeout(()=>{if(!cnOpen)return;try{SFX.tup()}catch(_){}CN.shake=performance.now()+130;cnDim(KAT.px-.75,.1,7,.22,-.5,.2,'#a89a84',900);cnDim(KAT.px+.8,.1,7,.22,.5,.2,'#a89a84',900);cnKomadi(KAT.px-.1,1.5,5,['#8a5a2b','#e2c98e'],.35,.06)},KAT.zam);return}
   CN.shake=performance.now()+260;
   CN.fx.push({x:mx+.2*Math.cos(P.a),y:my+.2*Math.sin(P.a),vel:.6,t0:performance.now(),d:300,bljesak:true});
   cnDim(mx,my,14,.22,1.4*Math.cos(P.a),1.4*Math.sin(P.a),'#cfc8ba',1500);
@@ -6272,7 +6384,7 @@ gvatra(84,46)+
         dvije(X=>P(`M${X(34.6)} 23L${X(27)} 5L${X(43)} 13.6Z`,KOST,'stroke-width="1.3"'))+P('M45.4 13L50-4.6L54.6 13Z','metal','stroke-width="1.3"')+L('M50 0V10',M.metal[0],.9)+
         P('M34 32Q32.4 11 50 10Q67.6 11 66 32Q50 26.6 34 32Z','vepar')+sh('M55 10.6Q67.6 13 66 32Q62.4 30.6 58.6 30Q62 18 55 10.6Z',.22)+L('M50 10.6V27.4',M.vepar[2],1.1)+L('M47.6 14h4.8M47.6 18.4h4.8M47.6 22.8h4.8',M.trim[0],.9)+hi('M37.6 24.4q.8-7 6.4-10',1.8)+
         P('M32 31.6Q50 24.4 68 31.6L67.4 36Q50 29.4 32.6 36Z','metal','stroke-width="1.3"')+L('M34 32.4Q50 26.4 66 32.4',M.metal[0],.9)+rivets([[37,32.8],[44,30.9],[56,30.9],[63,32.8]]),
-      g:// topdžija: ludi majstor sa naočarima i bakljom uz bure-top
+      g:// topdžija: ludi majstor sa naočarima i bakljom uz katapult
         `<g transform="translate(-17 0)">`+legs+
         P('M36 54Q50 47 64 54Q68.6 68 69 83.6Q50 90 31 83.6Q31.4 68 36 54Z','cloth')+sh('M60 51.6L64 54Q68.6 68 69 83.6L62 85.6Q65 67 60 51.6Z',.22)+
         P('M40.6 59Q50 61.6 59.4 59L63 89Q50 93 37 89Z','vepar')+L('M41.6 62L38.8 87M58.4 62L61.2 87',M.vepar[0],.9,'stroke-dasharray="1.8 1.8"')+L('M40.6 59L36 52.6M59.4 59L64 52.6',O,3.6)+L('M40.6 59L36 52.6M59.4 59L64 52.6',M.leather[1],1.9)+rivets([[42.8,61.6],[57.2,61.6]])+
@@ -6284,16 +6396,26 @@ gvatra(84,46)+
         P('M33.8 33Q32 12 50 11Q68 12 66.2 33Q50 27 33.8 33Z','cloth')+sh('M55 11.6Q68 14 66.2 33Q62.4 31.4 58.6 30.8Q62 18.6 55 11.6Z',.22)+L('M50 11.4V18',M.cloth[2],1.1)+hi('M38 18.6q2.4-4 6.4-5.2',1.6)+
         L('M33.4 27.4Q50 20.6 66.6 27.4',O,5.6)+L('M33.4 27.4Q50 20.6 66.6 27.4',M.leather[1],3.4)+[42.6,57.4].map(x=>C(x,24,6.2,'metal','stroke-width="1.3"')+C(x,24,4,ZEL,'stroke-width="1"')+C(x-1.4,22.6,1.2,'#fff','stroke="none" opacity=".85"')).join('')+P('M48 22.6H52V25H48Z','metal','stroke-width=".9"')+'</g>'+
         // bure-top sa okovima
-        '<g transform="translate(44 66)">'+P('M2 24L46 21.6L50.6 29.6L6 34.4Z','drvo')+L('M5 27.6L47 25',M.drvo[2],.9)+
-          P('M2.6 9L43-12.4Q56-10 55.4 5L13.4 29.4Q-1.4 27.6 2.6 9Z','drvo')+sh('M55.4 5L13.4 29.4Q6 28.6 3.4 23Q12 24 16 21L54-1Z',.26)+L('M4.6 15.4L49-8.6M8 22.4L54-2.6',M.drvo[2],1)+hi('M8 10.4L40-6.6',1.8)+
-          L('M11.6 4.4Q20.4 10 21.4 24.6M30.6-5.6Q40 0 40.8 13.6',O,5.8,'style="stroke-linecap:butt"')+L('M11.6 4.4Q20.4 10 21.4 24.6M30.6-5.6Q40 0 40.8 13.6',M.metal[1],3.8,'style="stroke-linecap:butt"')+
-          P('M40.6-14.6Q54.6-14.6 59 8L52.6 11.4Q50-5.4 38.4-10Z','metal','stroke-width="1.4"')+L('M43-12.6Q53-10 56 6.6',M.metal[0],1)+C(2,18.6,4,'metal')+C(1,17.6,1,'#fff','stroke="none"')+
-          `<g transform="translate(29.6 6.6) rotate(-27)">${lobanja(0,0,1.15)}</g>`+tocak(22,25.6,.95)+'</g>'+
+        '<g transform="translate(44 66)">'+ // katapult u istom okviru u kom je bio top
+          P('M2 19.4L50 17.4L51 21L3 23Z',M.drvo[2],'stroke-width="1.1"')+
+          // ram: dve kose grede
+          P('M7.6 24L24.4 1.4L30.4 4.4L15.4 25Z','drvo','stroke-width="1.4"')+P('M47.4 23L30-.2L24 3L39 24.6Z','drvo','stroke-width="1.4"')+sh('M47.4 23L30-.2L27.6 1L43 24Z',.22)+
+          L('M13.4 15.4L19.6 19.4M41.4 14L35.4 18.6',O,4.6,'style="stroke-linecap:butt"')+L('M13.4 15.4L19.6 19.4M41.4 14L35.4 18.6',M.metal[1],2.8,'style="stroke-linecap:butt"')+
+          // uže do čekrka
+          L('M9.6 16.6L4 24',O,3.2)+L('M9.6 16.6L4 24',M.trim[0],1.5)+
+          // bomba, krak i kovana kašika
+          C(47.8,-9.6,7.2,'#24212c')+C(45.4,-12,1.9,'#fff','stroke="none" opacity=".55"')+L('M50.6-15.8Q53-18.6 55.8-17.4',M.trim[0],1.4)+zVatra(56.4,-17,.26)+
+          P('M5.6 17L44-6.6L47-1.6L9.4 22.8Z','drvo','stroke-width="1.5"')+sh('M9.4 22.8L47-1.6L45.6-4L8 20.4Z',.26)+hi('M9.6 16.8L40-2',1.2)+
+          L('M12.4 13.4L16.2 19M35.4-.6L38.8 4.6',O,5,'style="stroke-linecap:butt"')+L('M12.4 13.4L16.2 19M35.4-.6L38.8 4.6',M.metal[1],3.2,'style="stroke-linecap:butt"')+
+          P('M39-9.4Q39.4 1.6 48.6 1.2Q57.6-1.4 57.4-13Q49.6-4.6 39-9.4Z','metal','stroke-width="1.4"')+L('M40.4-7.6Q49.6-3.4 56.2-10.4',M.trim[1],1.3)+hi('M42.4-4.8q1.4 3.2 4.4 3.8',1.1)+
+          // osovina sa upredenim užetom
+          C(27.4,6.2,5.6,'trim','stroke-width="1.3"')+C(27.4,6.2,3.4,'leather','stroke-width="1"')+C(27.4,6.2,1.3,ZEL,'stroke="none"')+
+          // osnova, šiljak, točkovi, čekrk i lobanja
+          P('M51 21.4L60 25.2L51 29Z','metal','stroke-width="1.2"')+P('M-1 22.2L52 20.6V28.8L-1 30.4Z','drvo')+L('M2 27.4L50 26',M.drvo[2],.9)+hi('M3 24.2L48 22.8',1)+
+          tocak(10,29,.69)+tocak(44,29,.69)+C(2.6,23.6,3.6,'metal','stroke-width="1.2"')+L('M2.6 18.6v10M-2.4 23.6h10',M.metal[0],1.2)+C(2.6,23.6,1.4,'trim','stroke-width=".7"')+lobanja(27,25.6,1.15)+'</g>'+
         // baklja
         L('M57.6 64L72 30',O,5.6)+L('M57.6 64L72 30',M.drvo[1],3.4)+L('M57.4 61.6L70.4 31',M.drvo[0],.8)+P('M67.4 28.4L77.6 32.4L75.4 37L65.8 33.2Z','metal','stroke-width="1.1"')+zVatra(73,28,.8)+hand(60.4,57.4)+
-        arm(44,58.6,47,70,55.6,61.4,8.6,7,'skin',M.leather[0])+
-        // kugle sa fitiljem
-        C(93,97,7,'#24212c')+C(83.4,100,4.4,'#24212c')+C(90.6,94.4,1.8,'#fff','stroke="none" opacity=".55"')+C(82,98.6,1.1,'#fff','stroke="none" opacity=".45"')+L('M96.4 91Q99 87 103 88',M.trim[0],1.4)+zVatra(103.4,88,.24)};
+        arm(44,58.6,47,70,55.6,61.4,8.6,7,'skin',M.leather[0])};
     if(GOB[t])ART[t]=GOB[t];
   }
   if(c==='s'){ // KOSTURI, "Ukleto groblje": kosti, stari grobovi i plava duša u grudima
