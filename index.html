@@ -504,7 +504,7 @@ body:not([data-tabla=mermer])[data-tabla] #topbar[data-s] :is(#shrink,#vreme) .s
 /* ===== ekonomija: novčići, kutije, zbirka, dnevni shop, kolo sreće, izazovi (čuva se u pregledaču) ===== */
 const KRET=[['Običan','#8fb0d8'],['Redak','#b45ae0'],['Epski','#ffd23f']];
 const KL={p:'Pešak',n:'Konj',b:'Lovac',r:'Top',q:'Kraljica',k:'Kralj'};
-const KATIME={emote:'Emote',tabla:'Izgled table',pobeda:'Efekat pobede',lik:'Lik · Goblini'};
+const KATIME={emote:'Emote',tabla:'Izgled table',pobeda:'Efekat pobede',lik:'Novi lik'};
 const kS=u=>`<svg viewBox="0 0 100 100" class="kr-ik" aria-hidden="true">${u}</svg>`,KO='stroke="#140d1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const kZvijezda=(cx,cy,r1,r2,n)=>Array.from({length:n*2},(_,j)=>{const a=Math.PI*j/n-Math.PI/2,r=j%2?r2:r1;return(cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1)}).join(' ');
 const kLice=(o,u)=>`<circle cx="38" cy="30" r="4" fill="#140d1e"/><circle cx="62" cy="30" r="4" fill="#140d1e"/><path d="${o}" stroke="#140d1e" stroke-width="4" fill="none" stroke-linecap="round"/>${u||''}`;
@@ -527,14 +527,14 @@ const PREDMETI=[
 ].map(([id,k,n,r,i])=>({id,k,n,r,i,v:SKINV[id]}));
 const LIKRET={p:0,n:1,b:1,r:1,q:2,k:2,v:1,s:0,g:1};
 const POSEBNI={v:'Vitez',s:'Kopljanik',g:'Topdžija'}; // posebni likovi: uvek otključani, imaju svoje nivoe
-const LIKOVI=Object.keys(KL).map(t=>({id:'lik'+t,k:'lik',n:'Goblin: '+KL[t],r:LIKRET[t],t,i:()=>`<div class="kr-lik">${tokSVG(t,'b')}</div>`}));
+const LIKOVI=[['b','lik','Goblin: ',1],['s','kos','Kostur: ',2]].flatMap(([voj,pre,ime,odRanga])=>Object.keys(KL).map(t=>({id:pre+t,k:'lik',n:ime+KL[t],r:LIKRET[t],t,voj,odRanga,i:()=>`<div class="kr-lik">${tokSVG(t,voj)}</div>`}))); // goblini od ranga Štitonoša, kosturi od ranga Vitez
 const SVI=PREDMETI.concat(LIKOVI);
 const KUTIJE={ob:{n:'Obična kutija',cena:150,boja:'#a86f36',bonus:[30,70]},sr:{n:'Srednja kutija',cena:400,boja:'#6b8fd8',bonus:[80,150]},ve:{n:'Velika kutija',cena:1000,boja:'#c8a02a',bonus:[200,350]}};
 const CENA=[100,250,600],CENA_LIK=[200,450,900];
 // nivoi likova: koliko duplikata i novčića treba za sledeći nivo, i koliko duplikata daje koja kutija
 const NIVO_MAX=4,KARTE_TREBA=[5,10,20],NIVO_CENA=[200,500,1200],KARTE_KUT={ob:[2,4],sr:[5,8],ve:[12,18]};
 const LIK_OD={p:'p',s:'p',n:'n',b:'b',v:'b',r:'r',g:'r',q:'q',k:'k'}; // spojene figure koriste nivo glavnog lika
-const imeLika=id=>(id[0]==='b'?'Goblin: ':'')+(KL[id[1]]||POSEBNI[id[1]]);
+const imeLika=id=>({b:'Goblin: ',s:'Kostur: '}[id[0]]||'')+(KL[id[1]]||POSEBNI[id[1]]);
 const IZAZOVI=[{id:'i1',n:'Odigraj 2 rangirane partije',cilj:2,nagr:40,tip:'igr'},{id:'i2',n:'Odigraj 3 rangirane partije',cilj:3,nagr:60,tip:'igr'},{id:'i3',n:'Pobedi u rangiranoj partiji',cilj:1,nagr:60,tip:'pob'},{id:'i4',n:'Pobedi 2 puta u rangiranim partijama',cilj:2,nagr:100,tip:'pob'}];
 const EKO=(()=>{
   const KEY='sah-eko';
@@ -568,10 +568,10 @@ const EKO=(()=>{
   osvezi();
   const rang=()=>{try{return rangOd(rangStanje().bod)}catch(_){return 0}};
   const imaLik=id=>!!D.zb[id];
-  const poolLik=()=>rang()>=1?LIKOVI.filter(x=>!D.zb[x.id]):[]; // goblini se otključavaju rangom Štitonoša
-  const otkljuciLika=x=>{try{const v=JSON.parse(localStorage.getItem('sah-otkljucani'))||['p','n','b','r','q','k'].map(y=>'w'+y);if(!v.includes('b'+x.t)){v.push('b'+x.t);localStorage.setItem('sah-otkljucani',JSON.stringify(v))}}catch(_){}};
+  const poolLik=()=>LIKOVI.filter(x=>rang()>=x.odRanga&&!D.zb[x.id]);
+  const otkljuciLika=x=>{try{const v=JSON.parse(localStorage.getItem('sah-otkljucani'))||['p','n','b','r','q','k'].map(y=>'w'+y);if(!v.includes(x.voj+x.t)){v.push(x.voj+x.t);localStorage.setItem('sah-otkljucani',JSON.stringify(v))}}catch(_){}};
   const nagrada=(x,dup,bonus,extra)=>({k:x.k,o:KATIME[x.k],n:x.n,r:x.r,ik:x.i(),dup:!!dup,bonus:bonus||0,extra:extra||''});
-  const mojiLikovi=()=>Object.keys(KL).map(t=>'w'+t).concat(Object.keys(KL).filter(t=>D.zb['lik'+t]).map(t=>'b'+t)).concat(['wv','ws','wg']).concat(Object.keys(KL).every(t=>D.zb['lik'+t])?['bv','bs','bg']:[]); // goblinski posebni likovi se otključavaju kad su svi goblini otključani
+  const mojiLikovi=()=>Object.keys(KL).map(t=>'w'+t).concat(['wv','ws','wg'],...['b','s'].map(v=>{const L=LIKOVI.filter(x=>x.voj===v),moji=L.filter(x=>D.zb[x.id]);return moji.map(x=>v+x.t).concat(moji.length===L.length?[v+'v',v+'s',v+'g']:[])})); // posebni likovi goblina i kostura se otključavaju kad su otključani svi likovi te vojske
   const nivo=id=>D.lv[id]||1;
   // duplikati jednog od mojih likova koji još nije na najvišem nivou
   const dajKarte=(n,probni)=>{const moguci=mojiLikovi().filter(id=>nivo(id)<NIVO_MAX);
@@ -599,7 +599,7 @@ const EKO=(()=>{
   return{
     get nov(){return D.nov},get kut(){return D.kut},get zb(){return D.zb},get izaz(){return D.izaz},get kolo(){return D.kolo},get razm(){return D.razm},
     osvezi,imaLik,poolLik,save,sync:sink,uskladi,
-    dnevni(){const r=seme('shop'+D.dan),a=SVI.filter(x=>x.k!=='lik'||rang()>=1).slice();const out=[];while(out.length<4&&a.length){out.push(a.splice(Math.floor(r()*a.length),1)[0])}return out},
+    dnevni(){const r=seme('shop'+D.dan),a=SVI.filter(x=>x.k!=='lik'||rang()>=x.odRanga).slice();const out=[];while(out.length<4&&a.length){out.push(a.splice(Math.floor(r()*a.length),1)[0])}return out},
     cena:x=>(x.k==='lik'?CENA_LIK:CENA)[x.r],
     kupi(x){const c=this.cena(x);if(D.zb[x.id]||D.nov<c)return false;D.nov-=c;dobij(x);save();return true},
     kupiKut(tip){const c=KUTIJE[tip].cena;if(D.nov<c)return false;D.nov-=c;D.kut[tip]++;save();return true},
@@ -958,7 +958,13 @@ const $=id=>document.getElementById(id);
 const has=(l,r,c)=>l.some(x=>x[0]===r&&x[1]===c);
 
 let prev={};
-function newGame(){REC=[];pend=null;forced=null;ptMode=null;ptType=null;prev={};S=newState();S.tlim=vremeIzbor();if($('mode').value==='ai'&&store('sah-ranked')==='1')S.rk=rangOd(rangStanje().bod);tKey=null;sel=null;mode='move';last=[];log=[];busy=false;vsAI=$('mode').value==='ai';aiAll=$('mode').value==='aa';GEN++;duelOn=false;$('duel').classList.remove('on');document.body.classList.toggle('watch',aiAll);paused=false;pendingAI=false;plies=0;seenPos={};lastMv={w:null,b:null};
+// vojske: strana (beli, crni) je pravilo igre, a vojska samo određuje kako ta strana izgleda; S.voj={w:vojska belih,b:vojska crnih}
+const VOJSKE={w:'Kraljevstvo',b:'Goblini',s:'Kosturi'};
+const vl=c=>{const v=S&&S.voj&&S.voj[c];return v==='w'||v==='b'||v==='s'?v:c};
+function mojaVojska(){const c=store('sah-tim');if(c!=='b'&&c!=='s')return'w';try{const v=JSON.parse(store('sah-otkljucani'));return Array.isArray(v)&&Object.keys(KL).every(x=>v.includes(c+x))?c:'w'}catch(_){return'w'}}
+// protivnik nikad nema istu vojsku; gost donosi svoju, a u ostalim partijama je nasumična
+function novaVojska(gost){const w=mojaVojska(),ost=Object.keys(VOJSKE).filter(x=>x!==w);return{w,b:gost?(gost!==w?gost:w==='b'?'w':'b'):ost[Math.floor(Math.random()*ost.length)]}}
+function newGame(){REC=[];pend=null;forced=null;ptMode=null;ptType=null;prev={};S=newState();S.voj=novaVojska(ONL&&ONL.gost);S.tlim=vremeIzbor();if($('mode').value==='ai'&&store('sah-ranked')==='1')S.rk=rangOd(rangStanje().bod);tKey=null;sel=null;mode='move';last=[];log=[];busy=false;vsAI=$('mode').value==='ai';aiAll=$('mode').value==='aa';GEN++;duelOn=false;$('duel').classList.remove('on');document.body.classList.toggle('watch',aiAll);paused=false;pendingAI=false;plies=0;seenPos={};lastMv={w:null,b:null};
   const pb=$('pause');if(pb){pb.style.display=aiAll?'':'none';pb.textContent='⏸ Pauza'}
   if(aiAll)busy=true;render();if(aiAll)aiLater(1200)}
 /* ---- dvoboj: lovac napada konja ---- */
@@ -1050,7 +1056,7 @@ function startDuel(a,p,q){
     const add=(cls,txt,x,y,ms)=>{const e=document.createElement('span');e.className=cls;e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';fx.appendChild(e);setTimeout(()=>e.remove(),ms);return e};
     const splinters=(x,y)=>{for(let i=0;i<12;i++){const s=document.createElement('i');s.className='sp';s.style.left=x+'px';s.style.top=y+'px';fx.appendChild(s);
       const a=Math.random()*6.28,d=18+Math.random()*34;s.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-14}px) rotate(${Math.random()*360}deg)`,opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>s.remove()}};
-    const horse=st[hide].querySelector('.horse');horse.innerHTML=tokSVG(q.t,q.c).replace('<svg',`<svg x="${50-horse.dataset.w/2}" y="${horse.dataset.y}" width="${horse.dataset.w}" height="${horse.dataset.w}"`);
+    const horse=st[hide].querySelector('.horse');horse.innerHTML=tokSVG(q.t,vl(q.c)).replace('<svg',`<svg x="${50-horse.dataset.w/2}" y="${horse.dataset.y}" width="${horse.dataset.w}" height="${horse.dataset.w}"`);
     const gun=$('dgun'),[gx,gy]=pos(gun,.4),[sx,sy]=pos(st[shot],.62);
     gun.classList.add('recoil');
     const bl=document.createElement('i');bl.className='bullet';bl.style.setProperty('--a',Math.atan2(sy-gy,sx-gx)+'rad');fx.appendChild(bl);
@@ -1083,7 +1089,7 @@ function startDuel(a,p,q){
     // dva igrača na istom uređaju: prvo predaja, da pokazivač i prst odu sa izabrane štale
     still();box.querySelector('h2').textContent=`${UN} je sakriven!`;box.querySelector('p').textContent='';
     const o=document.createElement('div');o.className='predaja';
-    o.innerHTML=`<div class="pred-karta"><div class="pred-lik">${tokSVG(p.t,p.c)}</div><b>Sad gađa ${AN.toLowerCase()}</b><span>Daj uređaj ${att==='w'?'belom':'crnom'} igraču</span><button class="pw" id="dpred">Spreman sam!</button></div>`;
+    o.innerHTML=`<div class="pred-karta"><div class="pred-lik">${tokSVG(p.t,vl(p.c))}</div><b>Sad gađa ${AN.toLowerCase()}</b><span>Daj uređaj ${att==='w'?'belom':'crnom'} igraču</span><button class="pw" id="dpred">Spreman sam!</button></div>`;
     box.querySelector('.dscene').appendChild(o);SFX.predaja();$('dpred').onclick=gadjaj; // kartica preko štala
   };
   const still=()=>box.querySelectorAll('.stall').forEach(b=>b.disabled=true);
@@ -1178,7 +1184,7 @@ function startSpear(a,p,q){
     g.restore()};
   const ruka=(x,y,an)=>{ // ruka u oklopu; šaka obuhvata koplje (pogled iz prvog lica)
     const M=['#eef2fa','#8b94a8','#3a4052'],Z=['#fff0a6','#eab63a','#9a6a10'];
-    const K=p.c==='w'?['#ffd9b0','#ecab7c','#b06e46']:['#b9e07e','#7fae45','#4a7326']; // crni su goblini
+    const K={w:['#ffd9b0','#ecab7c','#b06e46'],b:['#b9e07e','#7fae45','#4a7326'],s:['#ffffff','#dfe4de','#8d9a9c']}[vl(p.c)]; // boja šake po vojsci
     const c=Math.cos(an),s=Math.sin(an),tac=(u,v)=>[x+u*c-v*s,y+u*s+v*c];
     const [wx,wy]=tac(-12,-17),ex=wx+58,ey=H+45,dx=ex-wx,dy=ey-wy,L=Math.hypot(dx,dy),ua=Math.atan2(dy,dx);
     g.lineJoin='round';g.lineCap='round';
@@ -2950,11 +2956,11 @@ function showMenu(){
     return`<svg class="hb-ik" viewBox="0 0 48 48" aria-hidden="true">${defs}${L[ime]}</svg>`};
   let otvVojska=null; // čiji su likovi i nivoi otvoreni
   let strana=2; // koja se strana gleda: 0 shop, 1 vojska, 2 bitka, 3 kristali, 4 rang
-  // timovi: kraljevstvo (w) i goblini (b); tim se može izabrati tek kad su otključani svi njegovi likovi
-  const TIMOVI=[{c:'w',n:'Kraljevstvo',l:['p','n','b','r','q','k']},{c:'b',n:'Goblini',l:['p','n','b','r','q','k']}];
+  // timovi: kraljevstvo (w), goblini (b) i kosturi (s); tim se može izabrati tek kad su otključani svi njegovi likovi
+  const TIMOVI=[{c:'w',n:'Kraljevstvo',l:['p','n','b','r','q','k']},{c:'b',n:'Goblini',l:['p','n','b','r','q','k']},{c:'s',n:'Kosturi',l:['p','n','b','r','q','k']}];
   const otkljucano=()=>{try{const v=JSON.parse(store('sah-otkljucani'));if(Array.isArray(v))return v}catch(_){}return TIMOVI[0].l.map(x=>'w'+x)};
   const imaLika=(c,x)=>otkljucano().includes(c+x);
-  const timIzbor=()=>{const c=store('sah-tim')||'w',t=TIMOVI.find(z=>z.c===c);return t&&t.l.every(x=>imaLika(c,x))?c:'w'};
+  const timIzbor=mojaVojska;
   const home=()=>{
     m.classList.remove('pauza');
     const d=rangStanje(),i=rangOd(d.bod),r=RANG[i],dalje=RANG[i+1],ja=profil();
@@ -3607,8 +3613,8 @@ function rulesPage(m,onBack){
   const tabs=[
     ['🏆','Cilj',()=>
       box('🏆','Rangirana partija',['Protivnik je računar koji jača kako skupljaš poene.','U meniju <b>Profil</b> napravi nadimak i lozinku: tako se vidiš na rang listi i prijavljuješ na bilo kom uređaju.','U <b>Profilu</b> piše i <b>kod za povratak</b>, ako zaboraviš lozinku.','Koliko dobiješ za pobedu, toliko gubiš za poraz. Osnova po rangu: Seljak <b>10</b>, Štitonoša <b>15</b>, Vitez <b>20</b>, Vojvoda <b>25</b>, Kralj <b>30</b> poena. Poeni ne idu ispod nule.','Način pobede menja iznos: konj, koplje, lovac ili Vitez +4; kraljica ili top +2; rušenje table −2.','Još <b>+3</b> ako je partija gotova pre 50. poteza i <b>+1</b> za svaki blok pobednikovog kralja. Izlazak iz partije oduzima samo osnovu.','Izlazak iz rangirane partije ili nova preko nje računa se kao poraz.'])+
-      box('🪙','Shop',['Novčiće dobijaš za rangirane partije (pobeda 20, 30 ili 50, remi 10, poraz 5), iz dnevnih izazova i iz kola sreće.','Kola sreće imaš jednom dnevno, besplatno. Kristale za sada samo probavaš u Shopu.','Dnevni shop se menja svaki dan, a razmena je jedna nedeljno sa jednim prijateljem, ista vrsta za istu: otvoriš njegovu zbirku i zatražiš stvar, on izabere nešto tvoje, a ti prihvatiš ili ponudiš nekoliko drugih stvari (ako ni one ne odgovaraju, razmene nema). Kad poslednji prihvati, razmena se izvrši sama, i jednom i drugom.','Iz kristala i kola sreće skupljaš duplikate likova koje već imaš; oni padaju češće nego novi lik. Na strani Vojska, kad skupiš dovoljno duplikata, platiš novčićima i lik prelazi na sledeći nivo (ima ih 4). Viši nivo ne menja pravila ni snagu, samo moć tog lika lepše izgleda i dobija efekat ubistva (od nivoa 2, svaki nivo jači). Vitez, Kopljanik i Topdžija su posebni likovi sa svojim nivoima i duplikatima. Kraljevstvo ih ima odmah, a goblinske verzije se otključavaju kad otključaš sve gobline. Kad klikneš na vojsku, ispod njenih likova stoji poseban panel „Posebni likovi". Računar uvek igra sa nivoom 1. Za isprobavanje: u Podešavanjima možeš da uključiš „Probni nivo 4", pa svi likovi (i tvoji i protivnički) u partiji imaju moć i ubistvo nivoa 4, bez promene tvojih pravih nivoa.','Skinove koje imaš biraš na strani Vojska: efekat pobede.','Izgled table zavisi od ranga i ne bira se: Seljak i Štitonoša igraju na bojištu, Vitez i Vojvoda na tvrđavi, a Kralj u dvoru.','Svaki rang otključava novu frakciju: klikni na svoj rang da vidiš sve rangove, šta otključavaju i koliko poena treba.'])+
-      box('🛡','Vojska',['Na prvoj strani menija biraš tim: Kraljevstvo ili neki drugi.','Tim možeš da izabereš tek kad otključaš sve njegove likove.'])+
+      box('🪙','Shop',['Novčiće dobijaš za rangirane partije (pobeda 20, 30 ili 50, remi 10, poraz 5), iz dnevnih izazova i iz kola sreće.','Kola sreće imaš jednom dnevno, besplatno. Kristale za sada samo probavaš u Shopu.','Dnevni shop se menja svaki dan, a razmena je jedna nedeljno sa jednim prijateljem, ista vrsta za istu: otvoriš njegovu zbirku i zatražiš stvar, on izabere nešto tvoje, a ti prihvatiš ili ponudiš nekoliko drugih stvari (ako ni one ne odgovaraju, razmene nema). Kad poslednji prihvati, razmena se izvrši sama, i jednom i drugom.','Iz kristala i kola sreće skupljaš duplikate likova koje već imaš; oni padaju češće nego novi lik. Na strani Vojska, kad skupiš dovoljno duplikata, platiš novčićima i lik prelazi na sledeći nivo (ima ih 4). Viši nivo ne menja pravila ni snagu, samo moć tog lika lepše izgleda i dobija efekat ubistva (od nivoa 2, svaki nivo jači). Vitez, Kopljanik i Topdžija su posebni likovi sa svojim nivoima i duplikatima. Kraljevstvo ih ima odmah, a goblinske i kosturske verzije se otključavaju kad otključaš sve likove te vojske. Kad klikneš na vojsku, ispod njenih likova stoji poseban panel „Posebni likovi". Računar uvek igra sa nivoom 1. Za isprobavanje: u Podešavanjima možeš da uključiš „Probni nivo 4", pa svi likovi (i tvoji i protivnički) u partiji imaju moć i ubistvo nivoa 4, bez promene tvojih pravih nivoa.','Skinove koje imaš biraš na strani Vojska: efekat pobede.','Izgled table zavisi od ranga i ne bira se: Seljak i Štitonoša igraju na bojištu, Vitez i Vojvoda na tvrđavi, a Kralj u dvoru.','Svaki rang otključava novu frakciju: klikni na svoj rang da vidiš sve rangove, šta otključavaju i koliko poena treba.'])+
+      box('🛡','Vojska',['Na strani <b>Vojska</b> biraš s kim igraš: <b>Kraljevstvo</b>, <b>Goblini</b> ili <b>Kosturi</b>. Izbor važi od sledeće nove partije.','Vojsku možeš da izabereš tek kad otključaš svih šest njenih likova. Goblini se skupljaju od ranga Štitonoša, a Kosturi od ranga Vitez.','Vojska menja samo izgled: svi likovi se kreću isto i imaju iste moći.','Protivnik uvek ima drugu vojsku: protiv računara i na istom ekranu je nasumična, a preko interneta svako donosi svoju. Ako ste izabrali istu, gost dobija drugu.'])+
       box('👑','Kako se pobeđuje',['<b>Kraljica</b> uzme protivničkog kralja i stigne s njim do svog kraja table (dovoljno je da tamo stigne kraljica ili kralj kojeg drži): tada se poraženom kralju ruše sve kule.','<b>Topovska kugla</b> sruši kralju sva 4 bloka kule, pa ga još jednom pogodi.','<b>Konj, lovac, Vitez ili Kopljanik</b> ruše mu blokove svojim moćima.'])+
       box('👥','Kako možeš igrati',['Na početnom ekranu strane se listaju: <b>Tabla</b> (izgled i vreme po potezu), <b>Bitka</b> i <b>Rang</b>.','<b>Borba</b>: rangirana partija, ti si beli, a protivnik je jači što ti je viši rang.','<b>Protiv računara</b>: ti si beli, biraš težinu (lak, srednji, težak).','<b>Dva igrača</b> na istom ekranu.','<b>☰ Meni</b> u partiji: nastavi ili izađi iz partije. Izlazak briše tu partiju.','Ako zatvoriš igru usred partije, kad je opet otvoriš čeka te pauza.','<b>Preko interneta</b>: jedan napravi sobu (beli), drugi ukuca kod (crni). Svako vidi svoje figure dole i samo svoju prodavnicu.','Preko interneta se u dvoboju napadnuti krije na svom telefonu, a napadač puca na svom.'])+
       box('⚔','Svaki potez',['Biraš: <b>pomeri</b> figuru ili <b>upotrebi njenu moć</b>.','Broj na figuri: koliko još svojih poteza ta figura čeka na moć.','<b>✦</b> znači da je moć spremna.','<b>Tajmer:</b> u glavnom meniju dugmetom <b>Vreme po potezu</b> biraš 30, 60, 90, 120 s ili bez (važi od sledeće nove partije). Kad istekne, potez je propušten.','Vreme stoji dok je otvoren meni, savet ili mini igra (dvoboj, top, kockanje). Računaru se ne meri.'])+
@@ -3702,7 +3708,9 @@ const RULES_CSS=`
   .rnote{opacity:.8;font-style:italic;font-size:13px!important}`;
 
 // grb kraljevstva u baneru na vrhu panela: boja govori ko je na potezu
-function grb(c){
+function grb(c){c=vl(c);
+  if(c==='s') // kosturi: lobanja sa plavim očima
+    return `<svg class="grb" viewBox="0 0 100 90" aria-hidden="true"><g stroke="#0c171e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M50 6C74 6 86 22 84 42C83 52 78 56 72 59L70 76Q50 86 30 76L28 59C22 56 17 52 16 42C14 22 26 6 50 6Z" fill="#e8eeea"/><path d="M26 38Q38 38 46 46Q44 58 34 57Q25 55 26 38ZM74 38Q62 38 54 46Q56 58 66 57Q75 55 74 38Z" fill="#0c171e"/><path d="M50 54L45 63H55Z" fill="#0c171e"/><path d="M38 68V78M46 69V80M54 69V80M62 68V78" fill="none"/></g><circle cx="36" cy="49" r="5" fill="#49e6ff"/><circle cx="64" cy="49" r="5" fill="#49e6ff"/><circle cx="36" cy="48" r="2" fill="#fff"/><circle cx="64" cy="48" r="2" fill="#fff"/></svg>`;
   if(c==='b') // crni: goblinska glava sa zelenim očima
     return `<svg class="grb" viewBox="0 0 100 90" aria-hidden="true"><g stroke="#10160a" stroke-width="3" stroke-linejoin="round"><path d="M30 24L18 2l24 14zM70 24L82 2 58 16z" fill="#d9d0b4"/><path d="M26 38L2 28l12 22 14 6zM74 38l24-10-12 22-14 6z" fill="#7a9c48"/><path d="M50 13c19 0 28 13 28 29 0 12-6 18-11 25-5 8-10 17-17 19-7-2-12-11-17-19-5-7-11-13-11-25 0-16 9-29 28-29z" fill="#93b655"/><path d="M32 63q18 12 36 0l-5 11q-13 9-26 0z" fill="#2a1006"/></g><path d="M37 66l4 11 4-8zM63 66l-4 11-4-8z" fill="#fff6dc"/><path d="M29 38l17 8q-8 9-17-8zM71 38l-17 8q8 9 17-8z" fill="#d6ff3a" stroke="#2a3a06" stroke-width="1.5"/><path d="M46 55l4 4 4-4" fill="none" stroke="#33481c" stroke-width="3"/></svg>`;
   const w=c==='w',a=w?'#c0392b':'#6a3d8f',b=w?'#7d1d10':'#331a4d',m=w?'#fbf1d6':'#c9b8e0';
@@ -4058,7 +4066,7 @@ const CT=2,BH=.9; // veličina polja u sceni, visina bloka kraljeve kule
 const DIRS=[[-1,0,'Gore'],[0,1,'Desno'],[1,0,'Dole'],[0,-1,'Levo']]; // [dr,dc,ime]
 let CN=null,cnOpen=false;
 const CNSL={}; // slike likova (isti crtež kao na tabli) i gdje im je lik unutar slike
-function cnSlika(t,c){
+function cnSlika(t,c){c=vl(c);
   const key=t+c;if(CNSL[key])return CNSL[key];
   const o=CNSL[key]={ok:false},img=new Image();
   img.onload=()=>{const w=img.width||348,h=img.height||390,cv=document.createElement('canvas');cv.width=w;cv.height=h;
@@ -4068,7 +4076,7 @@ function cnSlika(t,c){
     Object.assign(o,{cv,w,h,l,r,t:tp,b,cx:ox+50*k,vatra:o.plamen,ok:true})};
   let svg=tokSVG(t==='g-'?'g':t,c);
   if(t==='g')svg=svg.replaceAll('transform="translate(44 66)"','transform="translate(44 57.6)"').replaceAll('cx="84" cy="102"','cx="84" cy="99"').replaceAll('cx="82.4" cy="100.2"','cx="82.4" cy="97.2"'); // u mini igri top i kugle ne propadaju u tlo
-  if(t==='g-'){const d=new DOMParser().parseFromString(svg,'image/svg+xml');d.querySelectorAll('g[transform="translate(44 66)"]').forEach(e=>e.remove());svg=new XMLSerializer().serializeToString(d)}
+  if(t==='g-'){const d=new DOMParser().parseFromString(svg,'image/svg+xml');d.querySelectorAll('g[transform="translate(44 66)"],g.top-d').forEach(e=>e.remove());svg=new XMLSerializer().serializeToString(d)}
   let vatra=null,vb=[0,0,1,1],plamenSvg='';
   {const h=document.createElement('div');h.style.cssText='position:fixed;left:-3000px;top:0;visibility:hidden';h.innerHTML=svg;document.body.appendChild(h);
     const e=h.firstElementChild;vb=e.getAttribute('viewBox').split(/[ ,]+/).map(Number);e.setAttribute('width',vb[2]);e.setAttribute('height',vb[3]);
@@ -4324,7 +4332,7 @@ function cnTop(g,now){ // top na drvenom lafetu; cijev se diže kako se namjesti
   const bijeli=CN.me.c==='w',O='#1d1008';
   let Z=bijeli?['#fff0a6','#eab63a','#9a6a10']:['#ffe08a','#c8901f','#6e4608'];
   let M=bijeli?['#eef2fa','#8b94a8','#3a4052']:['#b9bfd0','#585f73','#1d1f29'];
-  const lv=CN.lv||1,lc=MOC_BOJE[CN.me.c]||MOC_BOJE.w,tn=now/1000; // izgled topa zavisi od nivoa
+  const lv=CN.lv||1,lc=MOC_BOJE[vl(CN.me.c)]||MOC_BOJE.w,tn=now/1000; // izgled topa zavisi od nivoa
   if(lv===2)M=bijeli?['#f4f7ff','#a3b3d4','#46506c']:['#d0d6ea','#7a84a8','#2b3048'];
   if(lv===3){M=bijeli?['#d9dde9','#6b7389','#242839']:['#b0b6cc','#4d5470','#171a26'];Z=[lc[2],lc[0],lc[1]]}
   if(lv>3){M=['#fff3b8','#f0b83a','#8a5a10'];Z=['#ffffff','#ffd54a','#c8901f']}
@@ -4431,7 +4439,7 @@ function cnDraw(now){
   // kugla u letu
   const s=CN.shot;
   if(s&&!s.done){const t=(now-s.t0)/1000*1.15,P=s.P,tt=Math.min(t,s.tEnd),x=P.dx0+P.vh*tt,y=Math.max(.1,P.h0+P.vs*tt-.5*P.g*tt*tt);
-    const lv=CN.lv,lb=MOC_BOJE[CN.col];
+    const lv=CN.lv,lb=MOC_BOJE[vl(CN.col)];
     if(now-s.last>18){s.last=now;s.trag.push([x,y]);if(s.trag.length>8+lv*8)s.trag.shift();cnDim(x,y,1,.1,0,0,'#b9b2a5',700);if(lv>2)cnDim(x,y,lv-2,.09,0,0,lb[0],600)}
     if(lv>1){g.save();g.globalCompositeOperation='lighter';
       s.trag.forEach(([a,b],i)=>{const k=i/s.trag.length;g.globalAlpha=k*.55;g.fillStyle=lv===2?(i%2?'#ffb347':'#ff7a1a'):lv>3?(i%2?'#ffffff':lb[2]):lb[i%3===0?1:0];g.beginPath();g.arc(a,-b,(.05+.13*k)*lv*.75,0,7);g.fill()});
@@ -4483,7 +4491,7 @@ function cnLansiraj(P,k,zid,tEnd){
   const mx=P.dx0,my=P.h0;CN.recoil=performance.now();CN.shake=performance.now()+260;
   CN.fx.push({x:mx+.2*Math.cos(P.a),y:my+.2*Math.sin(P.a),vel:.6,t0:performance.now(),d:300,bljesak:true});
   cnDim(mx,my,14,.22,1.4*Math.cos(P.a),1.4*Math.sin(P.a),'#cfc8ba',1500);
-  const lv=CN.lv||1,lc=MOC_BOJE[CN.col]||MOC_BOJE.w,cx=Math.cos(P.a),sy=Math.sin(P.a);
+  const lv=CN.lv||1,lc=MOC_BOJE[vl(CN.col)]||MOC_BOJE.w,cx=Math.cos(P.a),sy=Math.sin(P.a);
   if(lv>1){CN.fx.push({x:mx+.4*cx,y:my+.4*sy,vel:.5+lv*.25,t0:performance.now(),d:380,bljesak:true});cnDim(mx,my,6+lv*3,.2,2.2*cx,2.2*sy,lv===2?'#ff9a2a':lc[0],600)}
   if(lv>2)cnKomadi(mx,my,lv*5,[lc[0],lc[2]],.5+lv*.15,.06);
   if(lv>3)CN.shake=performance.now()+420}
@@ -4583,7 +4591,7 @@ function shopHTML(col){
   let h=`<div class="shophd"><b>${col==='w'?'🏰 Prodavnica belih':'🏰 Prodavnica crnih'}</b><span class="sbal" title="Tvoji poeni">🪙 <i>${show?mine:'🔒'}</i></span></div><div class="shopgrid">`;
   h+=card('<span class="shzn">✦</span>','Napuni moć',(()=>{const q=sel&&S.b[sel[0]][sel[1]];return q&&q.c===col&&q.cd>0?q.cd+' 🪙':'? 🪙'})(),'reset',null,mine_.some(p=>p.cd>0&&p.cd<=mine),'Nema figure kojoj možeš da napuniš moć');
   for(const t of['p','n','b','r','q']){const n=S.dead[col].filter(x=>x===t).length,cost=PT_COST.revive[t];
-    h+=card(tokSVG(t,col),'Vrati '+{p:'pešaka',n:'konja',b:'lovca',r:'topa',q:'kraljicu'}[t],cost+' 🪙','revive',t,n>0&&mine>=cost&&!forced,!n?'Nisi izgubio ovu figuru':'Nemaš dovoljno poena',n)}
+    h+=card(tokSVG(t,vl(col)),'Vrati '+{p:'pešaka',n:'konja',b:'lovca',r:'topa',q:'kraljicu'}[t],cost+' 🪙','revive',t,n>0&&mine>=cost&&!forced,!n?'Nisi izgubio ovu figuru':'Nemaš dovoljno poena',n)}
   h+='</div>';
   if(turn&&ptMode&&can)h+=`<div class="ptmsg">👉 ${ptMode==='reset'?'Klikni figuru kojoj puniš moć.':'Klikni prazno polje u svoja prva dva reda.'} <small>(Klikni karticu ponovo da otkažeš.)</small></div>`;
   return h;
@@ -4892,13 +4900,13 @@ function pokaziPobedu(v){const [c,d]=v,o=document.createElement('div');o.classNa
   document.body.appendChild(o);setTimeout(()=>o.remove(),3600)}
 primeniSkin();
 /* ---------- izgled moći po nivou lika (nivo 1 = obično) ---------- */
-const MOC_BOJE={w:['#ffd23f','#ff7a1a','#fff6c0'],b:['#8dff2e','#b45ae0','#e4ffc4']};
+const MOC_BOJE={w:['#ffd23f','#ff7a1a','#fff6c0'],b:['#8dff2e','#b45ae0','#e4ffc4'],s:['#49e6ff','#2f7bff','#effdff']}; // po vojsci, ne po strani
 const MOC_ZIVI=new Set(); // efekti preživljavaju novo crtanje table
 function mocNivo(col,t){if(store('sah-proba4')==='1')return 4; // probni režim: svi likovi sa nivoom 4
   const k=POSEBNI[t]?t:LIK_OD[t];
-  if(ONL)return col===ONL.me?EKO.nivo('w'+k):1;
-  if(vsAI)return col==='w'?EKO.nivo('w'+k):1; // računar uvek igra obično
-  return EKO.nivo(col+k)}
+  if(ONL)return col===ONL.me?EKO.nivo(vl(col)+k):1;
+  if(vsAI)return col==='w'?EKO.nivo(vl(col)+k):1; // računar uvek igra obično
+  return EKO.nivo(vl(col)+k)}
 function mocOcisti(){MOC_ZIVI.forEach(e=>e.remove());MOC_ZIVI.clear()}
 function mocCrtac(bd){return mocProsiri(mocCrtac0(bd))}
 function mocCrtac0(bd){
@@ -5226,10 +5234,10 @@ function render(){
       if(shNext(S)-S.n<=10&&shDoomed(S,r,c))cl+=' doom';}
     if(p){if(p.sh)cl+=' sh';if(p.fz)cl+=' fz';
       {const prije=MOC.cd.get(p.id),sad=Date.now();if(prije>0&&p.cd<0)MOC.t.set(p.id,[sad,' kup']);else if(prije!==undefined&&prije!==0&&p.cd===0)MOC.t.set(p.id,[sad,'']);MOC.cd.set(p.id,p.cd);const[kad,boja]=MOC.t.get(p.id)||[0,''],od=sad-kad;if(od<900)inner+=`<i class="sjaj${boja}" style="--sk:-${od}ms"></i>`} // crveno: upravo kupljena; zlatno: spremna // bljesak kad figura dobije moć
-      inner+=`<i class="shd" data-id="${p.id}"></i><span class="tok ${p.c} ${p.t==='v'||p.t==='g'?'vz':''} ${p.cd===0&&p.c===S.turn&&!S.over?'rdy':''}" data-id="${p.id}">${tokSVG(p.t,p.c)}<span class="bd ${p.cd===0?'rdy':''}">${p.cd<=0?'✦':p.cd}</span>${p.t==='k'?`<span class="twr${p.tw?'':' z'}" title="Kula: ${p.tw} od 4 bloka">${p.tw?[3,2,1,0].map(i=>`<i class="${i<p.tw?'on':''}"></i>`).join(''):'☠'}</span>`:''}</span>`}
+      inner+=`<i class="shd" data-id="${p.id}"></i><span class="tok ${p.c} ${p.t==='v'||p.t==='g'?'vz':''} ${p.cd===0&&p.c===S.turn&&!S.over?'rdy':''}" data-id="${p.id}">${tokSVG(p.t,vl(p.c))}<span class="bd ${p.cd===0?'rdy':''}">${p.cd<=0?'✦':p.cd}</span>${p.t==='k'?`<span class="twr${p.tw?'':' z'}" title="Kula: ${p.tw} od 4 bloka">${p.tw?[3,2,1,0].map(i=>`<i class="${i<p.tw?'on':''}"></i>`).join(''):'☠'}</span>`:''}</span>`}
     if(has(mv,r,c)){if(p)cl+=' cap';else inner+='<span class="dot"></span>'}
     if(has(ab,r,c)||ptHit(r,c))cl+=topLin&&has(ab,r,c)?' lin':' ab';
-    for(const f of fx)if(f.r===r&&f.c===c){inner+=f.t==='die'?'<span class="tok '+f.col+' fx die" style="animation-delay:'+f.dur+'ms">'+tokSVG(f.g,f.col)+'</span>':f.t==='dead'?`<span class="tok ${f.col} fx dead">${tokSVG(f.g,f.col)}</span>`:`<i class="fx ${f.t}"></i>`;
+    for(const f of fx)if(f.r===r&&f.c===c){inner+=f.t==='die'?'<span class="tok '+f.col+' fx die" style="animation-delay:'+f.dur+'ms">'+tokSVG(f.g,vl(f.col))+'</span>':f.t==='dead'?`<span class="tok ${f.col} fx dead">${tokSVG(f.g,vl(f.col))}</span>`:`<i class="fx ${f.t}"></i>`;
     }
     h+=`<div class="sq ${cl.slice(3)}" data-r="${r}" data-c="${c}">${inner}</div>`;
   }
@@ -5243,8 +5251,8 @@ function render(){
   bd.onmouseover=e=>{const q=e.target.closest('.sq'),k=q&&q.dataset.l;bd.querySelectorAll('.linija').forEach(x=>x.classList.toggle('hov',x.dataset.l===k))};
   bd.onmouseleave=()=>bd.querySelectorAll('.linija').forEach(x=>x.classList.remove('hov'));
   MOC_ZIVI.forEach(e=>bd.appendChild(e));
-  for(const f of fx)if(f.t==='arrow')flyArrow(bd,f);else if(f.t==='spear')flySpear(bd,f);else if(f.t==='moc')mocFx(bd,{...f,put:f.pt==='b'&&trailFor?trailFor.tr:null},mocNivo(f.col,f.pt));
-  for(const f of fx)if(f.kc)mocUbistvo(bd,f,mocNivo(f.kc,f.kt));
+  for(const f of fx)if(f.t==='arrow')flyArrow(bd,f.col?{...f,lv:mocNivo(f.col,'v'),col:vl(f.col)}:f);else if(f.t==='spear')flySpear(bd,f.col?{...f,lv:mocNivo(f.col,'s'),col:vl(f.col)}:f);else if(f.t==='moc')mocFx(bd,{...f,col:vl(f.col),put:f.pt==='b'&&trailFor?trailFor.tr:null},mocNivo(f.col,f.pt));
+  for(const f of fx)if(f.kc)mocUbistvo(bd,{...f,kc:vl(f.kc)},mocNivo(f.kc,f.kt));
   if(fx.some(f=>f.t.startsWith('fall')))requestAnimationFrame(()=>collapseFx(bd)); // mjeri tek kad se ekran složi  // klizanje figura na novo polje
   const now={};
   bd.querySelectorAll('[data-id]').forEach(el=>{
@@ -5267,7 +5275,7 @@ function render(){
   document.querySelector('.panel').dataset.s=gc;document.querySelectorAll('.bcol,#topbar').forEach(e=>e.dataset.s=gc);st.innerHTML=`<div class="baner ${gc}"><div class="zastava"><div class="platno"><span class="pecat">${grb(gc)}</span><span class="traka"><b style="${nasl.length>5?'font-size:16px;letter-spacing:.05em':''}">${nasl}</b><small>${pod}</small></span><span class="ljiljan">${gc==='b'?'☠':'⚜'}</span></div></div></div>`;tajmer(0);
   let info=''; // bez izabrane figure nema okvira
   if(sel){const p=S.b[sel[0]][sel[1]],I=INFO[p.t],rd=abReady(S,sel[0],sel[1]);
-    info=`<div class="ihead ${p.c}"><span class="ipor">${tokSVG(p.t,p.c)}</span><b class="pname">${I.n}</b></div>${p.t==='k'?`<span class="muted">Kula: ${p.tw} · Zamaka za skrivanje: ${p.cs}</span><br>`:''}<button id="more" class="morebtn">${moreFor===p.id?'▲ Sakrij objašnjenje':'▼ Objašnjenje'}</button><div${moreFor===p.id?'':' hidden'}>${helpHTML(p)}</div>${mode==='ability'&&(p.t==='r'||p.t==='g')?'<br><b>Izaberi liniju: klikni ljubičastu traku u smeru u kom hoćeš da pucaš.</b>':''}
+    info=`<div class="ihead ${p.c}"><span class="ipor">${tokSVG(p.t,vl(p.c))}</span><b class="pname">${I.n}</b></div>${p.t==='k'?`<span class="muted">Kula: ${p.tw} · Zamaka za skrivanje: ${p.cs}</span><br>`:''}<button id="more" class="morebtn">${moreFor===p.id?'▲ Sakrij objašnjenje':'▼ Objašnjenje'}</button><div${moreFor===p.id?'':' hidden'}>${helpHTML(p)}</div>${mode==='ability'&&(p.t==='r'||p.t==='g')?'<br><b>Izaberi liniju: klikni ljubičastu traku u smeru u kom hoćeš da pucaš.</b>':''}
     <button class="pw" id="pw" ${rd?'':'disabled'}>${mode==='ability'&&p.t!=='q'?'Otkaži moć':(rd?(p.t==='b'&&p.cd!==0?'Primi konja':p.t==='p'&&p.cd!==0?'Sedi na topa':p.t==='n'&&!kickTargets(S,sel[0],sel[1]).length?'Napravi Viteza':'Upotrebi moć: '+I.a):(p.fz?'Zaleđena':p.cd<0?'Moć radi od sledećeg poteza':p.cd>0?'Moć se puni ('+p.cd+')':'Nema mete'))}</button>${p.t==='v'||p.t==='g'?`<button class="pw" id="pwd" ${splitTargets(S,sel[0],sel[1]).length?'':'disabled'}>${mode==='split'?'Otkaži rastavljanje':'Rastavi'}</button>${mode==='split'?'<br><b>Klikni ljubičasto polje pored: tu '+(p.t==='v'?'ide konj, a lovac ostaje':'silazi pješak')+'.</b>':''}`:''}`}
   let gb='';if(ptCanAct()&&!forced)each(S,(p,r,c)=>{if(p.c===S.turn&&p.t==='q')for(const t of grabTargets(S,r,c))gb+=`<button class="grab" data-a="${r},${c},${t[0]},${t[1]}" style="width:100%;margin-bottom:8px;padding:10px;font-weight:700;background:#d9bd7c;color:#1b1408;border:0;border-radius:6px;cursor:pointer">👑 Uzmi kralja?</button>`});
   $('info').innerHTML=gb+info;$('info').style.display=sel?'':'none';renderPts();
@@ -5423,11 +5431,12 @@ const MAT={
      fire:['#fffbd0','#ffc22e','#f0580e'],eye:'#2f6fb5',glow:'#ffb72e',gem:'#2f7fe0',base:['#fff0b8','#d9b25a','#8a6620']},
   b:{skin:['#c3dd8c','#86aa55','#4d6b30'],cloth:['#9a55c4','#632690','#35114f'],cloth2:['#57506a','#2c2737','#141018'],metal:['#b9bfd0','#636a7d','#2a2e3a'],trim:['#ffe08a','#c8901f','#6e4608'],
      hair:['#5a4f66','#2a2232','#0f0b14'],lock:['#e2483c','#a5181c','#5a070b'],horse:['#625a6e','#332e3d','#16121c'],mane:['#e8493a','#a81a1c','#580a0c'],leather:['#7d5334','#52331e','#2c190c'],stone:['#8a8594','#57525f','#2c2833'],
-     fire:['#f4ffd0','#9dff3a','#2e9a12'],eye:'#ff3b1f',glow:'#ff4a2a',gem:'#ff2a3c',base:['#6a4a50','#34222c','#160c12']}};
+     fire:['#f4ffd0','#9dff3a','#2e9a12'],eye:'#ff3b1f',glow:'#ff4a2a',gem:'#ff2a3c',vepar:['#b57a5e','#7d4a38','#45261c'],surla:['#eeb0a4','#cf8680','#8a4a4c'],drvo:['#b9814a','#84522a','#4e2d14'],base:['#6a4a50','#34222c','#160c12']},
+  s:{skin:['#ffffff','#dfe4de','#8d9a9c'],horse:['#ffffff','#dfe4de','#8d9a9c'],cloth:['#2f98a0','#155a66','#082b36'],cloth2:['#4d5d69','#26323c','#0f161c'],metal:['#c3d6dc','#627a84','#25333a'],trim:['#e2f8ff','#8cc3d4','#33657a'],hair:['#f2fdff','#b5d5dd','#5f8b98'],lock:['#ffffff','#cccccc','#888888'],mane:['#f0ffff','#46d8fb','#0a6fc0'],leather:['#7a7069','#4b433e','#26211e'],wood:['#8d8172','#5b5146','#2e2822'],stone:['#b9c4c8','#77858c','#414d54'],fire:['#f0ffff','#46d8fb','#0a6fc0'],ice:['#ffffff','#a6ecff','#3f9fd0'],dress:['#f4feff','#b4d6dd','#5d8996'],eye:'#49e6ff',glow:'#35d0ff',gem:'#49e6ff',base:['#8fb3bd','#3d5a66','#14232b']}};
 function drawChar(t,c){
   const M=MAT[c],evil=c==='b',O='#140a05',g=n=>`url(#${n}_${c})`;
   const grad=(n,[a,b,d])=>`<linearGradient id="${n}_${c}" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${d}"/></linearGradient>`;
-  const defs='<defs>'+Object.keys(M).filter(k=>Array.isArray(M[k])).map(k=>grad(k,M[k])).join('')+'</defs>';
+  const defs='<defs>'+Object.keys(M).filter(k=>Array.isArray(M[k])).map(k=>grad(k,M[k])).join('')+(c==='s'?`<radialGradient id="sj_s"><stop offset="0" stop-color="${M.glow}"/><stop offset="1" stop-color="${M.glow}" stop-opacity="0"/></radialGradient>`:'')+'</defs>';
   // oblik sa ivicom, tanka linija detalja, odsjaj i senka
   const P=(d,f,x='')=>`<path d="${d}" fill="${f==='none'?'none':f[0]==='#'?f:g(f)}" ${x}/>`;
   const C=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f[0]==='#'?f:g(f)}" ${e}/>`;
@@ -5465,7 +5474,7 @@ function drawChar(t,c){
   const horse=
     // rep
     '<g class="rep">'+P('M84 59C97 54 105 66 101.6 79C99.4 87 99.6 92.6 104.6 97.4C96 101 86.6 95.6 86 87C85.6 80 89.6 75.6 82.6 69Z','mane')+
-      L('M87 61C97 62 100 72 96 83C94 89 96 94 101 97M86 66C92 70 93 76 90 83C88 89 90 93 94 96',M.mane[2],.9)+L('M89 59.6C98 61 101.6 69 100 76',M.mane[0],1.1)+'</g>'+
+      L('M87 64C94 68 95 76 92 83C90 89 92 93 97 96.4',M.mane[2],1)+L('M89 59.6C98 61 101.6 69 100 76',M.mane[0],1.1)+'</g>'+
     // dalje noge (u sjeni)
     '</g>'+daleke('M62 74C68 80 66 85 63.6 89C62.4 92 62.6 95 63.6 98.6L57.6 98.6C56.6 95 56.8 91 58 88C59 84 55.6 80 55 76Z')+hoof('M57.2 98H64L65.6 104H55.6Z')+'<g class="propni">'+
     daleke('M32 72C34 78 34.6 84 34.4 89C34.2 93 33.6 96 34.4 98.6L40.4 98.6C39.6 95 40 92 40.4 89C41 83 44.6 79 43.6 74Z')+hoof('M33.8 98H41L43 104H32.4Z')+
@@ -5488,17 +5497,18 @@ function drawChar(t,c){
     P('M31.6 19C29.6 13 30.4 7.6 34 2.6C38.4 7 40.4 12 40.2 17.6Z','horse','stroke-width="1.4"')+L('M34.4 7.6Q37 11.6 37 16',evil?M.horse[2]:'#c47a70',1.4)+
     // griva u pramenovima i čuperak
     P('M39 14.4C56 9.6 70.6 24 70 41C66.6 36 63 35 60.4 35.4C67 43 68.4 53 63.4 62C62.6 55 59 52 56 51.6C59 60 56.6 68 49 72.6C52 63 50.6 56 46.6 51.6C51.6 44 51.6 34 47 28C43.6 23 39.6 21 34 20.6C34.6 17.4 36 15.4 39 14.4Z','mane')+
-    L('M44 17Q61 19 65 34M46 24Q57 33 57.6 46Q60 52 61 57M49 33Q52 42 50 50Q54 58 52 66',M.mane[2],.9)+L('M42 15.6Q57 13.6 65.6 28M55 37Q61.6 43 62.6 51',M.mane[0],1.2)+
+    L('M46 22Q58 31 57.6 46M50 36Q52.4 44 50 51Q54 58 52 66',M.mane[2],1)+L('M43 16Q57 14.6 65 28',M.mane[0],1.4)+
     P('M39.6 15.6C31 16.6 25 23 24.6 33.6C28 27.6 31.6 26.4 34.6 26.6C33.4 29.6 33.4 32.4 34.4 35C36.6 28.6 40 23.6 43 19Z','mane','stroke-width="1.2"')+L('M37 18.6Q30 22 27.4 29',M.mane[0],.9)+
     // oko, nozdrva, usta
     P('M23 36Q27.6 31.6 32.6 34.4Q28.4 39.4 23 36Z',evil?'#ffd23a':'#2a170c','stroke-width="1.1"')+(evil?L('M28 33.6v4','#8a0a05',1.3):C(29,34.6,.8,'#fff','stroke="none"'))+L('M21.6 34.4Q27 28.8 34 33',O,1.6)+
     '<ellipse cx="10.6" cy="51.6" rx="1.3" ry="2.3" transform="rotate(38 10.6 51.6)" fill="'+O+'" stroke="none"/>'+L('M7.6 56.6Q12.6 58.6 18.6 54.6',O,.9);
   // sedlo i pokrivač koji pada u naborima
-  const caparison=P('M42 57C53 52.6 68 53.6 78 57C82 66 83.6 75 87 85C81.6 83.6 77.6 87.4 73 89.6C69 84.6 63 84.6 58.4 89.6C54.6 84.6 48.6 84 42.6 88C40 78 39.6 67 42 57Z','cloth')+
+  const pokrov=P('M42 57C53 52.6 68 53.6 78 57C82 66 83.6 75 87 85C81.6 83.6 77.6 87.4 73 89.6C69 84.6 63 84.6 58.4 89.6C54.6 84.6 48.6 84 42.6 88C40 78 39.6 67 42 57Z','cloth')+
     sh('M68 54.4Q73 55.4 78 57C82 66 83.6 75 87 85C83 84 80 86 77 87.6Q76 70 68 54.4Z',.22)+L('M52 62Q49 74 50 84M68 63Q72 74 72 83',M.cloth[2],1)+
-    L('M43.6 83.6C49 80 55 81 58.4 84.6C63 80.4 69 80.6 73 84.6C77 82 80.6 80.4 84.6 80.6',M.trim[1],1.6)+
-    P('M60 64.6Q64.6 66.6 68.4 65.6Q69.4 73.6 60 79.6Q50.6 73.6 51.6 65.6Q55.4 66.6 60 64.6Z','trim','stroke-width="1"')+L('M60 67Q63 68.4 66.2 68Q66.4 73 60 77Q53.6 73 53.8 68Q57 68.4 60 67Z',M.trim[2],.7)+C(60,71.6,2.2,M.gem,'stroke-width=".7"')+C(59.3,70.9,.6,'#fff','stroke="none"')+
-    P('M44.6 56C47.6 50.6 52 56 59.6 55.4C66 55 68.6 48.6 73.6 51.4C77 54.6 75 60 68 60.4C60 61 47.6 63 44.6 56Z','leather','stroke-width="1.4"')+L('M48 56.6Q54 59.4 68 57.6',M.trim[1],1);
+    L('M43.6 83.6C49 80 55 81 58.4 84.6C63 80.4 69 80.6 73 84.6C77 82 80.6 80.4 84.6 80.6',M.trim[1],1.6);
+  const grb=P('M60 64.6Q64.6 66.6 68.4 65.6Q69.4 73.6 60 79.6Q50.6 73.6 51.6 65.6Q55.4 66.6 60 64.6Z','trim','stroke-width="1"')+L('M60 67Q63 68.4 66.2 68Q66.4 73 60 77Q53.6 73 53.8 68Q57 68.4 60 67Z',M.trim[2],.7)+C(60,71.6,2.2,M.gem,'stroke-width=".7"')+C(59.3,70.9,.6,'#fff','stroke="none"');
+  const sedlo=P('M44.6 56C47.6 50.6 52 56 59.6 55.4C66 55 68.6 48.6 73.6 51.4C77 54.6 75 60 68 60.4C60 61 47.6 63 44.6 56Z','leather','stroke-width="1.4"')+L('M48 56.6Q54 59.4 68 57.6',M.trim[1],1);
+  const caparison=pokrov+grb+sedlo;
   // oglav sa uzdama
   const bridle=L('M12.4 43.6L22.6 54.4M21.6 53Q40 45 40 21',O,3.2)+L('M12.4 43.6L22.6 54.4M21.6 53Q40 45 40 21',M.leather[0],1.5)+
     L('M22 55Q33 72 50 59.6',O,2.8)+L('M22 55Q33 72 50 59.6',M.leather[0],1.2)+C(21.8,53.6,2.8,'trim','stroke-width="1"')+C(21.8,53.6,1,M.leather[2],'stroke="none"');
@@ -5527,27 +5537,24 @@ function drawChar(t,c){
     C(-12,-24,1.2,M.glow,'stroke="none"')+C(15,-28,1,M.glow,'stroke="none"')+C(-4,-31,.8,M.glow,'stroke="none"')+'</g></g>';
 
   const ART={
-    p:// pešak: šlem sa nazalom i perjanicom, verižnjača, tunika sa krstom, okrugli štit i kratak mač
+    p:// pešak: šlem sa nazalom i perjanicom, oklop, tunika sa krstom, okrugli štit i kratak mač
       // noge i čizme
       P('M40 78h9l-.4 14h-8zM51 78h9l-.6 14h-8z','cloth2')+
       [[1,0],[-1,100]].map(([d,o])=>{const X=v=>o+d*v;return P(`M${X(38.6)} 89H${X(49)}V100Q${X(49)} 104 ${X(45)} 104H${X(34.5)}Q${X(31.6)} 104 ${X(32.2)} 100.6Q${X(33.4)} 97 ${X(39.4)} 96Z`,'leather')+
         P(`M${X(37.8)} 87.6H${X(49.8)}V91.4H${X(38.2)}Z`,'leather','stroke-width="1.2"')+L(`M${X(39.4)} 89.5H${X(48.6)}`,M.trim[1],1)+L(`M${X(33.2)} 101.4H${X(48.4)}`,M.leather[2],.9)}).join('')+
       hi('M41 94v5M54.4 94v5',1)+
-      // verižnjača
-      P('M37 54Q50 48 63 54Q68 64 68.5 80Q50 87 31.5 80Q32 64 37 54Z','metal')+
-      [61,65,69,77.5].map((y,i)=>L(`M${33.6+(i%2)} ${y}q1.3 1.9 2.6 0t2.6 0t2.6 0M${59.4-(i%2)} ${y}q1.3 1.9 2.6 0t2.6 0t2.6 0`,M.metal[2],.6)).join('')+
-      sh('M60 53Q68 64 68.5 80Q65 81.4 62 82Q63 66 58 54Z',.2)+
+      // oklop ispod tunike
+      P('M37 54Q50 48 63 54Q68 64 68.5 80Q50 87 31.5 80Q32 64 37 54Z','metal')+sh('M60 53Q68 64 68.5 80Q65 81.4 62 82Q63 66 58 54Z',.2)+
       // tunika sa porubom i krstom
-      P('M41.5 53Q50 57 58.5 53L62.5 84.5Q56 88.5 50 86Q44 88.5 37.5 84.5Z','cloth')+sh('M55 55L58.5 53L62.5 84.5Q59 86.6 56 87Z',.2)+
-      L('M39.6 82.6Q45 86 50 83.8Q55 86 60.4 82.6',M.trim[1],1.4)+
-      P('M48.4 58.4h3.2l-.4 4.6 4.6-.4v3.6l-4.6-.4.8 5.6h-4l.8-5.6-4.6.4v-3.6l4.6.4z','trim','stroke-width=".7"')+
-      // remen, kopča i torbica
-      P('M34.4 71.6Q50 75.6 65.6 71.6L66.2 77Q50 81.6 33.8 77Z','leather','stroke-width="1.2"')+
-      P('M46 72.4h8v7.6q0 1-1 1h-6q-1 0-1-1z','trim','stroke-width="1"')+P('M48.2 74.6h3.6v4h-3.6z',M.leather[2],'stroke="none"')+
-      P('M58.6 77.6h8.6v7q-4.3 3.4-8.6 0z','leather','stroke-width="1.1"')+L('M58.8 80.6q4.2 2.8 8.2 0',M.leather[2],.9)+C(62.9,82.4,1,M.trim[0],'stroke-width=".4"')+
-      // ovratnik od karika, lice
+      P('M41 53Q50 57 59 53L63 85Q56 89 50 86.4Q44 89 37 85Z','cloth')+sh('M55 55L59 53L63 85Q59.6 87 56 87.4Z',.2)+L('M38.8 82.8Q44.6 86.4 50 84Q55.4 86.4 61.2 82.8',M.trim[1],1.6)+
+      P('M48 57.6h4l-.4 4.6 4.8-.4v4l-4.8-.4.6 5.2h-4.4l.6-5.2-4.8.4v-4l4.8.4z','trim','stroke-width=".8"')+
+      // remen i kopča
+      P('M34 71.6Q50 75.6 66 71.6L66.6 77Q50 81.6 33.4 77Z','leather','stroke-width="1.2"')+P('M46 72.4h8v7.6q0 1-1 1h-6q-1 0-1-1z','trim','stroke-width="1"')+P('M48.2 74.6h3.6v4h-3.6z',M.leather[2],'stroke="none"')+
+      // ruka koja drži mač, sa ramenikom
+      arm(63,58.6,66,70.6,74,67.4,9,7.6,'cloth',M.trim[1])+P('M57.6 55.6Q64 51 69 55.6Q71.6 59.6 70.4 64Q63.6 64.6 57.6 60Z','metal','stroke-width="1.3"')+L('M59 60.2Q64.4 63.4 69.8 62.4',M.trim[1],1.2)+hi('M62 56.4q3-1.4 5 .8',1)+
+      // lice i čelični ovratnik
       face(50,38,15,{nomouth:!evil})+(evil?'':L('M45.6 47.6q4.4 3 9 -.4','#8e3b2c',1.3))+
-      P('M36.6 48Q50 58.4 63.4 48L65 54Q50 64.6 35 54Z','metal','stroke-width="1.2"')+L('M38.6 53.6q1.4 1.8 2.8.6t2.8 1.6t2.9 1t2.9.4t2.9-.4t2.9-1t2.8-1.6t2.8-.6',M.metal[2],.6)+sh('M55 56.6Q60 53.6 63.4 48L65 54Q61 58.6 55 60.6Z',.18)+
+      P('M36.6 48Q50 58.4 63.4 48L65 54Q50 64.6 35 54Z','metal','stroke-width="1.2"')+L('M36.4 53Q50 62.6 63.6 53',M.trim[1],1.2)+sh('M55 56.6Q60 53.6 63.4 48L65 54Q61 58.6 55 60.6Z',.18)+
       // šlem: kupa, obruč sa zakivcima i nazal
       P('M34 34Q33.4 15.6 50 9Q66.6 15.6 66 34Q50 28 34 34Z','metal')+sh('M50 9Q66.6 15.6 66 34Q62 32.4 58 31.6Q60.4 18 50 9Z',.2)+
       L('M50 10.6V29',M.metal[2],1)+hi('M38.4 25.6q1.6-9 8.8-12.6',2.2)+
@@ -5588,18 +5595,19 @@ function drawChar(t,c){
       P('M39 52H61Q66 76 70 100Q50 107 30 100Q34 76 39 52z','leather')+sh('M56 54L61 52Q66 76 70 100L60 103z')+
       P('M46 54H54L58 103Q50 105 42 103z','cloth')+L('M46 54L42 103M54 54L58 103',M.trim[1],1.5)+
       P('M34 72h32v7H34z','cloth2','stroke-width="1.2"')+P('M45 70h10v11H45z','trim','stroke-width="1"')+C(50,75.5,2.6,M.gem,'stroke-width=".8"')+
-      L('M40 54L64 70',M.leather[2],4)+L('M40 54L64 70',M.leather[0],1.4)+
+      // ruka koja drži luk
+      arm(39,58,28,69,16.4,62.6,9.6,8.4,'cloth',M.trim[1])+
       // glava sa maskom preko donjeg dijela lica
       face(50,37,14,{nomouth:true}).split(evil?'#ffd23a':'fill="'+M.eye+'"').join(evil?'#9a5a20':'fill="#7a4a1e"')+
-      P('M35 44Q42 41 50 44Q58 41 65 44Q66 56 50 61Q34 56 35 44z','cloth')+L('M39 50q11 5 22 0M43 55q7 3 14 0',O,.8,'opacity=".6"')+P('M40 57Q50 64 60 57L64 62Q50 72 36 62z','cloth2','stroke-width="1.3"')+
+      P('M35 44Q42 41 50 44Q58 41 65 44Q66 56 50 61Q34 56 35 44z','cloth')+L('M39.6 51q10.4 5 20.8 0',O,.9,'opacity=".6"')+P('M40 57Q50 64 60 57L64 62Q50 72 36 62z','cloth2','stroke-width="1.3"')+
       // šiljata lovačka kapa sa velikim perom
       P('M32 30Q34 4 54-4Q72-10 90 6Q74 4 68 12Q72 20 69 30z','cloth')+sh('M62 8Q72 20 69 30L60 29Q64 18 62 8z')+hi('M39 18q5-14 18-19',2)+
       P('M12 39Q22 26 50 25Q72 25 80 30Q76 36 66 33Q48 28 34 33Q22 37 12 39z','cloth')+L('M31 28q20-7 40 0',M.trim[1],2.6)+C(37,26,3.4,'trim','stroke-width="1"')+
       // dugi luk, nategnut i uperen ukoso naviše (kao što se lovac kreće)
-      L('M37 50Q1.5 51.5 0 87',O,7.4)+L('M37 50Q1.5 51.5 0 87',M.leather[0],4.4)+L('M33 51Q5 54 2 82',M.trim[1],1,'stroke-dasharray="3 7"')+
+      L('M37 50Q1.5 51.5 0 87',O,7.4)+L('M37 50Q1.5 51.5 0 87',M.leather[0],4.4)+
       '<g class="luk-k1">'+L('M37 50L34 84',M.cloth2[0],1.2)+'</g><g class="luk-k2">'+L('M0 87L34 84',M.cloth2[0],1.2)+'</g>'+
       '<g class="wpn w-b">'+L('M34 84L1 51',O,4.6)+L('M34 84L1 51',M.leather[0],2.2)+P('M-7 43L8 47L4 51L4 58z','metal','stroke-width="1.2"')+P('M26 76l10 0 7 7-5 1 1 5-5 1-1 5-7-9z','cloth','stroke-width="1"')+'</g>'+
-      hand(11,61)+'<g class="luk-saka">'+hand(34,84)+'</g>',
+      hand(11,61)+'<g class="luk-saka">'+arm(60.6,58.6,62,77.6,40,83.4,9.6,8,'cloth',M.trim[1])+hand(34,84)+'</g>',
     r:// top: živa kula od kamenih blokova, sa topom u grudima
       
       P('M24 34H76L82 101Q50 107 18 101z','stone')+sh('M62 34H76L82 101Q75 102.6 67 103.4z')+
@@ -5617,8 +5625,8 @@ function drawChar(t,c){
       P('M35 52Q18 66 13.6 96Q24 93 36 92ZM65 52Q82 66 86.4 96Q76 93 64 92Z','cloth2')+L('M35 52Q18 66 13.6 96M65 52Q82 66 86.4 96',M.trim[1],1.7)+
       // duga talasasta kosa, zaobljena, pada preko plašta
       P('M50 20C36.6 20 29.6 28 29 39C28.4 50 31 56 25.6 63C19.6 70.6 18.4 79 22.4 86C25 90.6 30 92.6 34.4 90C30.6 87 30 83 32.4 79C35 84 39 84.6 42.4 82C39 78 39.6 72 42 66L44 52H56L58 66C60.4 72 61 78 57.6 82C61 84.6 65 84 67.6 79C70 83 69.4 87 65.6 90C70 92.6 75 90.6 77.6 86C81.6 79 80.4 70.6 74.4 63C69 56 71.6 50 71 39C70.4 28 63.4 20 50 20Z','lock')+
-      L('M33 38C32 50 36 57 30.6 65C25.6 72 25 79 28 85M37.6 46C37 56 40 61 36 68C32.6 73.6 32.6 77 34 80M67 38C68 50 64 57 69.4 65C74.4 72 75 79 72 85M62.4 46C63 56 60 61 64 68C67.4 73.6 67.4 77 66 80',M.lock[2],1.1)+
-      L('M31.4 42C31.6 52 33 56 28.6 63.6M68.6 42C68.4 52 67 56 71.4 63.6M26.6 71Q23.6 77 25.6 83M73.4 71Q76.4 77 74.4 83',M.lock[0],1.3)+
+      L('M34.6 46C34 55 37 60 32.4 67C28 73 27.6 79 30 85M65.4 46C66 55 63 60 67.6 67C72 73 72.4 79 70 85',M.lock[2],1.2)+
+      L('M31.4 42C31.6 52 33 56 28.6 63.6M68.6 42C68.4 52 67 56 71.4 63.6',M.lock[0],1.3)+
       P('M40 54Q50 50 60 54L61.6 66Q73 85 81 101Q66 108 50 104.6Q34 108 19 101Q27 85 38.4 66Z','cloth')+sh('M55 54L60 54L61.6 66Q73 85 81 101Q75 104 69 104.6Q67 84 57 66Z',.2)+
       P('M45.4 66H54.6L64.4 104.4Q50 101.6 35.6 104.4Z','cloth2')+L('M45.4 66L35.6 104.4M54.6 66L64.4 104.4',M.trim[1],1.6)+L('M31 84Q27 93 25 100M69 84Q73 93 75 100',M.cloth[2],1.1)+
       L('M21.6 98.4Q33 104 36.6 101.6M78.4 98.4Q67 104 63.4 101.6',M.trim[1],1.5)+[76,86,96].map(y=>P(`M50 ${y-4}L52.8 ${y}L50 ${y+4}L47.2 ${y}Z`,'trim','stroke-width=".8"')).join('')+
@@ -5634,14 +5642,14 @@ function drawChar(t,c){
       L('M39 53.4Q50 62.4 61 53.4',O,3)+L('M39 53.4Q50 62.4 61 53.4',M.trim[1],1.5)+C(50,59.4,2.6,M.gem,'stroke-width=".9"')+
       '<g transform="rotate(96 83 53)">'+hand(83,53)+'</g>'+P('M58 55.6C65 57 69.6 63 73.6 65.6C76 64 77 60.6 77.4 56.6L87.4 59.4C86.2 68.4 81 75.4 73.6 75.6C67.4 75 62 68.6 56.6 63.6Z','cloth')+
       sh('M56.6 63.6C62 68.6 67.4 75 73.6 75.6C81 75.4 86.2 68.4 87.4 59.4L84.6 58.6C82.6 66.6 79 71 74 71.4C68.6 70.6 63 64.6 56.6 63.6Z',.24)+
-      L('M62 58.6C67 61 70.4 66 74 68.4C78 67 80.6 63.4 81.6 59.6',M.cloth[0],1.1)+L('M70.6 68.4Q73 70.6 76.4 70',M.cloth[2],.9)+
-      P('M77 54.6L88.2 57.8L87 62L75.8 58.8Z','trim','stroke-width="1.2"')+L('M77 57.4L87.2 60.3',M.trim[2],.7,'stroke-dasharray="1.6 1.4"')+
+      L('M62 58.6C67 61 70.4 66 74 68.4C78 67 80.6 63.4 81.6 59.6',M.cloth[0],1.1)+
+      P('M77 54.6L88.2 57.8L87 62L75.8 58.8Z','trim','stroke-width="1.2"')+
       P('M54.4 56C55 50.6 62 49.6 65.6 53.6C68.4 57.4 66.6 62.6 62 63.6C57 63.6 53.8 60.4 54.4 56Z','cloth')+sh('M65.6 53.6C68.4 57.4 66.6 62.6 62 63.6C64 60 64.4 56.6 62 52.6Z',.22)+L('M58 53Q60.6 57 59 62.4M62 52.6Q65 56.4 63.6 61',M.trim[1],1.2)+hi('M56 55q1.6-2.6 4.6-2.8',1)+
 gvatra(84,46)+
 '<g transform="rotate(-80 28 79)">'+hand(28,79)+'</g>'+P('M42 55.6C35 57 29 61 26 66.6C24 70 23.4 72 22.8 74.6L33.8 77C34.4 73.4 35.6 71 38 69C41.4 66.6 43.6 63.6 45 59.4Z','cloth')+
       sh('M45 59.4C43.6 63.6 41.4 66.6 38 69C35.6 71 34.4 73.4 33.8 77L30.4 76.2C31.6 70 35 67 38.4 64.6C41 62.6 42.6 60.6 43.4 58Z',.24)+
-      L('M37 60C32 63 28.6 68 26.8 74',M.cloth[0],1.1)+L('M29.6 68.4Q32 70.4 35 69.6',M.cloth[2],.9)+
-      P('M22.6 71.8L34.4 74.4L33.4 78.6L21.6 76Z','trim','stroke-width="1.2"')+L('M22.2 74.6L33.8 77.2',M.trim[2],.7,'stroke-dasharray="1.6 1.4"')+
+      L('M37 60C32 63 28.6 68 26.8 74',M.cloth[0],1.1)+
+      P('M22.6 71.8L34.4 74.4L33.4 78.6L21.6 76Z','trim','stroke-width="1.2"')+
       P('M45.6 56C45 50.6 38 49.6 34.4 53.6C31.6 57.4 33.4 62.6 38 63.6C43 63.6 46.2 60.4 45.6 56Z','cloth')+L('M42 53Q39.4 57 41 62.4M38 52.6Q35 56.4 36.4 61',M.trim[1],1.2)+hi('M35.4 56q1-2.8 4.4-3.4',1),
 
     k:// kralj: kraljevski plašt sa zlatnim porubom, hermelinska pelerina, duga brada, kruna sa lukovima i mač
@@ -5688,24 +5696,22 @@ gvatra(84,46)+
       // plašt koji leprša, sa postavom i porubom
       P('M63 33C78 30 90 40 94 52C97 62 101 68 108 71C100 74 96 79 95 85C89 79 84 79 80 82C79 71 73 63 63 60Z','cloth')+
       sh('M94 52C97 62 101 68 108 71C100 74 96 79 95 85C92 82 90 81 88 80.6C92 72 93 63 94 52Z',.26)+
-      L('M68 37C82 43 89 56 91 72M68 46C77 54 81 63 83 76',M.cloth[2],1.2)+L('M70 34.6C84 36 92 48 95 60',M.cloth[0],1.1)+L('M106 70.6C99 73.6 96 78 94.4 82.6C89 78 85 77.6 81 79.6',M.trim[1],1.4)+
-      horse+caparison+bridle+
+      L('M70 42C82 49 87 61 88.6 75',M.cloth[2],1.2)+L('M70 34.6C84 36 92 48 95 60',M.cloth[0],1.1)+L('M106 70.6C99 73.6 96 78 94.4 82.6C89 78 85 77.6 81 79.6',M.trim[1],1.4)+
+      horse+pokrov+sedlo+bridle+
       // noga: butni oklop, koljeno sa krilcem, potkoljenica, šiljata čizma i stremen
       P('M58 56C66 54 71 58 70 63C66 68 58 70 52 69L49 63C52 62 58 61 58 56Z','metal')+L('M53 65.4Q61 65 68 60.6',M.metal[2],.9)+
       P('M50 66L59 68L60.6 80L54.6 81.4Z','metal')+L('M53.6 68L57 80',M.metal[2],.8)+
-      P('M54.4 79.6L61 78.6L62 84.6Q56 87 45 86.4Q50 83.6 54.4 79.6Z','metal','stroke-width="1.4"')+L('M51 84.6l2 1.6M54.6 82.8l2.2 2.8',M.metal[2],.8)+L('M62 83.4l4.4 1',M.trim[1],1.6)+C(67.4,84.8,1.4,'trim','stroke-width=".6"')+
-      L('M62 70L58 82',M.leather[2],2)+L('M52.6 87.6H61',M.trim[1],2)+
+      P('M54.4 79.6L61 78.6L62 84.6Q56 87 45 86.4Q50 83.6 54.4 79.6Z','metal','stroke-width="1.4"')+
       P('M47.6 64C47.6 59 53 57.6 56 60.4C58 63.6 55.6 69 51 69C48.6 68.4 47.6 66.4 47.6 64Z','metal','stroke-width="1.3"')+C(52,63.6,1.6,'trim','stroke-width=".5"')+
       // trup: oprsje suženo u struku, pojas i pločice
       P('M48 33C55 28.6 66 28.6 72 33C73.4 42 71 48 68 53L69.6 60Q60 64.6 49.6 60L51.6 53C47.6 48 46.4 41 48 33Z','metal')+
       sh('M65 30C68 30.6 70.6 31.8 72 33C73.4 42 71 48 68 53L69.6 60Q66 61.8 62.4 62.4C66 52 68 40 65 30Z',.22)+hi('M51.4 36Q50.4 44 53.6 50',1.8)+L('M59.6 32V52',M.metal[2],.9)+
       P('M51.2 52Q60 55.6 68.4 52L69 55.4Q60 59.2 50.6 55.4Z','leather','stroke-width="1"')+P('M57.6 53.2h4.8v4.4h-4.8z','trim','stroke-width=".8"')+
       L('M50.4 58.6Q60 62.6 69 58.6',M.metal[2],.9)+
-      P('M54.6 37.6H65V45Q64 49.6 59.8 52Q55.6 49.6 54.6 45Z','cloth','stroke-width="1"')+L('M56 39H63.6V45Q62.6 48.4 59.8 50.2Q57 48.4 56 45Z',M.trim[1],.7)+P('M59 40.4h1.6v2.8h2.6v1.6h-2.6v4h-1.6v-4h-2.6v-1.6H59Z','trim','stroke="none"')+
       // ovratnik i ramenica u slojevima
       P('M50 30Q59.6 36 69 30L70 34Q59.6 41 49 34Z','metal','stroke-width="1.2"')+L('M50.6 33Q59.6 38.6 68.6 33',M.trim[1],.9)+
       P('M63 43Q72 42 77 47Q75 51 70 50Q67 45.6 63 43Z','metal','stroke-width="1.2"')+
-      P('M61 33C70 29 79 34 78 44C72 45 65 42 61 33Z','metal','stroke-width="1.4"')+L('M64 34.6C70 34 75 38 76.4 43',M.trim[1],1.1)+hi('M65 33.6q6-1 9 3',1.1)+rivets([[66.4,36.4],[73,41.6]])+
+      P('M61 33C70 29 79 34 78 44C72 45 65 42 61 33Z','metal','stroke-width="1.4"')+L('M64 34.6C70 34 75 38 76.4 43',M.trim[1],1.1)+hi('M65 33.6q6-1 9 3',1.1)+
       // šlem: zaobljena kalota, šiljat vizir i prorez
       P('M46 19C46 8 52 3.4 60 3.4C69 3.4 74 10 73.4 20C73 26 71 30 68 32.6Q59 35.6 50.6 32.6C48 29 46.6 27 46 25L42.6 22.4Z','metal')+
       sh('M60 3.4C69 3.4 74 10 73.4 20C73 26 71 30 68 32.6L63 34C69 24 69 10 60 3.4Z',.24)+hi('M50 13q2.6-6 9-7',1.8)+
@@ -5715,7 +5721,7 @@ gvatra(84,46)+
       L('M50 27.4l.6 3.6M53.8 26.6l.6 4.4M57.6 26l.4 4.8',O,1)+
       C(52,20.8,1.7,evil?'#ffd23a':'#c4813a','stroke="none"')+C(52.6,20.3,.5,'#fff','stroke="none"')+
       // šav vizira i pločica potiljka
-      L('M65 24Q64 29 61 33.6',M.metal[2],1)+L('M66.6 9Q70 16 69.4 24',M.metal[2],.8,'opacity=".7"')+
+      L('M65 24Q64 29 61 33.6',M.metal[2],1)+
       L('M60.4 4.6Q62.4 10 62 16.4',M.trim[1],1.6)+C(64.6,21,2.6,'trim','stroke-width=".8"')+C(64.6,21,.9,M.gem,'stroke="none"')+
       // perjanica
       P('M60 4.4C60-6 74-10 84-5C92-.6 96 8 92 20C90 12 86 9 80 9C84 12 84 15 82 19C78 9 70 5.6 62.4 7.6Z','cloth','stroke-width="1.3"')+L('M63.6 1Q76-7 87 1M66 4Q78 .4 86 10',M.cloth[0],1)+L('M72 6Q82 6 87 16',M.cloth[2],.9)+
@@ -5729,73 +5735,38 @@ gvatra(84,46)+
       '</g>'+
       // ruka: nadlaktica, lakat, podlaktica i rukavica oko koplja
       P('M64 36C69 37 71 41 69 46L62.6 57L55.6 52.6L61 43C62 40 62 37 64 36Z','metal','stroke-width="1.4"')+L('M62 43.6l6 3.6',M.metal[2],.9)+
-      P('M58 51L63 56.6C58 62 50 61 43.6 57.6L45.6 50.6C49.6 53 54 53.6 58 51Z','metal','stroke-width="1.4"')+L('M48 52.4L47 58.6M51.4 53.2L51 59.6',M.metal[2],.8)+L('M45.6 50.8L43.8 57.4',M.trim[1],1.5)+
+      P('M58 51L63 56.6C58 62 50 61 43.6 57.6L45.6 50.6C49.6 53 54 53.6 58 51Z','metal','stroke-width="1.4"')+L('M45.6 50.8L43.8 57.4',M.trim[1],1.5)+
       C(61,54.6,4.6,'metal','stroke-width="1.3"')+C(61,54.6,1.7,'trim','stroke-width=".6"')+
       P('M36 50.6Q41 47.6 45.6 51.4Q47.4 57 43 60.4Q37.6 61.6 35 57.4Q34 53.4 36 50.6Z','metal','stroke-width="1.4"')+L('M36 53.4h6.4M35.6 56.2h7M37 58.8h5',M.metal[2],.9)+hi('M38 51q3-1.4 5.6 1',1)+'</g>',
 
-    s:// kopljanik: pešak koji je prošao tablu, sa okovanim šlemom, raščetvorenim štitom i kopljem sa zastavicom
+    s:// kopljanik: pešak koji je prošao tablu, sa šiljatim šlemom, raščetvorenim štitom i kopljem sa zastavicom
       legs+
-      // štitnici za koljena, remenje i kopče na čizmama, đonovi
-      [43.5,57.5].map(x=>P(`M${x-6} 82Q${x} 79 ${x+6} 82L${x+4} 88Q${x} 91 ${x-4} 88z`,'metal','stroke-width="1"')+L(`M${x} 81v8`,M.metal[2],.8)+C(x,84.5,1.1,'trim','stroke-width=".4"')).join('')+
-      L('M37.5 95.5h11M52.5 95.5h11',M.leather[2],2.2)+[43,58].map(x=>P(`M${x-2} 93.6h4v4h-4z`,'trim','stroke-width=".6"')).join('')+L('M31.5 102h16M52.5 102h16',M.leather[2],1.3)+L('M32 99.5q3-2 6-1.6M68 99.5q-3-2-6-1.6',M.leather[0],.9)+
-      // verižnjača sa karikama i nazubljenim rubom
-      P('M33 56Q50 47 67 56L70 80L66 84L62 81L58 85L54 82L50 86L46 82L42 85L38 81L34 84L30 80z','metal')+
-      [60,63.5,67,70.5,81].map((y,i)=>L(`M${31+(i%2)*1.6} ${y}`+'q1.6 2.4 3.2 0'.repeat(11),M.metal[2],.65)).join('')+
-      sh('M60 53L67 56L70 80L63 83z',.2)+
-      // tunika: porub, šavovi i grb
-      P('M40 55H60L64 86L57 83L50 88L43 83L36 86z','cloth')+sh('M55 55H60L64 86L57 83z',.22)+
-      L('M41.6 57L38 83M58.4 57L62 83',M.trim[1],1.5)+L('M43 58L40 81M57 58L60 81',M.cloth[0],.6,'stroke-dasharray="1.6 1.6"')+L('M37.5 84L43 81L50 85.6L57 81L62.5 84',M.trim[0],1.1)+
-      P('M44 57.5H56V65Q55 70 50 72.5Q45 70 44 65z','cloth2','stroke-width="1"')+L('M45.4 59H54.6V65Q54 68.8 50 71Q46 68.8 45.4 65z',M.trim[1],.7)+
-      (evil?C(50,63.4,3,M.trim[1],'stroke-width=".6"')+P('M48.4 65.4h3.2v2.6h-3.2z',M.trim[1],'stroke-width=".5"')+C(48.8,63.2,.8,O,'stroke="none"')+C(51.2,63.2,.8,O,'stroke="none"')+L('M49.4 66.2v1.6M50.6 66.2v1.6',O,.4)
-        :P('M45.8 67L45 60.6L48 63.4L50 59.6L52 63.4L55 60.6L54.2 67z','trim','stroke-width=".7"')+C(50,65,1,M.gem,'stroke="none"'))+
-      // remen sa rupicama, kopča, torbica i bodež
-      P('M32.5 73h35v6.4h-35z','leather','stroke-width="1.2"')+L('M34 74.4h32M34 78h32',M.leather[0],.5,'stroke-dasharray="1.4 1.4"')+[57,60,63].map(x=>C(x,76.2,.7,O,'stroke="none"')).join('')+
-      P('M45 71.6h10v9.2H45z','trim','stroke-width="1"')+P('M47.4 74h5.2v4.4h-5.2z',M.leather[2],'stroke-width=".6"')+L('M50 74v4.4',M.trim[0],1)+
-      P('M59 79h10l-.6 9q-4.4 2-8.8 0z','leather')+P('M59 79h10l-1 4.4q-4 2.4-8 0z','leather','stroke-width="1"')+C(64,83.4,1.2,'trim','stroke-width=".5"')+
-      P('M36.5 79l4 .6-2.6 11-3-.6z','leather','stroke-width="1"')+P('M37 75.5l4.4.8-.6 3.4-4.4-.8z','trim','stroke-width=".8"')+C(40,73.8,1.6,'trim','stroke-width=".6"')+
-      // ramenice u slojevima
-      [[1,34],[-1,66]].map(([d,x])=>P(`M${x-7*d} 63Q${x-8*d} 53 ${x+3*d} 52Q${x+9*d} 53 ${x+9*d} 59Q${x+1*d} 58 ${x-7*d} 63z`,'metal','stroke-width="1.2"')+L(`M${x-6*d} 59.6Q${x-1*d} 54.6 ${x+8*d} 55.4`,M.trim[1],1.1)+C(x-2*d,56.6,1,'trim','stroke-width=".4"')).join('')+
-      // glava: kosa, lice i ovratnik od karika
-      face(50,38)+
-      (evil?L('M58.5 42l3.4 7M58.4 45.4l3-1.2M59.6 48l3-1.2',M.skin[2],.8)+C(31.5,42.5,2.4,'none',`stroke="${M.trim[1]}" stroke-width="1.3"`)
-        :P('M35.5 34q-1.6 8 1.4 11q0-4 2.4-5q-1.4-3 .2-6zM64.5 34q1.6 8-1.4 11q0-4-2.4-5q1.4-3-.2-6z','mane','stroke-width=".8"')+[[41,44],[43,45.6],[57,45.6],[59,44]].map(([x,y])=>C(x,y,.5,M.skin[2],'stroke="none"')).join(''))+
-      P('M37 49Q50 57 63 49L65 55Q50 64 35 55z','metal','stroke-width="1.2"')+L('M38 53q1.5 2 3 .6t3 1.4t3 1t3 .4t3-.4t3-1t3-1.4t3-.6',M.metal[2],.65)+L('M36 56Q50 63.6 64 56',M.trim[1],.9)+
-      // bujna perjanica iza kalote
-      '<g transform="translate(50 6) scale(.66) translate(-50 -6)">'+
-      P('M50 6C38-10 56-17 69-13C81-9 86 3 82 19C78 7 72 3 65 3C71 6 72 11 69 16C64 7 58 6 52.4 9Z','cloth','stroke-width="1.4"')+
-      L('M52 1Q62-12 76-5M55 3Q68-6 78 8',M.cloth[0],1.1)+L('M60 4Q70 1 74 11',M.cloth[2],1)+'</g>'+
-      // obrazni štitnici
-      [[1,0],[-1,100]].map(([d,q])=>{const X=v=>q+d*v;return P(`M${X(32.6)} 33H${X(39.6)}Q${X(38.8)} 43 ${X(43)} 50L${X(38)} 48.6Q${X(32.6)} 44 ${X(32.6)} 33Z`,'metal','stroke-width="1.3"')+
-        L(`M${X(39.2)} 36Q${X(38.8)} 43 ${X(42)} 48.6`,M.trim[1],1.2)+C(X(35.4),40,.85,M.trim[0],'stroke-width=".35"')+C(X(37),45,.85,M.trim[0],'stroke-width=".35"')}).join('')+
-      // visoka šiljata kalota sa zlatnim rebrima
+      // štitnici za koljena
+      [43,57].map(x=>P(`M${x-6} 81.6Q${x} 78.6 ${x+6} 81.6L${x+4} 88.4Q${x} 91 ${x-4} 88.4z`,'metal','stroke-width="1.1"')+C(x,84.8,1.5,'trim','stroke-width=".5"')).join('')+
+      // oklop i tunika sa krunom
+      P('M36 54Q50 47.6 64 54Q69 66 69.6 81Q50 88 30.4 81Q31 66 36 54Z','metal')+sh('M60 52.4L64 54Q69 66 69.6 81Q66 82.6 62.6 83.4Q64 66 60 52.4Z',.2)+
+      P('M40.6 53.4H59.4L64 86L57 83.4L50 88.6L43 83.4L36 86Z','cloth')+sh('M55 53.4H59.4L64 86L57 83.4Z',.2)+L('M37.4 83.2L43.4 80.8L50 85.6L56.6 80.8L62.6 83.2',M.trim[1],1.5)+L('M42.4 56L39.4 79M57.6 56L60.6 79',M.trim[1],1.3)+
+      P('M43.6 69L42.4 60L46.8 63.6L50 58L53.2 63.6L57.6 60L56.4 69Z','trim','stroke-width="1"')+C(50,66,1.5,M.gem,'stroke-width=".5"')+
+      P('M32.6 73Q50 77.4 67.4 73L68 78.8Q50 83.4 32 78.8Z','leather','stroke-width="1.2"')+P('M45.6 73.6h8.8v8h-8.8z','trim','stroke-width="1"')+P('M48 75.8h4v3.6h-4z',M.leather[2],'stroke="none"')+P('M58.4 77.6h9.2v7.6q-4.6 3.4-9.2 0z','leather','stroke-width="1.1"')+L('M58.8 80.8q4.4 2.8 8.4 0',M.leather[2],.9)+C(63,82.4,1.1,'trim','stroke-width=".4"')+
+      // glava i čelični ovratnik
+      face(50,38)+P('M36.6 48.4Q50 58 63.4 48.4L65 54.4Q50 64.6 35 54.4Z','metal','stroke-width="1.2"')+L('M36.4 53.4Q50 62.8 63.6 53.4',M.trim[1],1.2)+
+      // perjanica
+      '<g transform="translate(50 6) scale(.66) translate(-50 -6)">'+P('M50 6C38-10 56-17 69-13C81-9 86 3 82 19C78 7 72 3 65 3C71 6 72 11 69 16C64 7 58 6 52.4 9Z','cloth','stroke-width="1.4"')+L('M54 0Q66-10 77-3',M.cloth[0],1.5)+L('M62 4Q71 2 75 11',M.cloth[2],1.2)+'</g>'+
+      // obrazni štitnici, šiljata kalota i zlatni obruč
+      [[1,0],[-1,100]].map(([d,q])=>{const X=v=>q+d*v;return P(`M${X(32.6)} 33H${X(39.6)}Q${X(38.8)} 43 ${X(43)} 50L${X(38)} 48.6Q${X(32.6)} 44 ${X(32.6)} 33Z`,'metal','stroke-width="1.3"')+L(`M${X(39.2)} 36Q${X(38.8)} 43 ${X(42)} 48.6`,M.trim[1],1.2)}).join('')+
       P('M33 34Q32.4 13 50 2.6Q67.6 13 67 34Q50 27 33 34Z','metal')+sh('M50 2.6Q67.6 13 67 34Q63 32.4 59 31.4Q61.4 16 50 2.6Z',.2)+hi('M37.4 24q1.6-10.6 9-15.6',2.2)+
-      L('M50 4Q40 14 40.6 30M50 4Q60 14 59.4 30',O,2.1)+L('M50 4Q40 14 40.6 30M50 4Q60 14 59.4 30',M.trim[1],1.4)+
-      P('M48.4 4.6H51.6L52.6 30H47.4Z','trim','stroke-width="1"')+L('M50 7V27',M.trim[2],.7)+
-      // zlatni obruč sa draguljima
-      P('M32.2 32.6Q50 25 67.8 32.6L67.8 38.6Q50 31 32.2 38.6Z','trim','stroke-width="1.3"')+L('M33.6 37Q50 29.6 66.4 37',M.trim[2],.8,'stroke-dasharray="2.2 1.5"')+
-      C(50,30.2,2.6,M.gem,'stroke-width=".9"')+C(49.2,29.4,.7,'#fff','stroke="none"')+[[41,32],[59,32]].map(([x,y])=>C(x,y,1.5,M.gem,'stroke-width=".6"')).join('')+rivets([[35.6,34.8],[45.4,31],[54.6,31],[64.4,34.8]])+
-      // okovan nosnik
-      P('M47.4 32H52.6L51.6 42.6Q53.8 44.6 50 47.8Q46.2 44.6 48.4 42.6Z','metal','stroke-width="1.1"')+L('M50 34V44.6',M.trim[1],1.3)+
-      // vrh
-      P('M46.8 1.4H53.2L52 6H48Z','trim','stroke-width="1"')+C(50,.2,2.3,'trim','stroke-width="1"')+C(49.3,-.5,.6,'#fff','stroke="none"')+
-      // koplje: drška sa omotom, list sa hrptom, obujmice, rese i zastavica
-      '<g class="wpn w-s">'+P('M76 18h4.4l1 86h-6.4z','leather')+L('M77.4 30v68',M.leather[0],.9)+L('M75.8 55l5 3M75.8 59l5 3M75.7 70l5.2 3M75.6 74l5.3 3M75.6 78l5.4 3',M.leather[2],1.3)+
-      P('M75.2 99h6.4l-.4 5.4h-5.6z','metal','stroke-width="1"')+
-      P('M78-1Q89 11 83 22H73Q67 11 78-1z','metal')+sh('M78-1Q89 11 83 22H78z',.2)+L('M78 2v19',M.metal[2],1)+hi('M73.6 15q-1-6 3-11',1)+
-      P('M71.6 21h12.8v4H71.6z','trim','stroke-width="1"')+P('M73.6 25h8.8v2.4h-8.8z','trim','stroke-width=".8"')+
-      L('M74 27q-4 5-3 10M76 27.4q-2 5-1 9',M.trim[1],.9)+C(71,38,1.3,'trim','stroke-width=".5"')+
-      P('M81 28Q88 26 96 31L90 34L97 40Q88 39 81 41z','cloth','stroke-width="1"')+L('M82.5 30.4q6-1.4 10 .8M82.5 38.6q6-1 10 .2',M.trim[1],.9)+C(86,34.6,1.7,M.trim[1],'stroke-width=".4"')+
-      hand(78,66)+L('M73.8 63.6q2-2.4 5-2',M.skin[2],.9)+
-      '</g>'+
-      P('M4 53Q22 43.6 40 53Q41.6 85 22 103Q2.4 85 4 53Z','metal','stroke-width="1.8"')+sh('M22 48.2Q32 49 40 53Q41.6 85 22 103Z',.14)+
-      P('M9 56.6Q22 50 35 56.6Q36.2 80 22 95.6Q7.8 80 9 56.6Z','cloth','stroke-width="1.2"')+
-      P('M22 53.2Q28 53.6 35 56.6Q35.6 66 34 73H22ZM22 73H10Q13.6 86 22 95.6Z','cloth2','stroke-width=".8"')+sh('M22 52.4Q30 53 35 56.6Q36.2 80 22 95.6Z',.18)+
-      L('M22 53V95M9.6 73H34.6',O,3)+L('M22 53V95M9.6 73H34.6',M.trim[1],1.6)+
-      P('M22 63L30 73L22 85L14 73Z','trim','stroke-width="1.1"')+L('M22 66.4L27.2 73L22 80.8L16.8 73Z',M.trim[2],.8)+C(22,73.2,3,M.gem,'stroke-width=".8"')+C(21.1,72.2,.8,'#fff','stroke="none"')+
-      (evil?[[15.5,62.5],[28.5,83]].map(([x,y])=>C(x,y,2.6,M.trim[1],'stroke-width=".5"')+C(x-1,y-.2,.65,O,'stroke="none"')+C(x+1,y-.2,.65,O,'stroke="none"')+L(`M${x-1} ${y+2}v1.4M${x+1} ${y+2}v1.4`,M.trim[1],.9)).join('')
-        :[[15.5,63],[28.5,82]].map(([x,y])=>P(`M${x-3.4} ${y+2}L${x-3.8} ${y-2.4}L${x-1.6} ${y-.6}L${x} ${y-3.2}L${x+1.6} ${y-.6}L${x+3.8} ${y-2.4}L${x+3.4} ${y+2}Z`,'trim','stroke-width=".6"')).join(''))+
-      rivets([[7,55.6],[14.6,51],[22,49],[29.4,51],[37,55.6],[38.2,68],[35,82],[29,92],[22,99.2],[15,92],[9,82],[5.8,68]])+
-      L('M27 60l4 5M28.6 58.6l2.4 2M11 66l3 6',O,.6,'opacity=".55"')+hi('M7 60q-.4 14 5.6 24',1.4),
+      L('M50 4Q40 14 40.6 30M50 4Q60 14 59.4 30',O,2.3)+L('M50 4Q40 14 40.6 30M50 4Q60 14 59.4 30',M.trim[1],1.5)+P('M48 4.6H52L53 30H47Z','trim','stroke-width="1"')+P('M32.2 32.6Q50 25 67.8 32.6L67.8 38.6Q50 31 32.2 38.6Z','trim','stroke-width="1.3"')+L('M34 36.8Q50 29.6 66 36.8',M.trim[2],.8)+C(50,30.6,3.2,M.gem,'stroke-width=".9"')+C(49,29.6,.9,'#fff','stroke="none"')+[[40.6,32.6],[59.4,32.6]].map(([x,y])=>C(x,y,1.7,M.gem,'stroke-width=".6"')).join('')+rivets([[35.4,35],[64.6,35]])+
+      P('M47.4 34H52.6L51.6 43Q53.4 45 50 47.6Q46.6 45 48.4 43Z','metal','stroke-width="1.1"')+L('M50 36V45',M.trim[1],1.2)+P('M46.6 2H53.4L52.2 6.4H47.8Z','trim','stroke-width="1"')+C(50,.4,2.5,'trim','stroke-width="1"')+
+      // koplje sa zastavicom
+      '<g class="wpn w-s">'+P('M79.6 18h4.8l.8 86h-6.4z','leather')+L('M81 30v68',M.leather[0],1)+L('M79 54l5.6 3M79 58l5.6 3M79 74l5.6 3M79 78l5.6 3',M.leather[2],1.3)+P('M78.4 98.6h7.2l-.4 5.8h-6.4z','metal','stroke-width="1"')+
+      P('M82-3Q93.4 9 87 21.6H77Q70.6 9 82-3z','metal')+sh('M82-3Q93.4 9 87 21.6H82z',.2)+L('M82 1v19',M.metal[2],1.1)+hi('M77.4 14q-.8-6 2.4-10',1.1)+P('M75.4 20.4h13.2v5H75.4z','trim','stroke-width="1.1"')+
+      P('M85 28Q93 25.4 102 30.4L96.4 34.6L102.6 40.6Q93 38.6 85 41.6z','cloth','stroke-width="1.1"')+L('M86.6 30.6q7-1.6 11.4.8',M.trim[1],1)+C(91,35,1.6,M.trim[1],'stroke-width=".4"')+hand(82,66)+'</g>'+
+      arm(64,58.6,67.4,71.6,77.4,67.4,9.4,8,'cloth',M.trim[1])+P('M58 55.4Q65 50.4 70.4 55.4Q73 60 71.6 64.8Q64 65.4 58 60.4Z','metal','stroke-width="1.3"')+L('M59.6 60.6Q65 64.2 71 63.2',M.trim[1],1.2)+hi('M62.6 56.2q3.2-1.6 5.6.8',1)+
+      // štit: četiri polja i zlatni romb
+      P('M4 53Q22 43.6 40 53Q41.6 85 22 103Q2.4 85 4 53Z','metal','stroke-width="1.8"')+sh('M22 48.2Q32 49 40 53Q41.6 85 22 103Z',.14)+P('M8.6 56.4Q22 49.8 35.4 56.4Q36.6 80 22 96Q7.4 80 8.6 56.4Z','cloth','stroke-width="1.2"')+
+      P('M22 53Q28 53.4 35.4 56.4Q35.8 66 34.4 73H22ZM22 73H9.6Q13.2 86 22 96Z','cloth2','stroke-width=".8"')+sh('M22 52.4Q30 53 35.4 56.4Q36.6 80 22 96Z',.16)+L('M22 53V95M9.4 73H34.6',O,3.4)+L('M22 53V95M9.4 73H34.6',M.trim[1],2)+
+      [[15,63.4],[28.6,82]].map(([x,y])=>P(`M${x-3.6} ${y+2.2}L${x-4} ${y-2.6}L${x-1.7} ${y-.6}L${x} ${y-3.4}L${x+1.7} ${y-.6}L${x+4} ${y-2.6}L${x+3.6} ${y+2.2}Z`,'trim','stroke-width=".7"')).join('')+rivets([[7,55.6],[22,49],[37,55.6],[36.6,76],[30.4,90],[22,99.2],[13.6,90],[7.4,76]])+
+      P('M22 62L30.6 73L22 86L13.4 73Z','trim','stroke-width="1.2"')+C(22,73.4,3.8,M.gem,'stroke-width="1"')+C(20.8,72.2,1,'#fff','stroke="none"')+hi('M7 60q-.4 14 5.6 24',1.5),
 
     g:// topdžija: majstor sa šlemom i bakljom pored bombarde
       `<g transform="translate(-17 0)">`+legs+
@@ -5809,6 +5780,429 @@ gvatra(84,46)+
       (evil?'':P('M50 45.4C46 42.6 42 43.4 39.6 46.6C37.6 49 35 49 33.4 47.4C33.8 53.4 39 55.4 43.4 53C46.4 51.4 48 50.6 50 49.4C52 50.6 53.6 51.4 56.6 53C61 55.4 66.2 53.4 66.6 47.4C65 49 62.4 49 60.4 46.6C58 43.4 54 42.6 50 45.4Z','mane','stroke-width="1.1"')+L('M48 47Q43 47 39 50.6M52 47Q57 47 61 50.6',M.mane[2],.8))+'</g>'+
       cannon(44,66)+P('M48 66.4L57.6 28.4L61.8 29.4L52.2 67.4Z','leather','stroke-width="1.2"')+L('M50.6 64L59 31',M.leather[0],.8)+P('M54.4 29L66 32L65 37L53.4 33.8Z','metal','stroke-width="1.1"')+gvatra(61,28,.8)+hand(52,56)+arm(44,58,46.6,73,51.4,58.6,9.4,9,'cloth',M.trim[1])+
       C(92,98,6,'#1d1b22')+C(84,102,5,'#1d1b22')+C(90,95.8,1.6,'#fff','stroke="none" opacity=".55"')+C(82.4,100.2,1.2,'#fff','stroke="none" opacity=".45"')};
+  // goblini crtani istim alatom kao kraljevstvo
+  if(evil){
+    // glava goblina: široke jagodice, uska brada, listaste uši sa ružičastom unutrašnjošću
+    const gUvo=(d)=>{const X=v=>50+d*v;return P(`M${X(12)} 33Q${X(22)} 31 ${X(33)} 24.6Q${X(32)} 38 ${X(13)} 47Z`,'skin','stroke-width="1.4"')+
+      P(`M${X(14)} 36Q${X(22)} 34.4 ${X(29.4)} 29Q${X(27)} 37.6 ${X(14)} 43Z`,'#a8607a','stroke-width="1"')+L(`M${X(15)} 39.6Q${X(21)} 37.6 ${X(25)} 33.6`,'#6d3350',.9)};
+    const gGlava=gUvo(-1)+gUvo(1)+P('M34 34Q34 22 50 22Q66 22 66 34Q67.6 42 62 48Q57 54.6 50 54.6Q43 54.6 38 48Q32.4 42 34 34Z','skin')+
+      sh('M66 34Q67.6 42 62 48Q57 54.6 50 54.6Q47 54.6 44.6 53.4Q58 51 61 34Z',.17)+hi('M36.4 41.6q.8 3.6 3.4 5.8',1.2);
+    const gOko=(x,d)=>C(x,38.6,4.5,'#fff3a8','stroke-width="1.6"')+C(x+d*.9,39.2,2.1,'#1a0d06','stroke="none"')+C(x+d*.9+.8,38.2,.8,'#fff','stroke="none"');
+    const gNos=P('M48.4 38.6Q47.6 42.4 45.4 44.4Q46.4 47 50 46.6Q53.6 47 54.6 44.4Q52.4 42.4 51.6 38.6','skin','stroke-width="1.2"')+hi('M49.2 41.4l-.9 2.4',.9);
+    const lobanja=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">`+P('M-5 0Q-5.2-5.6 0-5.6Q5.2-5.6 5 0Q4.8 1.8 3 2.4V5.2H-3V2.4Q-4.8 1.8-5 0Z','#f1e4bf','stroke-width="1.1"')+
+      C(-2,-.5,1.5,O,'stroke="none"')+C(2,-.5,1.5,O,'stroke="none"')+L('M-1 3.4V5M1 3.4V5',O,1.2)+'</g>';
+    // glava i rep divljeg vepra (konj i vitez)
+    const vRep=L('M95 64C103 62.6 106.6 55 102 51.6C98 49.6 95.6 54.4 99.4 56.8',O,4.8)+L('M95 64C103 62.6 106.6 55 102 51.6C98 49.6 95.6 54.4 99.4 56.8',M.vepar[0],2.5);
+    const vGlava=P('M25 57C22.6 51 23 46 26 42C30 45.6 32 50 32 55Z','vepar','stroke-width="1.3"')+sh('M25 57C22.6 51 23 46 26 42C30 45.6 32 50 32 55Z',.35)+
+        P('M9 81C11 89.6 23 92.4 33 86.4L28 78Z','vepar')+sh('M9 81C11 89.6 23 92.4 33 86.4L28 78Z',.4)+
+        P('M41 52C33 48.6 25 51.6 20 58.6L7 69.6C2.6 73.6 3 80.6 7 82.6C13 84.4 20 82 25 84.4C35 88 45 84 48.6 75C51 66 49 55.6 41 52Z','vepar')+
+        sh('M48.6 75C45 84 35 88 25 84.4C20 82 13 84.4 7 82.6Q5.4 81.8 4.6 80.2Q16 79.6 26 78.6Q40 78 47.6 62Q50.4 69 48.6 75Z',.2)+hi('M22.4 59.6L12 68.4',1.4)+
+        L('M14 69.6q2.4 1 3 3.4M18.4 66q2.4 1 3 3.4M36 74Q35 79 30.6 81.4',M.vepar[2],.9)+
+        P('M4.4 67.6C9 67.4 10.8 71.6 10.2 76.6C9.6 81.6 6.8 84.6 3 83.8C-1 83 -2 79 -1.2 75C-.4 71 1.4 67.8 4.4 67.6Z','surla')+C(1.8,73.8,1.2,O,'stroke="none"')+C(5.8,74.6,1.2,O,'stroke="none"')+hi('M1.4 70.6q1.4-1.6 3.4-1.4',1)+
+        // kljove
+        P('M15.4 86C10.4 82.4 9.4 76 12 71C13.6 76 17 79.4 21.6 81.4Q19.6 85 15.4 86Z','#f6e9c4','stroke-width="1.2"')+P('M26.4 86C23 83 22.6 78.6 24.4 75C25.6 78.6 28 81 31.2 82.4Q29.6 85.2 26.4 86Z','#e6d4a4','stroke-width="1.2"')+
+        // oko i bliže uvo sa alkom
+        P('M22 63.6Q27.6 61.6 32 65.6Q28 70 24 68.4Q22.2 66.6 22 63.6Z','#ffd23a','stroke-width="1.1"')+L('M27 64.4v3',' #8a0a05'.trim(),1.6)+L('M20 61.4L33 64',O,2.2)+
+        P('M36.6 62C33.6 54 35.4 47 40.6 43C46 48.6 48.6 56 46 63.6Z','vepar','stroke-width="1.4"')+P('M39 60.6C37.4 55 38.4 50.6 41 47.6C44 52 45 56.6 43.8 61Z','#4a2030','stroke="none"')+C(46,57.6,2,'none',`stroke="${M.trim[1]}" stroke-width="1.2"`);
+    // zajednički dijelovi: oči, kaciga, zelena vatra, točak
+    const KOST='#f1e4bf',ZEL='#8df03a',dvije=f=>f(v=>v)+f(v=>100-v);
+    const gLjute=(boja,d=0)=>'<g class="oci">'+dvije(X=>(d&&X(0)===(d>0?100:0))?'':P(`M${X(36.8)} 36.4Q${X(43)} 36.2 ${X(47.2)} 40.6Q${X(43.6)} 44 ${X(39.6)} 42.2Q${X(37.2)} 40 ${X(36.8)} 36.4Z`,boja,'stroke-width="1.1"')+L(`M${X(42.4)} 38.6v3.4`,O,1.7))+'</g>';
+    const zVatra=(x,y,s)=>gvatra(x,y,s).split(M.glow).join(ZEL);
+    const gKaciga=P('M34 32Q32.4 13.6 50 10Q67.6 13.6 66 32Q50 26.6 34 32Z','metal')+sh('M50 10Q67.6 13.6 66 32Q62.4 30.6 58.6 30Q61.4 17 50 10Z',.22)+hi('M37.8 24.6q.8-7.6 7.2-10.6',2.1)+
+      P('M32 31.6Q50 24.4 68 31.6L67.4 36Q50 29.4 32.6 36Z','trim','stroke-width="1.3"')+L('M33.8 34.4Q50 28 66.2 34.4',M.trim[2],.9);
+    const tocak=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">`+C(0,0,13,'drvo')+C(0,0,9,'#1d120a','stroke-width="1"')+[0,45,90,135].map(k=>{const a=9.4*Math.cos(k*Math.PI/180),b=9.4*Math.sin(k*Math.PI/180);return L(`M${a.toFixed(1)} ${b.toFixed(1)}L${(-a).toFixed(1)} ${(-b).toFixed(1)}`,M.drvo[0],2.4)}).join('')+
+      C(0,0,13,'none',`stroke="${M.metal[1]}" stroke-width="2.2"`)+C(0,0,4,'metal','stroke-width="1.2"')+C(0,0,1.2,O,'stroke="none"')+hi('M-9.6-5q2.6-4.6 7-5.6',1.2)+'</g>';
+    const GOB={
+      p:// pešak: lonac umjesto šlema, poklopac umjesto štita i nazubljen nož
+        P('M40 78h9l-.4 14h-8zM51 78h9l-.6 14h-8z','cloth2')+
+        [[1,0],[-1,100]].map(([d,o])=>{const X=v=>o+d*v;return P(`M${X(38.6)} 89H${X(49)}V100Q${X(49)} 104 ${X(45)} 104H${X(34.5)}Q${X(31.6)} 104 ${X(32.2)} 100.6Q${X(33.4)} 97 ${X(39.4)} 96Z`,'leather')+
+          P(`M${X(37.8)} 87.6H${X(49.8)}V91.4H${X(38.2)}Z`,'leather','stroke-width="1.2"')+L(`M${X(39.4)} 89.5H${X(48.6)}`,M.leather[0],1)+L(`M${X(33.2)} 101.4H${X(48.4)}`,M.leather[2],.9)}).join('')+
+        hi('M41 94v5M54.4 94v5',1)+
+        // iscijepana tunika sa zakrpom
+        P('M37.5 54Q50 48 62.5 54Q67.4 66 68 84.6L63 82.6L58.4 88L53.4 84L48 88.4L42.8 84L37.4 87.6L32 84.6Q32.6 66 37.5 54Z','cloth')+
+        sh('M59 52.6L62.5 54Q67.4 66 68 84.6L63 82.6L60.4 85.6Q63 66 59 52.6Z',.24)+
+        L('M44.6 79.6L43.6 83M51.6 79.6L52.4 83.4M59.6 79L60.6 84M60.4 63Q61.6 67 61.4 70.6',M.cloth[2],1)+
+        P('M47 60.4L56 59.2L57 67.4L48 68.6Z',M.leather[0],'stroke-width="1"')+L('M48.8 62.2L54.6 61.4L55.4 65.8L49.6 66.6Z',M.trim[0],.8,'stroke-dasharray="1.5 1.3"')+
+        // remen i kopča
+        P('M33.6 71.6Q50 75.6 66.8 71.6L67.4 77Q50 81.6 33 77Z','leather','stroke-width="1.2"')+L('M57.6 74.6V77.6M61.4 74V77',M.leather[2],1)+
+        P('M46 72.2h8v7.8q0 1-1 1h-6q-1 0-1-1z','trim','stroke-width="1"')+P('M48.2 74.4h3.6v4.2h-3.6z',M.leather[2],'stroke="none"')+
+        // nož: rukohvat omotan kožom, nazubljena oštrica
+        '<g transform="translate(1.6 .6) rotate(23 78.2 66)"><g class="wpn w-p">'+P('M74.2 59V35.6L80.4 27L85 35.4L81.8 39L85.4 44.4L82 48.4L85 53.4L82.4 59Z','metal','stroke-width="1.3"')+
+          sh('M80.4 27L85 35.4L81.8 39L85.4 44.4L82 48.4L85 53.4L82.4 59H79.6Z',.24)+hi('M76.2 55.6V37.4',1.1)+
+          P('M76 60h4.4v14h-4.4z','leather','stroke-width="1.1"')+P('M71.4 57.4H85.2V61.6H71.4Z','leather','stroke-width="1.1"')+L('M73 59H83.6',M.leather[0],.9)+
+          C(78.2,75,2.8,'metal','stroke-width="1.1"')+hand(78.2,67)+'</g></g>'+
+        arm(62.6,58.6,66,69.4,74.6,68.4,8.4,6.8,'skin',M.leather[0])+
+        P('M59.6 54Q66.4 54.6 69.4 62.6L65.6 62.4L64 66L61 62.6L57.6 63.6Z','cloth','stroke-width="1.2"')+
+        // glava i preplašeno lice
+        gGlava+'<g class="oci">'+gOko(42.8,1)+gOko(57.2,-1)+'</g>'+
+        L('M37.4 34.8Q41 31.6 46 33.4M62.6 34.8Q59 31.6 54 33.4',O,1.9)+
+        gNos+
+        P('M44.4 49.4Q50 47.6 55.6 49.4Q54 53 50 53Q46 53 44.4 49.4Z','#3a0d0a','stroke-width="1"')+P('M46.8 48.8L50 48.4L49 51.6Z','#fff4d2','stroke-width=".8"')+
+        // lonac: drška, kupa, zakovani rub i lobanja
+        L('M65 17.4Q74.4 15.6 74 21.6Q73.4 26.6 66.4 25.6',O,5)+L('M65 17.4Q74.4 15.6 74 21.6Q73.4 26.6 66.4 25.6',M.metal[1],2.7)+
+        P('M33.6 32Q31.6 9.4 50 9.4Q68.4 9.4 66.4 32Q50 26.6 33.6 32Z','metal')+sh('M54 9.6Q68.4 10.6 66.4 32Q62.6 30.6 59 30Q62.4 15.6 54 9.6Z',.22)+hi('M37.2 24q.2-8.6 7-11.4',2.2)+
+        P('M31.6 31.6Q50 24.4 68.4 31.6L67.8 36Q50 29.4 32.2 36Z','metal','stroke-width="1.3"')+L('M33.6 32.2Q50 26 66.4 32.2',M.metal[0],.9)+
+        [[36.4,32.4],[43,30.6],[57,30.6],[63.6,32.4]].map(([x,y])=>C(x,y,.95,M.trim[0],'stroke-width=".4"')).join('')+
+        lobanja(50,19.6)+
+        // poklopac kao štit
+        C(27,73,16.6,'leather')+L('M27 57.6V88.4M12.6 67.4Q27 64 41.4 67.4M12.6 78.6Q27 82 41.4 78.6',M.leather[2],.9)+C(27,73,12,'metal','stroke-width="1.2"')+
+        L('M27 64.4A8.6 8.6 0 0 1 35.6 73',M.metal[0],.9)+L('M18.4 73A8.6 8.6 0 0 0 27 81.6',M.metal[2],.9)+
+        sh('M37.6 62.2A15.6 15.6 0 0 1 16.2 83.8A18.4 18.4 0 0 0 37.6 62.2Z',.24)+
+        [[27,58.7],[41.3,73],[27,87.3],[12.7,73]].map(([x,y])=>C(x,y,1.2,M.trim[0],'stroke-width=".4"')).join('')+
+        C(27,73,5,'trim','stroke-width="1.1"')+C(25.6,71.5,1.2,'#fff','stroke="none" opacity=".8"')+L('M19 66.6l3.4 3.6M32.6 78.4l2.6 2',O,.7,'opacity=".6"')+
+        hi('M14.4 68q2.8-8 10.4-10',1.5),
+      v:// vitez: goblin na divljem vepru, sa dugim kopljem i crvenom perjanicom
+        '<g class="propni"><g class="rep">'+vRep+'</g></g>'+
+        // dalje noge
+        P('M66 80H79C79 88 77.4 92 77.6 98.6H68.4C68 92 66.6 88 66 80Z','vepar')+sh('M66 80H79C79 88 77.4 92 77.6 98.6H68.4C68 92 66.6 88 66 80Z',.42)+hoof('M68 98H78L79.4 104H66.4Z')+'<g class="propni">'+
+        P('M42 80H54C54 88 52.4 92 52.6 98.6H43.4C43.2 92 42.4 88 42 80Z','vepar')+sh('M42 80H54C54 88 52.4 92 52.6 98.6H43.4C43.2 92 42.4 88 42 80Z',.42)+hoof('M43 98H53L54.4 104H41.4Z')+
+        // čekinje na leđima, trup
+        P('M74 54L80 44.6L82.4 51L88 46L89.4 53.6L95.4 52.6L95 62Z','hair')+
+        P('M28 58C35 46 48 43.6 59 48C71 51.6 84 50 92 57C99.4 63.6 100.4 76 95.4 84C89 92 75 90.6 62 91C48 92.4 34 92.4 27 85C20.6 77 22 66 28 58Z','vepar')+
+        sh('M27 85C34 92.4 48 92.4 62 91C75 90.6 89 92 95.4 84Q98 79.6 98.2 75Q88 84.6 68 83.6Q44 86 25 79.6Q25.4 82.6 27 85Z',.24)+hi('M83 55.4q7 .6 10.4 6',1.5)+
+        // bliža zadnja noga
+        '</g>'+P('M77 67C89 62.6 99.4 69 97.6 80C96.2 86 92.8 90 92.8 98.6H82.2C82 92.6 80 89 76.6 85C71 78.6 71 70.4 77 67Z','vepar')+L('M90 84Q88.8 89 89.2 95',M.vepar[2],.9)+hoof('M81.8 98H93.2L94.8 104H80Z')+L('M82 99.6H93',M.leather[0],.9)+'<g class="propni">'+
+        // pokrivač sa poderanim rubom i sedlo
+        P('M49 49.6C60 46 72 47.6 80 51.4L85 75L79.6 72L75.4 79L70 73.6L64.6 81L59.6 74.6L54 80L48.6 73Q46.6 60 49 49.6Z','cloth')+sh('M72 48.4L80 51.4L85 75L79.6 72L77 76.4Q77 60 72 48.4Z',.22)+
+        L('M49.8 69.6L54 75.6L59.8 70L64.8 76.2L70.2 69L75 74L79 67.6L83 70',M.trim[1],1.5)+lobanja(76,61,.78)+
+        P('M47 49.6C49 43.6 54 48 61 47.6C69 47 71 41.6 76.6 44C80 48 78 53.4 71 53.8C62 54.4 49.6 56 47 49.6Z','leather','stroke-width="1.4"')+
+        // prednja noga i griva
+        P('M26 76C24.4 86 27 91 27.4 98.6H38C38.6 92 42 88 43.6 78Z','vepar')+L('M35.6 85Q34 90 34.4 95',M.vepar[2],.9)+hoof('M27 98H38.4L40 104H25.2Z')+L('M27.4 99.6H38.2',M.leather[0],.9)+
+        P('M29 55L30 44L35 48.6L39 38.6L43 45.4L49 38L51 46.6L56 46Q55 58 48 68Z','hair')+L('M37 50L39.6 44M44.6 51L47.6 44.6',M.hair[0],.9)+
+        // glava: dalje uvo, lobanja, surla
+        vGlava+
+        // trup jahača: tunika i oklop
+        P('M50.6 37Q61 32.6 71.4 37Q74.6 44.6 73.8 53Q62 57 49.8 53Q48.6 44.6 50.6 37Z','cloth')+sh('M68 35.8L71.4 37Q74.6 44.6 73.8 53L68.6 54.4Q71 45 68 35.8Z',.22)+
+        P('M53.4 36.6Q61 34.4 68.6 36.6L67.4 46.4L61 50L54.6 46.4Z','metal','stroke-width="1.3"')+L('M61 36.4V48.6',M.metal[2],.9)+
+        P('M49.8 49.6Q62 53.6 74 49.6L73.8 53.6Q62 57.6 49.8 53.6Z','leather','stroke-width="1"')+P('M58.6 50.8h5.4v5h-5.4z','trim','stroke-width=".9"')+
+        // noga i čizma u stremenu
+        P('M57 53.4C65.6 51.6 71 56 69 61.4C65 66 58.6 65.6 57.4 70L48.8 68C48.2 62 51 55.6 57 53.4Z','cloth2')+L('M52.6 65Q54 60 59.6 57.6',M.cloth2[0],1)+
+        P('M49 69L58 71L57.6 79Q51 82.6 39 80Q39 75.8 47 74.6Z','leather')+P('M48.2 66.4L59.2 69L58.4 73L47.6 70.6Z','leather','stroke-width="1.2"')+L('M48.6 68.8L58.2 71',M.leather[0],1)+L('M41 78.6Q50 80.6 57 77',M.leather[2],.9)+
+        // glava
+        '<g transform="translate(61 22.6) scale(.82) translate(-50 -38)">'+
+        P('M48 12C48.6 4 56 .6 65 2.4C75 4.6 81 12.6 79.6 23C76 17 72 14.6 67.6 15C70.4 17.4 71.4 20 70.4 23.6C65 15.6 58 12.6 53 14Z','mane','stroke-width="1.3"')+L('M54 8.4C62 4 72 8 76.6 15.6M58 11.6Q65 11 69 16.6',M.mane[0],1.1)+
+        gGlava+'<g class="oci">'+[[1,0],[-1,100]].map(([d,o])=>{const X=v=>o+d*v;return P(`M${X(36.8)} 36.4Q${X(43)} 36.2 ${X(47.2)} 40.6Q${X(43.6)} 44 ${X(39.6)} 42.2Q${X(37.2)} 40 ${X(36.8)} 36.4Z`,'#ffab2e','stroke-width="1.1"')+L(`M${X(42.4)} 38.6v3.4`,O,1.7)}).join('')+'</g>'+
+        L('M36 34.2L46.8 38.6M64 34.2L53.2 38.6',O,2.3)+L('M36.6 45.4L41.6 46.4M38 48.4L42 48.8M63.4 45.4L58.4 46.4M62 48.4L58 48.8',M.mane[1],1.5)+gNos+
+        P('M42.6 50Q50 47.4 57.4 50Q54.6 53.4 50 53.4Q45.4 53.4 42.6 50Z','#3a0d0a','stroke-width="1"')+P('M43.4 51.2L44.4 45.4L47.4 50.8ZM56.6 51.2L55.6 45.4L52.6 50.8Z','#fff4d2','stroke-width=".9"')+
+        P('M34 32Q32.4 13.6 50 10Q67.6 13.6 66 32Q50 26.6 34 32Z','metal')+sh('M50 10Q67.6 13.6 66 32Q62.4 30.6 58.6 30Q61.4 17 50 10Z',.22)+hi('M37.8 24.6q.8-7.6 7.2-10.6',2.1)+
+        P('M32 31.6Q50 24.4 68 31.6L67.4 36Q50 29.4 32.6 36Z','trim','stroke-width="1.3"')+L('M33.8 34.4Q50 28 66.2 34.4',M.trim[2],.9)+P('M47.6 27.6H52.4L51.4 36.4L50 38.4L48.6 36.4Z','trim','stroke-width="1"')+P('M46.6 8.8H53.4L52.4 13H47.6Z','trim','stroke-width=".9"')+'</g>'+
+        // koplje
+        '<g class="wpn w-v"><g transform="rotate(-11 50 45)">'+P('M91 45L104.4 36.8L101.4 44.6L106 52.4L91 50L86 45Z','mane','stroke-width="1.2"')+L('M91 46.6Q97 43.6 101 41.8',M.mane[0],1)+
+        P('M2 43H95V47H2Z','leather','stroke-width="1.3"')+L('M5 44.2H93',M.leather[0],.8)+P('M3 40.4L-11.6 45L3 49.6L6 45Z','metal','stroke-width="1.3"')+L('M-8 45H3',M.metal[2],.9)+hi('M-6 43.8L1.6 41.8',.9)+
+        P('M3 42H8V48H3Z','trim','stroke-width=".9"')+L('M12 43L14 47M16 43L18 47M83 43L85 47M87 43L89 47',M.leather[2],1.3)+hand(50,45)+'</g></g>'+
+        // ruka i ramenik sa šiljkom
+        arm(69,42,69.4,55,55.8,46.4,8.4,6.6,'skin',M.leather[0])+
+        P('M63 39.6C65 34 74 33.4 77 39Q78 43 76.4 46.6Q69.6 47.6 63 44Z','metal','stroke-width="1.3"')+L('M64.4 42.8Q70 45.6 75.8 44.8',M.trim[1],1.2)+hi('M66.4 38q3-2 6-1',1)+'</g>',
+      n:// konj: ratni vepar bez jahača, sa čeonim oklopom, sedlom i pokrivačem; visoka grba i podignuta prednja noga
+        '<g class="propni"><g transform="translate(-1.4 -4)">'+vRep+'</g></g>'+
+        P('M66 78H80C80 88 78.4 92 78.6 98.6H69C68.6 92 67 88 66 78Z','vepar')+sh('M66 78H80C80 88 78.4 92 78.6 98.6H69C68.6 92 67 88 66 78Z',.42)+hoof('M68.6 98H79L80.4 104H67Z')+'<g class="propni">'+
+        P('M38 78H52C52 88 50.4 92 50.6 98.6H41C40.6 92 39 88 38 78Z','vepar')+sh('M38 78H52C52 88 50.4 92 50.6 98.6H41C40.6 92 39 88 38 78Z',.42)+hoof('M40.6 98H51L52.4 104H39Z')+
+        // čekinje na sapima i trup sa visokom grbom
+        P('M80 45L88 36.6L89.4 44L95.6 41.4L95.4 49.4L100.6 50L98 62Z','hair')+
+        P('M24 50C26 32 42 21 58 26C72 30.6 85 41 93 51C101 61 101.6 75 95.6 83C88.6 91 75 89.6 62 90C48 91.6 32 91 26 83C20 75 22 62 24 50Z','vepar')+
+        sh('M26 83C32 91 48 91.6 62 90C75 89.6 88.6 91 95.6 83Q98.6 79 99 73Q88 84 68 83Q44 85.6 24 77Q24.4 80.6 26 83Z',.24)+hi('M88.6 50.4q5 4.6 6.6 10',1.5)+
+        '</g>'+P('M77 64C90 59 101.6 66.6 99.4 78.6C97.8 86 94 90 94 98.6H83C82.8 92.6 80.6 89 77 84.6C71 78 70.6 67.6 77 64Z','vepar')+L('M91.6 83Q90 89 90.4 95',M.vepar[2],.9)+hoof('M82.6 98H94.4L96 104H80.8Z')+L('M83 99.6H94',M.trim[1],1)+'<g class="propni">'+
+        // pokrivač, lobanja i sedlo
+        P('M50 27C62 25 75 33 83 43.6L88.6 73L82.4 70L77.4 78.6L71.8 72L66.2 81L60.4 73.6L54.6 79.6L48.4 72Q45.6 48 50 27Z','cloth')+sh('M76 36L83 43.6L88.6 73L82.4 70L79.4 75Q80.6 54 76 36Z',.22)+
+        L('M54 38Q51.6 52 53.4 66M80.4 47Q83 58 83.4 65',M.cloth[2],1)+L('M49.4 68.4L54.6 75L60.6 69L66.4 76.6L72 67.4L77.6 74L82 65.6L86.8 68.4',M.trim[1],1.6)+lobanja(67,56,1.75)+
+        P('M50 25.6C51 18.6 57 22.6 65 25C73 28 78 25.4 83 33C85 39.6 81 43.4 74 41.4C64 38.6 51 34.6 50 25.6Z','leather','stroke-width="1.4"')+L('M53.6 28Q62 34.6 78.6 38.4',M.trim[1],1.1)+
+        // podignuta prednja noga
+        P('M25 72C24 79.6 16.6 81.4 15 86.4C14.2 90.4 16.4 93.6 18 97L28 93.4C26.8 91 27.2 89.6 29.4 88.8C37 86.6 43 84 45 74Z','vepar')+L('M35 81Q27 83.6 22.4 86.4Q21 90 23 94',M.vepar[2],.9)+hoof('M17.4 97.2L28.2 92.8L32.8 99L20.6 103.6Z')+L('M18.4 98.4l10-4',M.trim[1],1)+
+        // griva
+        P('M27 42L25.4 25L32.6 30L34.4 14.6L41 22L46 8.4L50 19L57.6 13.6L56 29Q55 48 46 60Z','hair')+L('M35 29L36.6 20.6M44 27L46.4 16M51.4 29L54 20.6',M.hair[0],1)+
+        // glava sa čeonim oklopom i šiljkom
+        '<g transform="translate(27 56) scale(1.12) translate(-25 -70)">'+vGlava+
+        P('M20.6 58.6L16.6 45.6L27.6 53.6Z','metal','stroke-width="1.1"')+
+        P('M37.6 52C29.6 49.4 23.6 53 19.6 58.4L8.6 67.8L12.4 72L23 63.2Q29 58 37 59.4Z','metal','stroke-width="1.3"')+L('M35.6 54.4C29 53 25 56 21.4 60.4L12 68.6',M.trim[1],1.1)+C(30.4,55.6,1.5,M.gem,'stroke-width=".6"')+
+        // oglav
+        L('M31.4 82.6Q37.6 74 36.6 59.6',O,3.2)+L('M31.4 82.6Q37.6 74 36.6 59.6',M.leather[0],1.6)+'</g>'+
+        L('M34.6 70.4Q49 73 59 34',O,2.8)+L('M34.6 70.4Q49 73 59 34',M.leather[0],1.3)+C(34.4,70,2.8,'trim','stroke-width="1"')+C(34.4,70,1,M.leather[2],'stroke="none"')+'</g>',
+      b:// lovac: šaman sa kapuljačom, bijelom bradom, štapom sa lobanjom i zelenom vatrom na dlanu
+        P('M50 0C70 0 79 26 71 52Q60 62 50 62Q40 62 29 52C21 26 30 0 50 0Z','cloth')+sh('M60 2.4C76 10 78 34 71 52Q65 58 58 60Q70 34 60 2.4Z',.24)+
+        P('M36 52Q50 47 64 52Q78 72 85 101L74 97.6L66 104.6L58 99H42L34 104.6L26 97.6L15 101Q22 72 36 52Z','cloth')+sh('M60 51L64 52Q78 72 85 101L74 97.6L67 103.6Q70 76 60 51Z',.24)+
+        P('M42.6 56H57.4L62 100.6L56.4 98L50 104L43.6 98L38 100.6Z','cloth2')+L('M42.6 56L38 100.6M57.4 56L62 100.6',M.trim[1],1.6)+L('M30 80Q26 90 24.6 96M70 80Q74 90 75.4 96',M.cloth[2],1.1)+L('M31 68Q26 78 23 88',M.cloth[0],1.1)+
+        P('M29.6 74Q50 79.6 70.4 74L71.6 80.4Q50 86 28.4 80.4Z','leather','stroke-width="1.2"')+C(50,80.6,4.4,'trim','stroke-width="1.1"')+C(50,80.6,2.4,ZEL,'stroke-width=".6"')+
+        lobanja(33.4,86.6,.85)+P('M64.6 80H68.6V83.4Q71.6 85.4 70.6 89Q66.6 91.4 62.6 89Q61.6 85.4 64.6 83.4Z',ZEL,'stroke-width="1.1"')+C(65,87,.9,'#fff','stroke="none" opacity=".8"')+
+        // štap: iz držača od rogova izlazi lobanja sa vatrom
+        '<g class="wpn w-s">'+P('M89 20H93L93.8 104H88.6Z','drvo','stroke-width="1.4"')+L('M90 30V58M90 74V98',M.drvo[0],.8)+L('M88.6 34l5 2.6M88.6 38l5 2.6M88.6 80l5.2 2.6M88.6 84l5.2 2.6',M.leather[2],1.3)+
+          zVatra(91,4.6,.52)+P('M80.4 8Q80 20 88.4 25H93.6Q102 20 101.6 8Q98.6 15.4 94 18H88Q83.4 15.4 80.4 8Z',KOST,'stroke-width="1.2"')+lobanja(91,11.6,1.35)+hand(91.2,66)+'</g>'+
+        arm(64,58,70.4,73,85,66.4,10,9,'cloth',M.trim[1])+
+        hand(12.6,66.4)+zVatra(12.6,61,.55)+arm(36,58,29.6,73,17.6,69,10,9,'cloth',M.trim[1])+
+        gGlava+gLjute('#d6ff7a')+L('M36 37.2Q42 36 47.6 40.2M64 37.2Q58 36 52.4 40.2',O,1.8)+
+        // brada, brkovi, obrve
+        P('M36.4 44Q42 50.6 50 49.4Q58 50.6 63.6 44C66.4 54 62 64 57.4 70L55 76L52.6 73L50 84L46.6 74L44 76.4L42 69C37 63 33.6 54 36.4 44Z','#e4dfd2')+sh('M63.6 44C66.4 54 62 64 57.4 70L55 76L52.6 73L50 84Q57 62 60 48.4Z',.16)+L('M42 54Q42 62 46 68M50 56Q51.4 66 49.6 74M57.6 54Q57.6 62 54 68','#a39b8c',1)+
+        P('M50 46.4C46.6 44.6 42.6 46 40 49.4Q38 51.6 35.4 51C37.4 55.6 43 56 46.4 53.4Q48.6 52 50 50.8Q51.4 52 53.6 53.4C57 56 62.6 55.6 64.6 51Q62 51.6 60 49.4C57.4 46 53.4 44.6 50 46.4Z','#f6f1e4','stroke-width="1.2"')+gNos+
+        // unutrašnjost i rub kapuljače
+        P('M34 36C33 22 41 17 50 17C59 17 67 22 66 36Q59 29.4 50 29.4Q41 29.4 34 36Z','#1b1028','stroke-width="1"')+
+        P('M28.6 41C26 20 35 5 50 5C65 5 74 20 71.4 41L65.8 37C67.4 24 60 15.6 50 15.6C40 15.6 32.6 24 34.2 37Z','cloth')+sh('M58 6.6C69 10.6 73.6 24 71.4 41L65.8 37C67 27 63.6 20.6 58 17.4Z',.2)+L('M30.6 37C29.4 21 37.4 8 50 8C62.6 8 70.6 21 69.4 37',M.trim[1],1.3)+hi('M32 23q2.4-8.6 8.6-12.6',1.5)+
+        C(50,10.4,3.6,'trim','stroke-width="1"')+C(50,10.4,1.9,ZEL,'stroke-width=".5"'),
+      r:// top: drvena ratna kula na točkovima, sa lobanjom, šiljcima i izviđačem
+        P('M76 18V-6H78.6V18Z','drvo','stroke-width="1"')+C(77.3,-6.4,1.9,'trim','stroke-width=".8"')+P('M78.6-4.6Q88-8 100-3.4L94.6 2.4L100.6 8.4Q88.6 5 78.6 8.6Z','cloth','stroke-width="1.2"')+lobanja(86.4,1.8,.72)+
+        '<g transform="translate(46 8.6) scale(.64) translate(-50 -38)">'+gGlava+gLjute('#ffd23a')+L('M36 34.2L46.8 38.6M64 34.2L53.2 38.6',O,2.3)+gNos+P('M42.6 49.6Q50 47 57.4 49.6Q54.6 53.4 50 53.4Q45.4 53.4 42.6 49.6Z','#3a0d0a','stroke-width="1"')+gKaciga+'</g>'+
+        '<g transform="translate(52 9.6) rotate(-16)">'+P('M0-2H9V2H0Z','drvo','stroke-width="1"')+P('M8-3H18.4V3H8Z','trim','stroke-width="1.1"')+P('M17-3.8H20V3.8H17Z','metal','stroke-width="1"')+L('M10.4-1.4h5.4','#fff',.9,'opacity=".6"')+'</g>'+`<g transform="translate(61 10.6) scale(.8)">${hand(0,0)}</g>`+
+        [[22,51],[18.6,73]].map(([x,y])=>dvije(X=>P(`M${X(x+3)} ${y-4.6}L${X(x-11)} ${y}L${X(x+3)} ${y+4.6}Z`,KOST,'stroke-width="1.2"'))).join('')+
+        // trup od dasaka
+        P('M24 38H76L84 96H16Z','drvo')+sh('M64 38H76L84 96H69Z',.24)+L('M34 38L29 94M45 38L43 94M55 38L57 94M66 38L71 94',O,1)+L('M27 44L21 88',M.drvo[0],1.2)+L('M37.6 46l-.8 8M60 80l.8 8M47.6 44v6',M.drvo[2],.9)+
+        // kruna od zaoštrenih dasaka i okov
+        P('M17 13L23.4 8L30 15L36.6 10.6L43.4 17L50 13.4L56.6 17L63.4 10.6L70 15L76.6 8L83 13L80.6 34H19.4Z','drvo')+sh('M70 15L76.6 8L83 13L80.6 34H69Z',.24)+L('M30 16V32M43.4 18V32M56.6 18V32M70 16V32',O,1)+hi('M20.6 15.4L22 27',1.2)+
+        P('M15.6 30H84.4L82.8 39H17.2Z','metal','stroke-width="1.4"')+L('M18 32.4H82',M.metal[0],1)+rivets([[22,35.4],[36,35.4],[50,35.4],[64,35.4],[78,35.4]])+
+        // ukrštene šipke i lobanja
+        L('M27 46L73 74M73 46L27 74',O,7)+L('M27 46L73 74M73 46L27 74',M.metal[1],4.6)+L('M27.6 45L50 58.6M72.4 45L50 58.6',M.metal[0],.9)+rivets([[30,47.8],[70,47.8],[30,72.2],[70,72.2]])+lobanja(50,60,2.15)+
+        // vrata sa očima iz mraka
+        P('M41 96V87Q50 76 59 87V96Z','#120a07','stroke-width="1.4"')+'<g class="zar">'+[46.4,53.6].map(x=>C(x,89,1.7,'#ffe27a','stroke="none"')).join('')+'</g>'+
+        P('M11 91H89V98H11Z','drvo')+sh('M11 95H89V98H11Z',.25)+rivets([[38,94.4],[62,94.4]])+tocak(24,94.4,.74)+tocak(76,94.4,.74),
+      q:// kraljica: vještica sa krunom od kostiju i zelenom vatrom
+        dvije(X=>P(`M${X(36)} 52Q${X(17)} 66 ${X(9)} 99L${X(18)} 95.6L${X(25)} 101L${X(36)} 92Z`,'mane')+L(`M${X(33)} 58Q${X(21)} 74 ${X(16)} 92`,M.mane[2],1.1))+
+        // duga tamna kosa
+        P('M50 19C35 19 29.6 30 30.6 44C31 56 27.6 64 21.6 73L30 71.4L29.6 80L38 73L44 60H56L62 73L70.4 80L70 71.4L78.4 73C72.4 64 69 56 69.4 44C70.4 30 65 19 50 19Z','hair')+L('M34 52Q34 62 28.6 69M38 56Q38 66 33 74M66 52Q66 62 71.4 69M62 56Q62 66 67 74',M.hair[0],1.1)+
+        // haljina sa poderanim rubom
+        P('M40 54Q50 50 60 54L61.6 66Q73 84 83 100L74.6 98.6L67 104.6L58.6 100L50 105.4L41.4 100L33 104.6L25.4 98.6L17 100Q27 84 38.4 66Z','cloth')+sh('M56 52.6L60 54L61.6 66Q73 84 83 100L74.6 98.6L67 104.6Q67 82 56 52.6Z',.22)+
+        P('M45.4 66H54.6L62 101.6L58.6 100L50 105.4L41.4 100L38 101.6Z','cloth2')+L('M45.4 66L38 101.6M54.6 66L62 101.6',M.trim[1],1.6)+L('M32 82Q28 91 26.6 97M68 82Q72 91 73.4 97',M.cloth[2],1.1)+L('M35.6 73Q28 86 23.6 96',M.cloth[0],1)+
+        [78,88,97].map(y=>P(`M50 ${y-3.6}L52.6 ${y}L50 ${y+3.6}L47.4 ${y}Z`,'trim','stroke-width=".8"')).join('')+
+        P('M38.2 63Q50 66.4 61.8 63L62.6 68.6Q50 72.6 37.4 68.6Z','trim','stroke-width="1.1"')+C(50,68,3.2,ZEL,'stroke-width=".9"')+C(49.1,67,.8,'#fff','stroke="none"')+
+        // ruke
+        hand(22.6,81)+arm(38,57.6,27.6,64,23.6,76,10,7.6,'cloth',M.trim[1])+
+        hand(89.4,61.4)+zVatra(90.4,55,.82)+arm(62,57.6,73.4,76,86,65.6,10,7.6,'cloth',M.trim[1])+
+        dvije(X=>P(`M${X(43)} 52.4L${X(31)} 49.6L${X(32)} 54L${X(24.6)} 56L${X(31)} 60L${X(29)} 65.6Q${X(38)} 65 ${X(43)} 58Z`,'cloth2','stroke-width="1.3"')+L(`M${X(40)} 54.6L${X(34)} 54M${X(39.6)} 58L${X(33)} 61`,M.cloth2[0],1))+
+        // lice
+        gGlava+gLjute('#ffd23a')+dvije(X=>L(`M${X(36.4)} 37.2L${X(32.8)} 34.6M${X(37.4)} 35.8L${X(34.8)} 32.6`,O,1.3)+L(`M${X(36.6)} 36.4Q${X(43)} 35.8 ${X(47.4)} 40.4`,O,1.7))+
+        P('M48.8 40Q48.4 43 46.8 44.4Q50 47 53.2 44.4Q51.6 43 51.2 40','skin','stroke-width="1.1"')+
+        P('M43.6 48.4Q47 47 50 48.2Q53 47 57.6 47.4Q54.6 52.6 50 52.6Q46 52.4 43.6 48.4Z','#8a2a8e','stroke-width="1"')+L('M44.4 48.8Q50 50.2 56.6 47.9','#3f0f48',.9)+P('M53 49.2L54.4 52.2L55.6 48.6Z','#fff4d2','stroke-width=".6"')+
+        dvije(X=>C(X(19.6),30.6,2.2,'none',`stroke="${M.trim[1]}" stroke-width="1.4"`))+
+        // šiške
+        P('M34.6 38C32 25 40 18.8 50 18.8C60 18.8 68 25 65.4 38C62.4 32 57 30.6 50 35C43 30.6 37.6 32 34.6 38Z','hair','stroke-width="1.3"')+L('M42 29Q37.6 30.6 36 34M58 29Q62.4 30.6 64 34',M.hair[0],1)+
+        // kruna od kostiju
+        P('M34.6 27.6L28.4 8L38.6 17L41 4L46 14.4L50 1.6L54 14.4L59 4L61.4 17L71.6 8L65.4 27.6Q50 21 34.6 27.6Z',KOST,'stroke-width="1.4"')+sh('M59 4L61.4 17L71.6 8L65.4 27.6L57.6 25Z',.16)+L('M32 13.6L36.6 23M41.6 9L43 21M50 7V19M58.4 9L57 21M68 13.6L63.4 23','#b9a378',1)+
+        P('M33.6 26.6Q50 20 66.4 26.6L65.8 31.8Q50 25.4 34.2 31.8Z','trim','stroke-width="1.3"')+L('M35.4 30Q50 24 64.6 30',M.trim[2],.8)+P('M50 20.6L53.6 25.2L50 30L46.4 25.2Z',ZEL,'stroke-width="1"')+C(49.2,24,.8,'#fff','stroke="none"')+[[40.4,26.6],[59.6,26.6]].map(([x,y])=>C(x,y,1.4,M.gem,'stroke-width=".6"')).join('')+
+        // ogrlica od zuba
+        L('M40 54.6Q50 62 60 54.6',M.trim[1],1.4)+[[44.4,57.6],[50,59],[55.6,57.6]].map(([x,y])=>P(`M${x-1.6} ${y}L${x} ${y+4.4}L${x+1.6} ${y}Z`,'#fff4d2','stroke-width=".8"')).join(''),
+      k:// kralj: trbušasti poglavica sa rogatom krunom, krznom i satarom
+        P('M30 50C15 64 8 82 4 101L14.6 98L24 105L35 99.6H65L76 105L85.4 98L96 101C92 82 85 64 70 50Z','cloth')+sh('M68 50C85 64 92 82 96 101L85.4 98L76 105L72 102.4Q78 74 68 50Z',.24)+L('M21 72Q14.6 84 12.6 94M79 72Q85.4 84 87.4 94',M.cloth[2],1.3)+L('M25 66Q18 78 15.4 90',M.cloth[0],1.1)+
+        legs+
+        // trbuh
+        P('M31 56Q50 49 69 56C80 66 80.6 82 71 89Q50 96 29 89C19.4 82 20 66 31 56Z','skin')+sh('M66 55L69 56C80 66 80.6 82 71 89Q62 92.6 52 92.6Q76 84 66 55Z',.18)+hi('M26.6 70q.4-4.6 3-8',1.6)+L('M50 73.6q1.6 1.4 0 3',M.skin[2],1.6)+
+        P('M26 82Q50 92 74 82L70.6 94.4L63 91L57 96.6L50 92L43 96.6L37 91L29.4 94.4Z','cloth2')+
+        P('M22.4 77.6Q50 88.6 77.6 77.6L76.6 85.6Q50 96 23.4 85.6Z','leather','stroke-width="1.4"')+L('M24.6 80.6Q50 91 75.4 80.6',M.leather[0],1)+rivets([[30,84.4],[37,86.6],[63,86.6],[70,84.4]])+lobanja(50,86.4,1.75)+
+        // ruke i satara
+        hand(18,85.4)+arm(32,62,18,70,18,80.4,12,8.4,'skin',M.leather[0])+
+        '<g transform="translate(5 -12)"><g class="wpn w-k">'+P('M83.4 66H88.6V101H83.4Z','drvo','stroke-width="1.3"')+L('M83.6 92l5 2M83.6 95l5 2M83.6 98l5 2',M.leather[2],1.2)+
+          P('M81 69V29Q82 22 89 22.6Q102 25 104.4 41L97.6 43.6L104 49.6Q104 63 95 69Z','metal')+sh('M89 22.6Q102 25 104.4 41L97.6 43.6L104 49.6Q104 63 95 69H91Q100 46 89 22.6Z',.22)+L('M84.4 31V66',M.metal[0],1.3)+C(91.6,33,2.6,'#1a0d06','stroke-width="1"')+P('M79.6 66.4H92V71H79.6Z','trim','stroke-width="1.1"')+hand(86,85)+'</g></g>'+
+        arm(68,62,76.6,78,85.6,74,12,8.4,'skin',M.leather[0])+
+        // krzno
+        P('M15.6 57.6L20 51L27 48.4Q50 42 73 48.4L80 51L84.4 57.6L79 58.6L80.6 65.6L73 63.4L70 71L63 65.6L57 72.6L50 66L43 72.6L37 65.6L30 71L27 63.4L19.4 65.6L21 58.6Z','cloth2')+L('M24 54l-2 4M31 57l-1.4 6M38 59l-.6 5M62 59l.6 5M69 57l1.4 6M76 54l2 4',M.cloth2[0],1.1)+
+        // lice: debela vilica, kljove, ožiljak
+        gUvo(-1)+gUvo(1)+P('M33 35Q33 21 50 21Q67 21 67 35Q71.6 46 64.6 52Q58 56.6 50 56.6Q42 56.6 35.4 52Q28.4 46 33 35Z','skin')+sh('M67 35Q71.6 46 64.6 52Q58 56.6 50 56.6Q47 56.6 44 55.8Q60 52 61.6 35Z',.17)+hi('M33.6 43q.2 3.6 2.6 6',1.2)+
+        P('M45 55.4Q50 57 55 55.4L52.4 66.4L50 70L47.6 66.4Z','hair','stroke-width="1.2"')+P('M46.8 61.4H53.2V64.4H46.8Z','trim','stroke-width=".9"')+
+        gLjute('#ffd23a')+L('M35 33.6L47 39M65 33.6L53 39',O,2.8)+gNos+L('M60.6 30.6L65 45.4',M.mane[1],1.6)+L('M60.4 35.6l4-1.2M62.4 42.4l4-1.2',M.mane[1],1.2)+
+        P('M40 50Q50 46.8 60 50Q57 55 50 55Q43 55 40 50Z','#3a0d0a','stroke-width="1"')+P('M40.8 52L42 43.6L46.4 51.6ZM59.2 52L58 43.6L53.6 51.6Z','#fff4d2','stroke-width="1"')+
+        // rogovi i kruna
+        dvije(X=>P(`M${X(37)} 22.6C${X(26)} 21 ${X(19)} 12 ${X(20)} -4C${X(12)} 8 ${X(15)} 26 ${X(35)} 31Z`,KOST,'stroke-width="1.4"')+L(`M${X(18)} 13l${X(0)?-4.6:4.6} -2M${X(21)} 20l${X(0)?-4:4} -3.4`,'#b9a378',1.1))+
+        P('M32.6 26L30.4 8.6L39.6 15.4L50 1.6L60.4 15.4L69.6 8.6L67.4 26Q50 19 32.6 26Z','trim','stroke-width="1.4"')+sh('M60.4 15.4L69.6 8.6L67.4 26L59.4 23.6Z',.2)+hi('M34.6 21.4l-1.2-7.4',1.1)+
+        P('M32 25Q50 18 68 25L67.4 31.4Q50 25 32.6 31.4Z','trim','stroke-width="1.3"')+L('M34 29.4Q50 23.4 66 29.4',M.trim[2],.9)+P('M50 14L54.4 20.4L50 27.4L45.6 20.4Z',M.gem,'stroke-width="1.1"')+C(48.8,19,.9,'#fff','stroke="none"')+[[39,25],[61,25]].map(([x,y])=>C(x,y,1.8,ZEL,'stroke-width=".7"')).join(''),
+      s:// kopljanik: goblin harpunaš sa mrežom, povezom preko oka i kožnom kapom sa šiljcima
+        legs+
+        P('M37 54Q50 48 63 54Q68 66 69 84.6L63.6 82.4L58.8 88L53.6 84L48 88.6L42.6 84L37 87.6L31 84.6Q32 66 37 54Z','vepar')+sh('M59 52.4L63 54Q68 66 69 84.6L63.6 82.4L60.6 85.8Q64 68 59 52.4Z',.24)+L('M42 80.6L41 83.6M52.6 80.4L53 83.6M62 79.6L63 83',M.vepar[2],1)+
+        // ukršteno remenje sa lobanjom, opasač
+        L('M38.6 54.6L62.6 73M61.4 54.6L37.4 73',O,5.4)+L('M38.6 54.6L62.6 73M61.4 54.6L37.4 73',M.leather[1],3.4)+L('M39.6 54L50 62M60.4 54L50 62',M.leather[0],.8)+
+        P('M33 72.4Q50 76.4 67 72.4L67.8 78.4Q50 82.6 32.2 78.4Z','leather','stroke-width="1.2"')+P('M46 73h8v7.6q0 1-1 1h-6q-1 0-1-1z','trim','stroke-width="1"')+P('M48.2 75.2h3.6v4h-3.6z',M.leather[2],'stroke="none"')+lobanja(50,63.4,1.15)+
+        // mreža sa tegovima
+        P('M16.6 70H26L38 95Q22 106 4.6 95Z','#75633f')+L('M19 71L13.4 98.6M21.4 71V101M23.8 71L29.4 98.6M14 76Q21.4 80 28.8 76M10.4 83.6Q21.4 89.4 32.4 83.6M7 90.6Q21.4 97.6 35.6 90.6','#d9c48f',1.3)+[[5.4,95.6],[13,99.4],[21.4,101.2],[29.8,99.4],[37.2,95.6]].map(([x,y])=>C(x,y,2.1,'metal','stroke-width="1"')).join('')+hand(21.2,68)+
+        arm(37,58.4,27,56.4,23,62.6,8.6,7,'skin',M.leather[0])+
+        // harpun
+        '<g class="wpn w-s">'+P('M88.2 16H92.2L93 104H87.6Z','drvo','stroke-width="1.4"')+L('M89.2 42V98',M.drvo[0],.8)+P('M86.8 99H93.8L93.4 104.4H87.4Z','metal','stroke-width="1"')+
+          P('M91.6 25Q100 22 108 27L102 31L108.4 37Q99.6 35 91.6 38Z','mane','stroke-width="1.1"')+L('M94 27.6q5-1.4 9 .4',M.mane[0],1)+
+          P('M90.2-5L98 11L93.6 9.4L97 21L90.2 16.4L83.4 21L86.8 9.4L82.4 11Z','metal','stroke-width="1.4"')+sh('M90.2-5L98 11L93.6 9.4L97 21L90.2 16.4Z',.22)+L('M90.2 0V14',M.metal[2],1)+
+          P('M86.8 20H93.6V26H86.8Z','trim','stroke-width="1"')+L('M87 22h6.4M87 24h6.4',M.trim[2],.8)+hand(90.4,65)+'</g>'+
+        arm(63,58.4,69,71,84.4,66,8.6,7,'skin',M.leather[0])+
+        dvije(X=>P(`M${X(40)} 53.4Q${X(33)} 54.4 ${X(30.4)} 62L${X(34.4)} 61.6L${X(36.4)} 65L${X(39)} 61.8L${X(42.4)} 62.6Z`,'cloth','stroke-width="1.2"'))+
+        // lice sa povezom
+        gGlava+gLjute('#ffd23a',1)+L('M36 34.2L46.8 38.6',O,2.3)+L('M35 33.6Q50 34 65.6 42.4',O,2)+P('M52.6 37.4Q58 35 63.6 38.4Q63.6 45 58 45.8Q52.6 44.4 52.6 37.4Z','#1c1620','stroke-width="1.1"')+L('M55 38.6q3-1.2 6 .6','#6a6078',1)+gNos+
+        P('M42 49Q50 51 58.6 47.2Q56 53.6 49.6 53.4Q44.4 53 42 49Z','#3a0d0a','stroke-width="1"')+P('M53.4 50.2L55 46.6L57 48.6Z','#fff4d2','stroke-width=".8"')+
+        // kožna kapa
+        dvije(X=>P(`M${X(34.6)} 23L${X(27)} 5L${X(43)} 13.6Z`,KOST,'stroke-width="1.3"'))+P('M45.4 13L50-4.6L54.6 13Z','metal','stroke-width="1.3"')+L('M50 0V10',M.metal[0],.9)+
+        P('M34 32Q32.4 11 50 10Q67.6 11 66 32Q50 26.6 34 32Z','vepar')+sh('M55 10.6Q67.6 13 66 32Q62.4 30.6 58.6 30Q62 18 55 10.6Z',.22)+L('M50 10.6V27.4',M.vepar[2],1.1)+L('M47.6 14h4.8M47.6 18.4h4.8M47.6 22.8h4.8',M.trim[0],.9)+hi('M37.6 24.4q.8-7 6.4-10',1.8)+
+        P('M32 31.6Q50 24.4 68 31.6L67.4 36Q50 29.4 32.6 36Z','metal','stroke-width="1.3"')+L('M34 32.4Q50 26.4 66 32.4',M.metal[0],.9)+rivets([[37,32.8],[44,30.9],[56,30.9],[63,32.8]]),
+      g:// topdžija: ludi majstor sa naočarima i bakljom uz bure-top
+        `<g transform="translate(-17 0)">`+legs+
+        P('M36 54Q50 47 64 54Q68.6 68 69 83.6Q50 90 31 83.6Q31.4 68 36 54Z','cloth')+sh('M60 51.6L64 54Q68.6 68 69 83.6L62 85.6Q65 67 60 51.6Z',.22)+
+        P('M40.6 59Q50 61.6 59.4 59L63 89Q50 93 37 89Z','vepar')+L('M41.6 62L38.8 87M58.4 62L61.2 87',M.vepar[0],.9,'stroke-dasharray="1.8 1.8"')+L('M40.6 59L36 52.6M59.4 59L64 52.6',O,3.6)+L('M40.6 59L36 52.6M59.4 59L64 52.6',M.leather[1],1.9)+rivets([[42.8,61.6],[57.2,61.6]])+
+        P('M42 72H56V79Q49 83 42 79Z','leather','stroke-width="1.1"')+L('M45.6 72V66M50 72V64.6',O,3.2)+L('M45.6 72V66M50 72V64.6','#c8332c',1.7)+
+        // ludo lice
+        gGlava+'<g class="oci">'+gOko(42.8,1)+gOko(57.2,-1)+'</g>'+L('M36.8 33.8Q41 31.4 46.4 34.4M63.2 33.8Q59 31.4 53.6 34.4',O,1.9)+gNos+
+        P('M39.6 47.4Q50 50 60.4 47.4Q58.4 54 50 54Q41.6 54 39.6 47.4Z','#3a0d0a','stroke-width="1"')+P('M42 48.2L43.8 51.4L45.8 48.8ZM48 49.2L50 52.2L52 49.2ZM54.2 48.8L56.2 51.4L58 48.2Z','#fff4d2','stroke-width=".7"')+sh('M35.6 43Q38 41.6 39.4 44Q38.6 46.6 36.4 46Z',.34)+sh('M60 34Q63 32.6 64 35.4Q62.6 37.6 60.4 36.6Z',.3)+
+        // kapa i naočare
+        P('M33.8 33Q32 12 50 11Q68 12 66.2 33Q50 27 33.8 33Z','cloth')+sh('M55 11.6Q68 14 66.2 33Q62.4 31.4 58.6 30.8Q62 18.6 55 11.6Z',.22)+L('M50 11.4V18',M.cloth[2],1.1)+hi('M38 18.6q2.4-4 6.4-5.2',1.6)+
+        L('M33.4 27.4Q50 20.6 66.6 27.4',O,5.6)+L('M33.4 27.4Q50 20.6 66.6 27.4',M.leather[1],3.4)+[42.6,57.4].map(x=>C(x,24,6.2,'metal','stroke-width="1.3"')+C(x,24,4,ZEL,'stroke-width="1"')+C(x-1.4,22.6,1.2,'#fff','stroke="none" opacity=".85"')).join('')+P('M48 22.6H52V25H48Z','metal','stroke-width=".9"')+'</g>'+
+        // bure-top sa okovima
+        '<g transform="translate(44 66)">'+P('M2 24L46 21.6L50.6 29.6L6 34.4Z','drvo')+L('M5 27.6L47 25',M.drvo[2],.9)+
+          P('M2.6 9L43-12.4Q56-10 55.4 5L13.4 29.4Q-1.4 27.6 2.6 9Z','drvo')+sh('M55.4 5L13.4 29.4Q6 28.6 3.4 23Q12 24 16 21L54-1Z',.26)+L('M4.6 15.4L49-8.6M8 22.4L54-2.6',M.drvo[2],1)+hi('M8 10.4L40-6.6',1.8)+
+          L('M11.6 4.4Q20.4 10 21.4 24.6M30.6-5.6Q40 0 40.8 13.6',O,5.8,'style="stroke-linecap:butt"')+L('M11.6 4.4Q20.4 10 21.4 24.6M30.6-5.6Q40 0 40.8 13.6',M.metal[1],3.8,'style="stroke-linecap:butt"')+
+          P('M40.6-14.6Q54.6-14.6 59 8L52.6 11.4Q50-5.4 38.4-10Z','metal','stroke-width="1.4"')+L('M43-12.6Q53-10 56 6.6',M.metal[0],1)+C(2,18.6,4,'metal')+C(1,17.6,1,'#fff','stroke="none"')+
+          `<g transform="translate(29.6 6.6) rotate(-27)">${lobanja(0,0,1.15)}</g>`+tocak(22,25.6,.95)+'</g>'+
+        // baklja
+        L('M57.6 64L72 30',O,5.6)+L('M57.6 64L72 30',M.drvo[1],3.4)+L('M57.4 61.6L70.4 31',M.drvo[0],.8)+P('M67.4 28.4L77.6 32.4L75.4 37L65.8 33.2Z','metal','stroke-width="1.1"')+zVatra(73,28,.8)+hand(60.4,57.4)+
+        arm(44,58.6,47,70,55.6,61.4,8.6,7,'skin',M.leather[0])+
+        // kugle sa fitiljem
+        C(93,97,7,'#24212c')+C(83.4,100,4.4,'#24212c')+C(90.6,94.4,1.8,'#fff','stroke="none" opacity=".55"')+C(82,98.6,1.1,'#fff','stroke="none" opacity=".45"')+L('M96.4 91Q99 87 103 88',M.trim[0],1.4)+zVatra(103.4,88,.24)};
+    if(GOB[t])ART[t]=GOB[t];
+  }
+  if(c==='s'){ // KOSTURI, "Ukleto groblje": kosti, stari grobovi i plava duša u grudima
+    const B=M.skin,TAMA='#0c171e',PL='#49e6ff',dvije=f=>f(v=>v)+f(v=>100-v);
+    const vatra=(x,y,s)=>gvatra(x,y,s).split('#fffbe0').join('#ffffff');
+    const sjaj=(x,y,r,o=.3)=>C(x,y,+(r*1.5).toFixed(1),'sj',`stroke="none" opacity="${Math.min(1,o*2)}"`);
+    // kost sa zglobovima i kosturska ruka
+    const kost=(a,b,c,d,w=3)=>C(a,b,w*.82,'skin','stroke-width="1.1"')+C(c,d,w*.82,'skin','stroke-width="1.1"')+L(`M${a} ${b}L${c} ${d}`,O,w+1.5)+L(`M${a} ${b}L${c} ${d}`,B[1],w)+L(`M${a} ${b}L${c} ${d}`,B[0],w*.3);
+    const ruka=(a,b,c,d,e,f,w=3)=>kost(a,b,c,d,w)+kost(c,d,e,f,w);
+    const saka=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">`+P('M-4-3.4Q0-5.4 4-3.4Q5.4 0 4 3.8Q0 5.4-4 3.8Q-5.4 0-4-3.4Z','skin')+L('M-4-1.4H3M-4.4 1H3.4M-4 3.2H2.6',O,1.3)+'</g>';
+    const stopala=dvije(X=>kost(X(43),82,X(42.6),96,3.2)+P(`M${X(46)} 97.6Q${X(44)} 95.6 ${X(40)} 96.6Q${X(33)} 98.6 ${X(31.6)} 104H${X(46.4)}Z`,'skin','stroke-width="1.3"')+L(`M${X(35)} 103.4L${X(36.6)} 100.4M${X(38.6)} 103.6L${X(39.6)} 100.4`,O,1.2));
+    const karlica=P('M39 76.6Q45 73 50 76Q55 73 61 76.6Q63 82.6 56.6 85.4L50 82.4L43.4 85.4Q37 82.6 39 76.6Z','skin');
+    // grudni koš u kojem gori plava duša: zajednički znak svih kostura
+    const grudi=P('M36.6 55Q50 50 63.4 55Q66.6 65 61.6 74Q50 78 38.4 74Q33.4 65 36.6 55Z',TAMA)+sjaj(50,65,11,.3)+vatra(50,71,.46)+
+      dvije(X=>[56.6,62.4,68.2].map((y,i)=>{const d=`M${X(49)} ${y}Q${X(38.4)} ${y-2.6} ${X(36+i*.7)} ${y+2.6}Q${X(36.6+i)} ${y+5} ${X(42.6)} ${y+4.6}`;return L(d,O,4.1)+L(d,B[1],2.5)+L(`M${X(45)} ${y-.9}Q${X(39)} ${y-1.4} ${X(37.4)} ${y+1.4}`,B[0],.8)}).join(''))+
+      P('M48.2 54H51.8L51.2 62L50 64L48.8 62Z','skin','stroke-width="1"');
+    // lobanja: o.blag = okrugle očne duplje, o.puk = pukotina
+    const glava=(o={})=>P('M39.6 47Q50 52 60.4 47L59.4 55Q57 59 50 59Q43 59 40.6 55Z','skin')+sh('M39.6 47Q50 52 60.4 47L60 51Q50 55 40 51Z',.35)+
+      P('M33.4 34.6Q32 17 50 17Q68 17 66.6 34.6Q67 41 62.4 43.6L61.4 49.4Q50 53 38.6 49.4L37.6 43.6Q33 41 33.4 34.6Z','skin')+sh('M58 18.6Q68 22 66.6 34.6Q67 41 62.4 43.6L61.4 49.4L56.4 50.6Q63 36 58 18.6Z',.16)+hi('M37.6 28q1.6-6 6.8-8',1.9)+
+      dvije(X=>(o.blag?P(`M${X(36.8)} 37Q${X(37)} 31.4 ${X(42.4)} 31.6Q${X(47.8)} 32.4 ${X(47.4)} 38Q${X(46.4)} 43 ${X(41.8)} 42.8Q${X(37)} 42 ${X(36.8)} 37Z`,TAMA,'stroke-width="1.1"')
+        :P(`M${X(36.4)} 32.4Q${X(43)} 32.8 ${X(48)} 37.4Q${X(47.4)} 43.2 ${X(42)} 43.2Q${X(36.4)} 42.4 ${X(36.4)} 32.4Z`,TAMA,'stroke-width="1.1"'))+'<g class="oci">'+sjaj(X(42.4),38.6,3.9,.35)+C(X(42.4),38.6,2.3,PL,'stroke="none"')+C(X(42.4),38.4,1,'#fff','stroke="none"')+'</g>')+
+      P('M50 40.4L47.2 45Q48.8 46.4 50 44.8Q51.2 46.4 52.8 45Z',TAMA,'stroke-width=".8"')+L('M42.4 47.8V50.6M45.4 48.2V51.4M48.5 48.4V51.8M51.5 48.4V51.8M54.6 48.2V51.4M57.6 47.8V50.6',O,1.3)+L('M44 53.4V56M47 54V57M50 54V57.4M53 54V57M56 53.4V56',O,1.1)+
+      (o.puk?L('M56.4 17.8L54.4 22.4L58 25L55.8 29.4',O,1.3):'');
+    const lob=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">`+P('M-5 0Q-5.2-5.6 0-5.6Q5.2-5.6 5 0Q4.8 1.8 3 2.4V5.2H-3V2.4Q-4.8 1.8-5 0Z','skin','stroke-width="1.1"')+C(-2,-.5,1.5,TAMA,'stroke="none"')+C(2,-.5,1.5,TAMA,'stroke="none"')+L('M-1 3.4V5M1 3.4V5',O,1.2)+'</g>';
+    // konj: kosti, rebra sa dušom, plamena griva i rep
+    const bezGrive=horse.replace(/<path d="[^"]*" fill="url\(#mane_[^>]*\/>/g,'').replace(/<path [^>]*stroke="#[^"]*"[^>]*\/>/g,m=>M.mane.some(c=>m.includes(`stroke="${c}"`))?'':m).split('#c47a70').join(TAMA);
+    const rebra=P('M44 61Q58 57 73 60Q77 70 72 79.6Q57 85 44 82Q38.4 71 44 61Z',TAMA)+sjaj(58,71,12,.3)+vatra(58,78,.5)+[46.4,52.4,58.4,64.4,70.4].map(x=>{const d=`M${x} 59.6Q${x-4.6} 70 ${x-1} 81.6`;return L(d,O,4.4)+L(d,B[1],2.7)+L(`M${x-.8} 62Q${x-4} 70 ${x-2.4} 76`,B[0],.8)}).join('')+
+      L('M42 60Q58 55.6 75 59.4',O,6)+L('M42 60Q58 55.6 75 59.4',B[1],4.2)+L('M46 57.4v3.6M51 56.6v3.6M56 56v3.6M61 56v3.6M66 56.4v3.6M71 57v3.6',O,1);
+    const rep='<g class="propni"><g class="rep">'+P('M84 60C90 54 95 56 97 48C102 54 99 60 106 61C101 66 101 71 106 78C101 77 100 82 104 92C98 89 96 93 96 99C89 93 88 86 91 81C86 80 89 73 83 70Z','fire')+P('M88 63C92 60 95 60 97 57C98 62 96 65 100 66C96 70 97 75 100 78C96 79 96 84 98 88C93 88 95 82 93 78C92 72 92 68 88 63Z',M.fire[0],'stroke="none" opacity=".75"')+'</g></g>';
+    const griva=P('M40 13C44 5 50 8 52 0C57 5 56 9 62 6C61 12 66 14 75 12C70 17 70 21 82 26C72 27 72 32 83 41C73 39 71 44 77 55C68 50 66 55 67 63C61 60 56 66 47 72C52 63 50 56 46.6 51.6C51.6 44 51.6 34 47 28C43 22 38 20 34 20Z','fire')+P('M46 16C51 13 54 13 57 10C57 15 61 18 66 18C63 23 64 27 70 30C64 31 64 36 69 42C62 41 61 46 63 52C57 49 56 53 54 58C56 50 58 46 56 42C58 34 55 28 51 24Z',M.fire[0],'stroke="none" opacity=".75"');
+    const kKonj=(v)=>rep+'<g class="propni">'+bezGrive+(v?[[46,14,-34],[53,20,-14],[58.6,27.6,4],[62,36,14],[63.4,45,22],[61.6,54,36]].map(([x,y,k])=>`<g transform="translate(${x} ${y}) rotate(${k})">`+P('M-3-4L8-1.4Q9.4 0 8 1.4L-3 4Z','skin','stroke-width="1.2"')+'</g>').join('')+
+      P('M42 57C53 52.6 68 53.6 78 57L85 82L79 79L75 88L69.4 80.6L63.4 90L58 81.6L51.6 89L47 80.6L41 84Q38.6 68 42 57Z','cloth')+sh('M69 54.4L78 57L85 82L79 79L75.6 86.6Q76 68 69 54.4Z',.24)+L('M42.6 78L47.4 75.6L51.8 83.4L58 76L63.6 84L69.6 75L75 82.4L78.4 74L82.6 76.4',M.trim[1],1.5)+lob(72,67,1.15):rebra+griva)+
+      // konjska lobanja: duplja i zubi
+      P('M22 35.6Q27 29.6 34.4 33Q34.6 40.6 28.4 41.6Q22.6 41 22 35.6Z',TAMA,'stroke-width="1.2"')+sjaj(28.4,36.6,4.4,.4)+C(28.4,36.6,2.4,PL,'stroke="none"')+C(28.4,36.3,1,'#fff','stroke="none"')+
+      L('M7.6 55.4Q15 57.4 24 50.4',O,1.3)+L('M10 53.6l.4 4.6M13 53.8l1 4M16 53l1.4 3.6M19 51.4l1.8 3.2M22 49.4l1.8 2.8',O,1.1)+L('M33 45Q37 42 37.6 37',O,1);
+    
+    const KOS={
+    p:// pešak: grobarska lopata, nadgrobna ploča kao štit, strela u lobanji
+      stopala+karlica+kost(50,72,50,78,4)+grudi+
+      P('M36.6 73.4Q50 78 63.4 73.4L65.4 85L60 82.4L56 90L50.6 83.6L45 89.6L40.4 82.6L34.4 86Z','cloth')+sh('M57 75.6L63.4 73.4L65.4 85L60 82.4L57.4 87Z',.24)+P('M35.6 71.4Q50 76 64.4 71.4L65 76.4Q50 81 35 76.4Z','leather','stroke-width="1.2"')+P('M46.4 72.6h7.2v6.6h-7.2z','trim','stroke-width="1"')+P('M48.4 74.4h3.2v3h-3.2z',M.leather[2],'stroke="none"')+
+      // lopata
+      '<g transform="translate(1.6 .6) rotate(12 78 66)"><g class="wpn w-p">'+P('M76.4 44H80V92H76.4Z','wood','stroke-width="1.3"')+L('M77.4 48V88',M.wood[0],.8)+P('M70.4 22Q78.2 12 86 22L85 40Q82 46.4 78.2 46.4Q74.4 46.4 71.4 40Z','metal')+sh('M78.2 15Q83 17 86 22L85 40Q82 46.4 78.2 46.4Z',.22)+L('M78.2 30V45',M.metal[2],1.2)+hi('M73 24l.8 13',1.1)+P('M73.4 91.6H83V95.4H73.4Z','wood','stroke-width="1.1"')+saka(78.2,66)+'</g></g>'+
+      ruka(63,57.6,69,70,76.6,67)+
+      // glava, poderani šal, strela
+      P('M76 7.6L83 3L82 8.4L87 10L80 14Z','cloth','stroke-width="1"')+L('M60 22L81 8.6',O,3)+L('M60 22L81 8.6',M.wood[0],1.5)+glava({blag:1,puk:1})+P('M33 27L24.6 32.6L27.4 34L27 37.4L35 31Z','metal','stroke-width="1.1"')+
+      P('M36.6 54Q50 60 63.4 54L66 59.6L59.6 60L56 63.6L51 60.8L45 63.6L41 60L34 60.6Z','cloth','stroke-width="1.3"')+L('M40 57.6Q50 61.6 60 57.2',M.cloth[0],1)+
+      // nadgrobna ploča
+      P('M10.6 92V69Q10.6 55 26 55Q41.4 55 41.4 69V92L37 89.6L31 92.6L24 90L17 92.6Z','stone')+sh('M31 55.8Q41.4 58.6 41.4 69V92L37 89.6L33 91.6Q36 70 31 55.8Z',.22)+L('M14.4 87V69.4Q14.4 59 26 59Q37.6 59 37.6 69.4V87',M.stone[2],1.3)+hi('M13 70q.4-9 8-12',1.3)+lob(26,70.4,1.5)+L('M19 82.6H33M21 86H31',M.stone[2],1.4)+L('M36 57.6L33.6 63L36.4 66',O,1)+P('M10.6 88Q13 84 16 87Q18.6 85 20 91L17 92.6L10.6 92Z','#3f7f78','stroke="none"'),
+    
+    n:// konj: ukleti kostur konja sa plamenom grivom
+      kKonj()+L('M36.6 52Q47 62 55.6 58',O,4)+L('M36.6 52Q47 62 55.6 58',M.metal[1],2.2,'stroke-dasharray="3 1.2"')+lob(45.6,62.6,1.05)+'</g>',
+    
+    b:// lovac: kosac koji lebdi, kosa i fenjer sa dušom
+      sjaj(50,100,16,.22)+
+      P('M36 50Q50 45 64 50Q76 66 79 84L73 82L72 92L65 88L61 99L55 92L49 106L45 94L38 100L35 89L27 93L27 82L21 84Q24 66 36 50Z','cloth2')+sh('M60 49L64 50Q76 66 79 84L73 82L72 92L65 88L63 93Q68 70 60 49Z',.28)+
+      P('M43.4 54H56.6L59 84L55 92L50 84L46 93L41 84Z','cloth')+L('M43.4 54L41 84M56.6 54L59 84',M.trim[1],1.4)+L('M33 66Q29 76 29 82M67 66Q71 76 71 82',M.cloth2[0],1.1)+
+      P('M32 70Q50 75.6 68 70L69 75.6Q50 81.4 31 75.6Z','leather','stroke-width="1.2"')+lob(50,75.6,1.2)+
+      // kosa
+      '<g class="wpn w-s">'+P('M84 2H88L90 104H85.4Z','wood','stroke-width="1.4"')+L('M85.6 20V98',M.wood[0],.8)+P('M90.6 6.4C74-12 52-11 39-1C54-3.4 70 0 82.6 13.4Z','metal')+sh('M90.6 6.4C74-12 52-11 39-1C56-8 76-4 86 10Z',.2)+L('M46-2.6C60-4 73 1 83 11',M.metal[0],1.2)+P('M81 4H91V12H81Z','trim','stroke-width="1.1"')+saka(87,62)+'</g>'+
+      arm(64,57,70,70,81,63.4,10.4,10,'cloth2',M.trim[1])+
+      // fenjer
+      L('M15 62V68',O,2.6)+L('M15 62V68',M.metal[0],1.2)+P('M8.6 73L15 66.6L21.4 73Z','metal','stroke-width="1.2"')+P('M9.6 73H20.4V87H9.6Z',TAMA)+sjaj(15,80,11,.28)+vatra(15,84.6,.38)+L('M9.6 73V87M20.4 73V87M15 73V75',O,2.2)+P('M7.6 86.4H22.4V90.4H7.6Z','metal','stroke-width="1.2"')+saka(15,61)+
+      arm(36,57,29,69,20,62,10.4,10,'cloth2',M.trim[1])+
+      // kapuljača
+      P('M50-6C44-2 28 8 27.6 34C27 48 34 60 50 61C66 60 73 48 72.4 34C72 8 56-2 50-6Z','cloth2')+P('M50 8C38 10 32 22 32.4 36C33 48 40 57 50 57.6C60 57 67 48 67.6 36C68 22 62 10 50 8Z',TAMA,'stroke-width="1.3"')+
+      '<g transform="translate(50 38.6) scale(.88) translate(-50 -38)">'+glava()+'</g>'+
+      P('M50-6C44-2 28 8 27.6 34C27.4 42 30 50 35 55C32 46 31 24 50 14C69 24 68 46 65 55C70 50 72.6 42 72.4 34C72 8 56-2 50-6Z','cloth2')+sh('M50-6C56-2 72 8 72.4 34C72.6 42 70 50 65 55C68 46 69 24 50 14Z',.2)+L('M36 50C32 34 34 22 50 12.6C66 22 68 34 64 50',M.trim[1],1.3)+hi('M32 24q3-12 12-19',1.5),
+    
+    r:// top: ukleta grobnica, ogromna lobanja čije su čeljusti kapija
+      P('M22 34H78L84 98H16Z','stone')+sh('M68 34H78L84 98H71Z',.24)+L('M21 46H79M20 60H80M18.6 74H81.4M17.4 87H82.6M34 34V46M66 34V46M27 46V60M73 46V60M24 74V87M76 74V87M30 87V98M70 87V98',O,.9,'opacity=".75"')+
+      P('M12 94Q50 99 88 94V104Q50 109 12 104Z','stone')+L('M13 98.4Q50 103.4 87 98.4',M.stone[2],1)+
+      // plavi žižak i nadgrobne ploče kao zupci
+      vatra(50,8,.5)+P('M16 26V15Q16 8 23 8Q30 8 30 15V19H36V13Q36 5 43.4 5H56.6Q64 5 64 13V19H70V15Q70 8 77 8Q84 8 84 15V26L82 37H18Z','stone')+sh('M70 15Q70 8 77 8Q84 8 84 15V26L82 37H70Z',.24)+L('M16.6 28H83.4',O,1)+hi('M19 22v-7q.4-3 3-4M39 18v-5q.4-4 4-5',1.2)+lob(50,14.6,1.2)+L('M20.4 15.4H25.6M20.4 18.6H25.6M74.4 15.4H79.6M74.4 18.6H79.6',M.stone[2],1.2)+
+      // lobanja-kapija
+      P('M25 56Q23 32 50 32Q77 32 75 56Q75 66 68.4 69L67.6 78H32.4L31.6 69Q25 66 25 56Z','skin')+sh('M64 34.6Q77 40 75 56Q75 66 68.4 69L67.6 78H60Q70 56 64 34.6Z',.17)+hi('M30.6 48q2-8.6 10-11.4',2)+L('M60 33.4L57.4 39L61.6 42L59 47',O,1.2)+
+      '<g class="zar">'+dvije(X=>P(`M${X(29)} 50.4Q${X(38)} 50 ${X(46.4)} 56.6Q${X(45.4)} 66 ${X(37.6)} 66Q${X(29.4)} 64.6 ${X(29)} 50.4Z`,TAMA,'stroke-width="1.2"')+sjaj(X(38),59,6.4,.35)+C(X(38),59,3.6,PL,'stroke="none"')+C(X(38),58.6,1.6,'#fff','stroke="none"'))+'</g>'+P('M50 60.6L46 68Q48.4 70 50 67.6Q51.6 70 54 68Z',TAMA,'stroke-width=".9"')+
+      P('M33 77H67L69 100H31Z',TAMA)+sjaj(50,92,14,.26)+vatra(50,98,.5)+[35,41,47,53,59,65].map(x=>P(`M${x-2.8} 75.6H${x+2.8}L${x+2} 83Q${x} 85 ${x-2} 83Z`,'skin','stroke-width="1"')).join('')+dvije(X=>P(`M${X(27.4)} 77H${X(33)}L${X(34)} 101H${X(25.4)}Z`,'skin','stroke-width="1.2"')),
+    
+    q:// kraljica: ukleta nevesta sa velom, trnovom krunom i buketom mrtvih ruža
+      P('M50 12C28 14 24 34 23 52C21 72 14 86 8 98L17 95.6L22 102L32 95H68L78 102L83 95.6L92 98C86 86 79 72 77 52C76 34 72 14 50 12Z','dress')+sh('M66 16C74 24 76 36 77 52C79 72 86 86 92 98L83 95.6L78 102L72 98Q76 60 66 16Z',.2)+L('M28 50Q26 74 18 90M33 56Q31 78 26 96M72 50Q74 74 82 90M67 56Q69 78 74 96',M.dress[2],1.1)+
+      // kosa
+      P('M50 18C36 18 31 30 32 44C31 56 30 64 25.6 72L33 70L34 79L41 70L45 60H55L59 70L66 79L67 70L74.4 72C70 64 69 56 68 44C69 30 64 18 50 18Z','cloth2')+L('M35 52Q35 62 32 68M40 58Q40 66 36 73M65 52Q65 62 68 68M60 58Q60 66 64 73',M.cloth2[0],1)+
+      // haljina
+      P('M41 53Q50 49.6 59 53L60 65Q72 82 80 99L72 97.6L66 104.4L58.6 99.6L50 105L41.4 99.6L34 104.4L28 97.6L20 99Q28 82 40 65Z','dress')+sh('M55 51.8L59 53L60 65Q72 82 80 99L72 97.6L66 104.4Q66 80 55 51.8Z',.2)+
+      P('M45 68H55L63 102L58.6 99.6L50 105L41.4 99.6L37 102Z','cloth')+L('M45 68L37 102M55 68L63 102',M.dress[0],1.5)+L('M34 82Q31 90 29 96M66 82Q69 90 71 96',M.dress[2],1.1)+
+      // steznik sa rebrima
+      P('M42.4 54Q50 51.4 57.6 54L57.6 64Q50 67 42.4 64Z',TAMA,'stroke-width="1.2"')+sjaj(50,60,5,.4)+C(50,60,2.4,PL,'stroke="none"')+C(50,59.6,1,'#fff','stroke="none"')+dvije(X=>[56,59.6,63.2].map(y=>L(`M${X(42.6)} ${y}Q${X(45)} ${y-1.4} ${X(47.6)} ${y}`,O,2.8)+L(`M${X(42.6)} ${y}Q${X(45)} ${y-1.4} ${X(47.6)} ${y}`,B[1],1.6)).join(''))+
+      P('M38.4 64.6Q50 68.4 61.6 64.6L62.2 69.6Q50 73.4 37.8 69.6Z','trim','stroke-width="1.1"')+C(50,69,3,M.gem,'stroke-width=".9"')+C(49.1,68,.8,'#fff','stroke="none"')+
+      // ruke, plamen i buket
+      saka(86.6,60)+vatra(87.6,53.6,.8)+ruka(62,57,71,73,83.6,63.4,2.8)+
+      P('M14 92L22 72L28 75Z','#39594c','stroke-width="1"')+L('M16 91L25 73',O,1)+[[17,66],[25.6,63.6],[21.6,72],[30,70.6]].map(([x,y])=>C(x,y,5,'#1f6f8c','stroke-width="1.2"')+L(`M${x-2.6} ${y+.6}q2.4-4.4 4.6-.6q-.6 2.8-2.6 1.6`,'#8fe6f7',1.1)).join('')+saka(24,77.4)+ruka(38,57,28.6,66,25.4,74,2.8)+
+      dvije(X=>P(`M${X(44)} 52.6Q${X(35)} 50.4 ${X(32.4)} 57L${X(35.6)} 58L${X(35.4)} 62.6L${X(40)} 60L${X(43.6)} 61.6Z`,'dress','stroke-width="1.2"'))+
+      glava({blag:1})+dvije(X=>L(`M${X(37)} 34L${X(33.8)} 31.6M${X(38.6)} 32.2L${X(36.4)} 29.2`,O,1.2))+
+      // šiške i trnova kruna
+      P('M33.6 36C31 24 39 16.6 50 16.6C61 16.6 69 24 66.4 36C63.4 30 58 27.6 50 31.6C42 27.6 36.6 30 33.6 36Z','cloth2','stroke-width="1.3"')+L('M42 25Q37.6 27 35.8 31M58 25Q62.4 27 64.2 31',M.cloth2[0],1)+
+      P('M33.6 25L27 10.4L36 15.6L38.6 4L44 13.4L50 1L56 13.4L61.4 4L64 15.6L73 10.4L66.4 25Q50 18.6 33.6 25Z','metal','stroke-width="1.4"')+L('M30.6 14.6L36.6 21.6M39.8 9L42 19M50 6.6V17M60.2 9L58 19M69.4 14.6L63.4 21.6',M.metal[0],1)+P('M33 24.6Q50 18 67 24.6L66.4 29.4Q50 23.4 33.6 29.4Z','trim','stroke-width="1.2"')+P('M50 17.6L53.4 22.4L50 27.6L46.6 22.4Z',M.gem,'stroke-width="1"')+C(49.2,21.2,.8,'#fff','stroke="none"'),
+    
+    k:// kralj: ledeni vladar sa bradom od ledenica i ukletim mačem
+      P('M30 50C18 62 11 80 5 101L15 98L24 105L35 100H65L76 105L85 98L95 101C89 80 82 62 70 50Z','cloth')+sh('M68 50C82 62 89 80 95 101L85 98L76 105L70 102.6Q77 74 68 50Z',.26)+L('M23 70Q17 84 14.6 94M77 70Q83 84 85.4 94',M.cloth[2],1.3)+L('M27 66Q20 80 17.6 92',M.cloth[0],1.1)+
+      stopala+P('M36 72L64 72L68 93L60.6 90L55.6 97L50 91L44.4 97L39.4 90L32 93Z','cloth2')+L('M43 78L41 89M57 78L59 89',M.cloth2[0],1.1)+
+      // oklop sa otvorenim grudima
+      P('M33.6 54Q50 47 66.4 54Q69.6 66 65 76Q50 81 35 76Q30.4 66 33.6 54Z','metal')+sh('M61 51.6L66.4 54Q69.6 66 65 76Q61 77.4 57 78Q66 66 61 51.6Z',.24)+'<g transform="translate(50 64) scale(.72) translate(-50 -64)">'+grudi+'</g>'+
+      P('M33.6 73.6Q50 79.6 66.4 73.6L67 80Q50 86 33 80Z','leather','stroke-width="1.3"')+rivets([[37.6,78],[42,79],[58,79],[62.4,78]])+lob(50,79.6,1.5)+
+      saka(17.6,81.6,1.1)+ruka(32,60,20.6,69,18.4,78,3.4)+
+      // mač sa runama
+      '<g transform="translate(4 -13)"><g class="wpn w-k">'+sjaj(86,40,12,.14)+P('M79.6 74L78.6 30L86 13L93.4 30L92.4 74Z','metal','stroke-width="1.4"')+sh('M86 13L93.4 30L92.4 74H86Z',.24)+P('M84 70V32L86 26L88 32V70Z',TAMA,'stroke-width=".8"')+L('M86 34V68',PL,1.5,'stroke-dasharray="4.4 2.6"')+hi('M81 34v34',.9)+P('M70 70L79 73.6H93L102 70L99.6 78.6L92 80.6H80L72.4 78.6Z','metal','stroke-width="1.3"')+lob(86,76.4,1.1)+P('M83.4 81H88.6V97H83.4Z','leather','stroke-width="1.2"')+L('M83.6 85l5 2M83.6 89l5 2M83.6 93l5 2',M.trim[1],1)+P('M86 95.6L90.4 100L86 105L81.6 100Z',M.gem,'stroke-width="1.1"')+saka(86,88.6,1.1)+'</g></g>'+
+      ruka(68,60,77.6,78,87.4,76.4,3.4)+
+      dvije(X=>P(`M${X(43)} 51.6C${X(34)} 46 ${X(20)} 48 ${X(17.6)} 60C${X(25)} 66 ${X(36)} 65 ${X(42)} 60Z`,'metal')+P(`M${X(31)} 49L${X(23.4)} 37.6L${X(24)} 51.6ZM${X(22.6)} 52.6L${X(11.6)} 46L${X(18.4)} 57.6Z`,'ice','stroke-width="1.2"')+L(`M${X(40)} 58.6Q${X(30)} 62 ${X(21)} 58.6`,M.trim[1],1.3)+L(`M${X(38)} 52Q${X(29)} 50 ${X(23)} 55`,M.metal[0],1.1))+
+      glava()+
+      // ledena brada
+      P('M37 49Q50 55.6 63 49L62.4 60L59.6 70L57.2 62L54 78L50.6 66L47.6 82L45.4 64L42 73L40 61L37.4 63Z','ice')+L('M42 55L42.4 66M47 57L47.6 74M53 57L53.6 70M58.6 55L59 64',M.ice[2],1)+L('M44.6 55.4V62M50.6 56V63',M.ice[0],1.1)+
+      // kruna
+      P('M32.6 25L26.6 2.6L37.6 13L41-2L50 8L59-2L62.4 13L73.4 2.6L67.4 25Q50 18 32.6 25Z','ice','stroke-width="1.4"')+sh('M59-2L62.4 13L73.4 2.6L67.4 25L59 22.6Z',.2)+L('M30 8L36 20M42 4L44 17M58 4L56 17M70 8L64 20','#ffffff',1)+P('M32 24.6Q50 17.4 68 24.6L67.4 31Q50 24.4 32.6 31Z','metal','stroke-width="1.3"')+L('M34 29Q50 22.6 66 29',M.trim[1],1.2)+P('M50 14L54.6 20.6L50 28L45.4 20.6Z',M.gem,'stroke-width="1.1"')+C(48.8,19.2,.9,'#fff','stroke="none"')+[[39,24.8],[61,24.8]].map(([x,y])=>C(x,y,1.7,M.gem,'stroke-width=".7"')).join(''),
+    
+    v:// vitez: bezglavi jahač, glavu nosi u ruci
+      '<g class="propni">'+P('M63 34C78 31 90 40 94 52C97 62 103 68 110 70L101 74L102 83L93 78L87 85L82 76L76 80C77 70 72 62 63 60Z','cloth')+sh('M94 52C97 62 103 68 110 70L101 74L102 83L93 78L90 81Q95 66 94 52Z',.26)+L('M70 40C82 45 89 56 91 70M70 48C77 55 80 63 81.6 72',M.cloth[2],1.2)+L('M71 36.4C84 38 91 49 94 60',M.cloth[0],1.1)+'</g>'+
+      kKonj(1)+
+      P('M44.6 57C47.6 51.6 52 57 59.6 56.4C66 56 68.6 49.6 73.6 52.4C77 55.6 75 61 68 61.4C60 62 47.6 64 44.6 57Z','leather','stroke-width="1.4"')+
+      // noga
+      P('M58 56C66 54 71 58 70 63C66 68 58 70 52 69L49 63C52 62 58 61 58 56Z','metal')+P('M50 66L59 68L60.6 80L54.6 81.4Z','metal')+P('M54.4 79.6L61 78.6L62 84.6Q56 87 45 86.4Q50 83.6 54.4 79.6Z','metal','stroke-width="1.4"')+L('M53.6 68L57 80',M.metal[2],.9)+P('M47 64L50 57.6L57.4 60.4L56 68L50 69Z','metal','stroke-width="1.3"')+C(52,63.6,1.5,M.gem,'stroke-width=".5"')+
+      // zadnja ruka diže glavu
+      ruka(72,40,82,50,90,43,3.2)+sjaj(90,27,15,.2)+'<g transform="translate(90 25.6) rotate(8) scale(.72) translate(-50 -38)">'+glava({puk:1})+P('M33 33.4Q31.6 10 50 10Q68.4 10 67 33.4L61 30.4L57 33L50 29.4L43 33L39 30.4Z','metal')+L('M50 11V28',M.trim[1],1.4)+hi('M38 23q1-7 6.6-9',1.8)+'</g>'+saka(89,42.4,1.15)+
+      // trup bez glave: plamen iz okovratnika
+      P('M47.6 34C55 29 66 29 72.4 34C74 43 71.4 49 68 54L69.6 61Q60 65.4 49.6 61L51.6 54C47.6 49 46.2 42 47.6 34Z','metal')+sh('M65 31L72.4 34C74 43 71.4 49 68 54L69.6 61Q66 62.8 62.4 63C66 52 68 41 65 31Z',.24)+'<g transform="translate(59.8 44) scale(.5) translate(-50 -64)">'+grudi+'</g>'+P('M50 54.6Q60 58.4 69.6 54.6L70 58.6Q60 62.4 49.6 58.6Z','leather','stroke-width="1"')+P('M57.4 55.6h5v4.6h-5z','trim','stroke-width=".8"')+
+      vatra(60,27.6,.86)+P('M49.6 27.6Q60 22 70.4 27.6L72 35Q60 41 48 35Z','metal','stroke-width="1.3"')+P('M52 28.6Q60 25 68 28.6Q60 32.6 52 28.6Z',PL,'stroke-width="1"')+L('M49.4 33.4Q60 38.8 70.6 33.4',M.trim[1],1.1)+
+      P('M64 36C70 31 79 34 79 43C73 45.6 67 44 64 36Z','metal','stroke-width="1.3"')+P('M72 35.4L80.6 28L78 39Z','metal','stroke-width="1"')+L('M66 37.6C71 35 76 38 77 42',M.trim[1],1)+
+      // mač u napadu
+      '<g class="wpn w-v"><g transform="rotate(-32 42 57)">'+P('M36 53L1 53.6L-9 57.4L1 60.8L36 61Z','metal','stroke-width="1.4"')+sh('M36 57.4H-9L1 60.8L36 61Z',.24)+L('M0 57.2H33',PL,1.5,'stroke-dasharray="4.4 2.6"')+P('M34.6 48.6H38.6V65.6H34.6Z','metal','stroke-width="1.2"')+P('M38.6 55.2H49V59.2H38.6Z','leather','stroke-width="1.1"')+C(50,57.2,2.2,M.gem,'stroke-width="1"')+'</g>'+saka(42.4,57,1.1)+'</g>'+ruka(64,40,60,54,47,56.4,3.2)+'</g>',
+    
+    s:// kopljanik: drevni stražar, koplje od kičme, poklopac sanduka kao štit i plamena kresta
+      stopala+karlica+kost(50,72,50,78,4)+grudi+
+      P('M35.6 72.4Q50 77.4 64.4 72.4L67.6 88L61.6 85.4L58 91.6L53.6 85.4L50 92L46.4 85.4L42 91.6L38.4 85.4L32.4 88Z','cloth')+sh('M58 75L64.4 72.4L67.6 88L61.6 85.4L59.6 89Z',.24)+P('M35 70.6Q50 75.4 65 70.6L65.6 76.4Q50 81 34.4 76.4Z','metal','stroke-width="1.2"')+rivets([[39,74.4],[44,75.6],[56,75.6],[61,74.4]])+C(50,75.6,3.4,M.gem,'stroke-width="1.1"')+C(49,74.6,.9,'#fff','stroke="none"')+
+      // koplje od pršljenova
+      '<g class="wpn w-s">'+L('M86 20V101',O,5)+L('M86 20V101',B[2],3)+[27,34,41,48,55,76,83,90,97].map(y=>P(`M82.6 ${y-2.2}L86 ${y-3}L89.4 ${y-2.2}L91 ${y+.6}L88.6 ${y+2.4}H83.4L81 ${y+.6}Z`,'skin','stroke-width="1"')).join('')+
+        P('M86-6L94 8L90 20H82L78 8Z','metal','stroke-width="1.4"')+sh('M86-6L94 8L90 20H86Z',.24)+L('M86 0V15',PL,1.5)+P('M80 18.6H92V23.4H80Z','trim','stroke-width="1.1"')+P('M89 25Q96 22 103 26L98 30L104 36Q96 34 89 36Z','cloth','stroke-width="1.1"')+saka(86,65.6)+'</g>'+ruka(63,57.6,71,71,83.6,66.6)+
+      dvije(X=>P(`M${X(44)} 52.6C${X(36)} 49 ${X(28)} 52 ${X(27.6)} 60C${X(33)} 63.4 ${X(40)} 62.6 ${X(43)} 59Z`,'metal','stroke-width="1.3"')+L(`M${X(41.6)} 58Q${X(35)} 60.6 ${X(30)} 58.4`,M.trim[1],1.1))+
+      // drevni šlem sa plamenom krestom, lobanja iza njega
+      P('M32 24C30 12 36 8 37 1C43 4 44-1 50-5C56-1 57 4 63 1C64 8 70 12 68 24Q50 8 32 24Z','fire')+P('M38 16C38 10 42 9 43 5C47 6 48 3 50 .6C52 3 53 6 57 5C58 9 62 10 62 16Q50 6 38 16Z',M.fire[0],'stroke="none" opacity=".8"')+glava()+
+      P('M32.6 47L33 31Q33 12.6 50 12.6Q67 12.6 67 31L67.4 47L62.4 51L63 36Q62 31 54.4 33.2L52 41L50 43L48 41L45.6 33.2Q38 31 37 36L37.6 51Z','metal')+sh('M56 13.6Q67 16 67 31L67.4 47L62.4 51L63 36Q62 31 57 32.6Q63 24 56 13.6Z',.22)+L('M36.6 48L35.6 35Q37.6 28.6 46.4 31.6L50 39L53.6 31.6Q62.4 28.6 64.4 35L63.4 48',M.trim[1],1.2)+L('M50 14V30',M.trim[1],1.5)+hi('M37 26q1.4-6.6 7.6-9',1.9)+
+      // štit: poklopac sanduka
+      P('M5.6 61L14 49H30L38.4 61L33 102H11Z','wood')+sh('M22 49H30L38.4 61L33 102H22Z',.16)+P('M9.6 62L16 53H28L34.4 62L29.6 98H14.4Z','wood','stroke-width="1.2"')+L('M18 54.6L17.6 96.6M26 54.6L26.4 96.6',M.wood[2],1)+L('M7.4 66L36.6 66M11 88H33',O,5)+L('M7.4 66L36.6 66M11 88H33',M.metal[1],3)+rivets([[11,66],[33,66],[14,88],[30,88]])+lob(22,75.6,1.9)+hi('M10 61l5-7.4',1.4),
+    
+    g:// topdžija: pogrebnik sa cilindrom, sanduk na točkovima ispaljuje goruće lobanje
+      '<g transform="translate(-17 0)">'+stopala+
+      P('M36 54Q50 47 64 54Q69 68 70 88L63.6 85.6L58.6 92L50 86L41.4 92L36.4 85.6L30 88Q31 68 36 54Z','cloth2')+sh('M60 51.6L64 54Q69 68 70 88L63.6 85.6L61 89Q66 68 60 51.6Z',.26)+'<g transform="translate(50 66) scale(.62) translate(-50 -64)">'+grudi+'</g>'+
+      P('M38.6 53L45.4 52L43.6 76L36.6 86Q35 68 38.6 53ZM61.4 53L54.6 52L56.4 76L63.4 86Q65 68 61.4 53Z','cloth2','stroke-width="1.2"')+L('M45 53.4L43.4 75.6M55 53.4L56.6 75.6',M.trim[1],1.2)+
+      glava({blag:1})+P('M43 59L50 62L57 59V66.4L50 63.6L43 66.4Z','cloth','stroke-width="1.1"')+C(57.8,38.4,6.4,'none',`stroke="${O}" stroke-width="3"`)+C(57.8,38.4,6.4,'none',`stroke="${M.trim[1]}" stroke-width="1.5"`)+L('M63.6 41.4Q66.6 47 64.6 53',M.trim[1],1)+
+      // cilindar
+      P('M36 24L34.6 1.6Q50-4 65.4 1.6L64 24Z','cloth2')+sh('M57-.8Q62 0 65.4 1.6L64 24H56Z',.26)+P('M35.6 17Q50 22 64.4 17L64 25H36Z','cloth','stroke-width="1.1"')+P('M27 25.4Q50 17 73 25.4Q68 32 50 28.6Q32 32 27 25.4Z','cloth2','stroke-width="1.4"')+hi('M39.4 4.6l.8 11',1.8)+lob(50,20,.9)+'</g>'+
+      // sanduk-top
+      '<g class="top-d">'+P('M47 92L92 87L96 95L50 101Z','wood')+L('M50 96L93 91',M.wood[2],.9)+
+      '<g transform="translate(71 74.6) rotate(-26)">'+P('M-29-8.6L13-14L28-8V8L13 14L-29 8.6Z','wood')+sh('M-29 2L28 1V8L13 14L-29 8.6Z',.22)+P('M-24-5.4L12-10L20-7L20 0L-24 0Z','wood','stroke-width="1"')+L('M-24 4H20',M.wood[2],1)+L('M-16-10V10M5-13.4V13.4',O,5.2,'style="stroke-linecap:butt"')+L('M-16-10V10M5-13.4V13.4',M.metal[1],3.2,'style="stroke-linecap:butt"')+rivets([[-16,-5],[-16,5],[5,-8],[5,8]])+P('M21.4-10.8L28-8V8L21.4 10.8Z',TAMA,'stroke-width="1.2"')+'<g transform="translate(29 0) rotate(26)">'+vatra(0,3,.7)+lob(0,0,1.55)+C(-3.1,-.8,1.2,PL,'stroke="none"')+C(3.1,-.8,1.2,PL,'stroke="none"')+'</g></g>'+
+      '<g transform="translate(67 91.4)">'+C(0,0,12.4,'wood')+C(0,0,8.4,TAMA,'stroke-width="1"')+[0,45,90,135].map(k=>{const a=9*Math.cos(k*Math.PI/180),b=9*Math.sin(k*Math.PI/180);return L(`M${a.toFixed(1)} ${b.toFixed(1)}L${(-a).toFixed(1)} ${(-b).toFixed(1)}`,B[1],2.3)}).join('')+C(0,0,12.4,'none',`stroke="${M.metal[1]}" stroke-width="2.2"`)+lob(0,.4,.95)+'</g>'+'</g>'+
+      // baklja od kosti
+      kost(57.6,62,68,33,3.2)+vatra(69.4,25,.68)+saka(60.2,55)+ruka(44.6,58.6,48,71,57.6,59,3)+
+      lob(87.4,100,1.35)+lob(98.6,98.6,1.6)
+    };
+    if(KOS[t])ART[t]=KOS[t];
+  }
   // bez postolja: ostaje samo blaga senka pod figurom
   const base=`<ellipse cx="50" cy="104.5" rx="28" ry="4.2" fill="#000" opacity=".3"/>`;
   // tanke unutrašnje linije, a spoljna kontura ostaje jaka: ispod se isti lik iscrta debljom linijom, pa viri samo rub
@@ -5819,8 +6213,9 @@ gvatra(84,46)+
 }
 // okvir crteža po vrsti: od vrha te figure do dna postolja (uz malo mjesta za pokret), da svaka ide do ivice polja
 function okvir(t){const vrh={p:0,n:2,b:-12,r:-8,q:3,k:-4,v:-7,s:-5,g:-3}[t]??-8,a=(115-vrh)*1.03;return `${50-a/2} ${115-a} ${a} ${a}`}
+const TOKKES={}; // svaki lik se nacrta jednom, pa se koristi gotov crtež
 function tokSVG(t,c){
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="em t-${t}" viewBox="${okvir(t)}" width="348" height="390">${drawChar(t,c)}</svg>`;
+  return TOKKES[t+c]||(TOKKES[t+c]=`<svg xmlns="http://www.w3.org/2000/svg" class="em t-${t}" viewBox="${okvir(t)}" width="348" height="390">${drawChar(t,c)}</svg>`);
 }
 function emTex(t,c){
   const key=t+c;if(EMTEX[key])return EMTEX[key];
@@ -5844,7 +6239,7 @@ startUp();
 </script>
 <script>
 /* Boje (gradijenti) figura imaju isti id u svakom SVG-u, a pregledač uzima prvi na stranici. Ako je prvi u sakrivenoj prodavnici, figure ostanu prozirne, zato stoji jedna uvijek aktivna kopija na samom početku stranice. */
-document.body.insertAdjacentHTML('afterbegin','<svg id="gdefs" aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden">'+['w','b'].map(c=>(tokSVG('p',c).match(/<defs>[\s\S]*?<\/defs>/g)||[]).join('')).join('')+'</svg>');
+document.body.insertAdjacentHTML('afterbegin','<svg id="gdefs" aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden">'+['w','b','s'].map(c=>(tokSVG('p',c).match(/<defs>[\s\S]*?<\/defs>/g)||[]).join('')).join('')+'</svg>');
 </script>
 <script>
 /* kraj partije: zastava pada, pobjednički kralj slavi, a po ekranu lete zlatnici (bijeli) ili zelene iskre (crni) */
@@ -5895,7 +6290,7 @@ function confetti(cv,kind){
 }
 function open(over){
   close();const k=over==='d'?'d':over,box=document.createElement('div');box.id='win';box.className=k;
-  const who=over==='w'?'Belo kraljevstvo slavi!':over==='b'?'Goblini su osvojili tvrđavu!':'Nijedno kraljevstvo nije palo.';
+  const who=over!=='d'?{w:'Kraljevstvo slavi pobedu!',b:'Goblini su osvojili tvrđavu!',s:'Kosturi su osvojili tvrđavu!'}[vl(over)]:'Nijedno kraljevstvo nije palo.';
   const kr=(()=>{if(!rangira())return null;const bod=rangStanje().bod,iN=rangOd(bod),iO=S.napredak?S.napredak[0]:iN,staro=Math.max(0,bod-(S.nagrada||0)),
     pc=(b,i)=>RANG[i+1]?Math.max(0,Math.min(100,Math.round(100*(b-RANG[i].od)/(RANG[i+1].od-RANG[i].od)))):100;
     return{bod,iN,dalje:RANG[iN+1],p0:pc(staro,iO),p1:pc(bod,iN),prekid:iO!==iN}})();
@@ -5903,7 +6298,7 @@ function open(over){
   const zn=over==='b'?-1:1,stavke=(S.stavke||[['Osnova',Math.abs(S.nagrada||0)]]).slice();
   {const zbir=stavke.reduce((a,x)=>a+x[1],0),manje=zbir-Math.abs(S.nagrada||0);if(over==='b'&&manje>0)stavke.push(['Ne ide ispod nule',-manje])}
   const kada=rangira()&&over!=='d'?900+stavke.length*800:0; // traka ranga kreće kad se sve sabere
-  box.innerHTML=`<div class="zraci"></div><canvas></canvas><div class="kutija"><div class="junak">${tokSVG('k',over==='b'?'b':'w')}</div><h2>${over==='d'?'Remi!':'Pobeda!'}</h2><p>${who}</p>${over==='d'&&!S.why?'':`<p class="zasto">${krajPartije()[0]}</p>`}${rangira()?`<p class="zasto"><b id="zbir">${over==='d'?'Remi: poeni ostaju isti':'0 poena'}</b></p>${over==='d'?'':`<div class="stavke">${stavke.map(([n,v],i)=>`<div><span>${n}</span><b>${i?(v*zn>0?'+':'−'):zn<0?'−':''}${Math.abs(v)}</b></div>`).join('')}</div>`}<div class="hb-put"><div class="hb-traka"><i id="krt" style="width:${kr.p0}%"></i><b>${kr.bod}${kr.dalje?' / '+kr.dalje.od:''} poena</b></div></div>${S.eko&&S.eko.kr?`<div class="dob-kr${S.eko.kr===1?'':' puno'}"><span><i></i><img src="${window.krBela?window.krBela():''}" alt="Beli kristal"></span><b>${S.eko.kr===1?'Dobio si beli kristal!':'Skladište je puno, kristal propada'}</b>${S.eko.kr===1?'<small>čeka te na strani Kristali</small>':''}</div>`:''}`:''}<button data-a="new">⚔ Nova partija</button><button class="tiho" data-a="look">👁 Pogledaj tablu</button><button class="tiho" data-a="menu">☰ Meni</button></div>`;
+  box.innerHTML=`<div class="zraci"></div><canvas></canvas><div class="kutija"><div class="junak">${tokSVG('k',vl(over==='b'?'b':'w'))}</div><h2>${over==='d'?'Remi!':'Pobeda!'}</h2><p>${who}</p>${over==='d'&&!S.why?'':`<p class="zasto">${krajPartije()[0]}</p>`}${rangira()?`<p class="zasto"><b id="zbir">${over==='d'?'Remi: poeni ostaju isti':'0 poena'}</b></p>${over==='d'?'':`<div class="stavke">${stavke.map(([n,v],i)=>`<div><span>${n}</span><b>${i?(v*zn>0?'+':'−'):zn<0?'−':''}${Math.abs(v)}</b></div>`).join('')}</div>`}<div class="hb-put"><div class="hb-traka"><i id="krt" style="width:${kr.p0}%"></i><b>${kr.bod}${kr.dalje?' / '+kr.dalje.od:''} poena</b></div></div>${S.eko&&S.eko.kr?`<div class="dob-kr${S.eko.kr===1?'':' puno'}"><span><i></i><img src="${window.krBela?window.krBela():''}" alt="Beli kristal"></span><b>${S.eko.kr===1?'Dobio si beli kristal!':'Skladište je puno, kristal propada'}</b>${S.eko.kr===1?'<small>čeka te na strani Kristali</small>':''}</div>`:''}`:''}<button data-a="new">⚔ Nova partija</button><button class="tiho" data-a="look">👁 Pogledaj tablu</button><button class="tiho" data-a="menu">☰ Meni</button></div>`;
   document.body.appendChild(box);confetti(box.querySelector('canvas'),k);
   {const tr=box.querySelector('#krt');if(tr&&kr){tr.style.transition='width 1.6s ease-out';
     setTimeout(()=>{tr.style.width=(kr.prekid?100:kr.p1)+'%'},500+kada);
@@ -6119,6 +6514,7 @@ const takeState=m=>{const d=clean(m.d);if(!d||!d.S||!Array.isArray(d.S.b))return
 const onData=m=>{if(!ONL||!m||typeof m.t!=='string')return;
   if(m.t==='state'){const menu=document.getElementById('menu');if(menu&&!ONL.inGame){menu.className=''}ONL.inGame=true;takeState(m)}
   else if(m.t==='lock'){ONL.locked=!!m.lock;render()}
+  else if(m.t==='voj'&&ONL.me==='w'){ONL.gost=m.v==='w'||m.v==='s'?m.v:'b';S.voj=novaVojska(ONL.gost);render();pushState(true)}
   else if(m.t==='rematch'&&ONL.me==='w')rematch();
   else if(m.t==='duel'){const a=clean(m.a),p=S.b[a.fr[0]][a.fr[1]],q=S.b[a.to[0]][a.to[1]];if(p&&q){ONL.defending=true;startDuel(a,p,q)}}
   else if(m.t==='hide'||m.t==='shot'){const v=m.v|0,f=waiters[m.t];if(f){delete waiters[m.t];f(v)}else inbox[m.t]=v}
@@ -6127,7 +6523,7 @@ const onData=m=>{if(!ONL||!m||typeof m.t!=='string')return;
 const lost=()=>{if(!ONL)return;ONL.pukla=true;ONL.conn=null;ONL.ready=false;ONL.locked=false;if(ONL.defending){ONL.defending=false;duelOn=false;document.getElementById('duel').classList.remove('on')}chip()};
 const wire=conn=>{ONL.conn=conn;
   conn.on('data',onData);conn.on('close',()=>{if(ONL&&ONL.conn===conn)lost()});conn.on('error',()=>{if(ONL&&ONL.conn===conn)lost()});
-  if(ONL.me==='w'){ONL.ready=true;ONL.inGame=true;const m=document.getElementById('menu');if(m)m.className='';MENU=false;render();pushState(true)}
+  if(ONL.me==='w'){ONL.ready=true;ONL.inGame=true;const m=document.getElementById('menu');if(m)m.className='';MENU=false;render();pushState(true)}else send({t:'voj',v:mojaVojska()});
   chip()};
 const leave=()=>{if(!ONL)return;send({t:'bye'});ONL=null;try{peer&&peer.destroy()}catch(_){}peer=null;flip();chip()};
 const fresh=()=>{starting=true;document.getElementById('mode').value='2';newGame();starting=false;ucitaj()};
