@@ -474,6 +474,8 @@ body:not([data-tabla=mermer])[data-tabla] #topbar[data-s] :is(#shrink,#vreme) .s
 .gkap{background:radial-gradient(circle at 35% 30%,#efffc8,#8dff2e 45%,#2c7a10);box-shadow:0 0 12px 3px #8dff2e99}
 .gmrlja{background:radial-gradient(circle,#c8ff7acc 0 18%,#6fe01c99 40%,transparent 68%)}
 .sq.otr .tok{filter:saturate(.5) drop-shadow(0 0 7px #8dff2e)}
+.sq.mrz::after{content:"";position:absolute;inset:6%;border-radius:50%;background:repeating-linear-gradient(45deg,#e8d3a0 0 2px,transparent 2px 9px),repeating-linear-gradient(-45deg,#e8d3a0 0 2px,transparent 2px 9px);border:3px solid #7a5526;pointer-events:none;z-index:4;transform:translateZ(calc(var(--bs)/8*.5)) rotateZ(calc(var(--rz,0deg)*-1)) rotateX(calc(var(--rx,52deg)*-1))}
+.gmreza{position:absolute;box-sizing:border-box;border-radius:50%;background:repeating-linear-gradient(45deg,#e8d3a0 0 2px,transparent 2px 9px),repeating-linear-gradient(-45deg,#e8d3a0 0 2px,transparent 2px 9px);border:3px solid #7a5526;pointer-events:none;z-index:9;translate:0 0}
 .tunsc{background:linear-gradient(#4a2f1a,#1d120a);border:3px solid #1d1008;border-radius:12px;padding:14px;text-align:center}
 .tunlik{width:84px;margin:0 auto 10px}.tunlik svg{width:100%;height:auto}
 .tunr{display:flex;gap:14px;justify-content:center}
@@ -813,12 +815,12 @@ const gobStart=s=>each(s,p=>{if(gob(s,p)&&p.t!=='g')p.cd=GCD[p.t]});
 const GI={
  p:{a:'Krađa',h:['<b>Krađa</b>: uzmi susednom protivniku spremnu moć ili čekanje i daj svojoj figuri','Sedne na svog topa pored sebe: <b>Topdžija</b>'],n:['Spremnu moć protivnik gubi i puni ispočetka. Ako još čeka, tvoja figura čeka toliko manje, a njemu ostaje isto']},
  n:{a:'Tunel',h:['<b>Tunel</b>: skoči uz rupu na starom i novom polju; tvoje figure prolaze kroz njega','<b>Na kralja</b>: propadne pod zemlju i bira jedan od dva tunela','Skoči na lovca pored sebe: <b>Vitez</b>'],n:['Tunel traje 10 poteza, prolaz je jedan potez na prazan drugi ulaz']},
- b:{a:'Otrov',h:['<b>Otrov</b>: mlaz preko 3 polja po dijagonali; svi protivnici na njima ne mogu da se miču 2 svoja poteza','<b>Odbije se od zida</b> i nastavi','<b>Gađa kralja</b> sa spremnom moći: dvoboj sa zamcima'],n:['Otrov doseže i preko figura, ali ne truje kralja']},
+ b:{a:'Otrov',h:['<b>Otrov</b>: mlaz preko 3 polja po dijagonali; svi protivnici na njima ne mogu da se miču 2 svoja poteza','<b>Gađa kralja</b> sa spremnom moći: dvoboj sa zamcima'],n:['Otrov doseže i preko figura, ali ne truje kralja']},
  r:{a:'Lepljiva bomba',h:['<b>Lepljiva bomba</b>: nanišani kao topom; pogođena figura eksplodira posle 2 svoja poteza'],n:['Eksplozija uništi sve jedno polje okolo, i tvoje; kralju ruši blok','Pogođeni sa spremnom moći može da skine bombu (to mu je potez)']},
- q:{a:'Prokletstvo',h:['<b>Prokletstvo</b>: protivničku figuru do 2 polja pretvori u pešaka','<b>Uzmi kralja</b>: kad stoji pravo do njega'],n:['Ne deluje na kralja i kraljicu','Sa kraljem ide samo 1 polje']},
- k:{a:'Kraljevska dreka',h:['<b>Dreka</b>: protivničke figure pored njega odlete u stranu, na prvo prazno polje u tom smeru'],n:['Ako nemaju kud, ostaju','Stoji na kuli od 4 bloka']},
+ q:{a:'Prokletstvo',h:['<b>Prokletstvo</b>: protivničku figuru do 2 polja pretvori u pešaka','<b>Uzmi kralja</b>: kad stoji pravo do njega'],n:['Ne deluje na kralja i kraljicu','Kad pretvoreni pešak pogine, u shop ide kao lik koji je bio pre','Sa kraljem ide samo 1 polje']},
+ k:{a:'Kraljevska dreka',h:['<b>Dreka</b>: protivničke figure pored njega odlete u stranu, na prvo prazno polje u tom smeru'],n:['Ako nemaju kud, ostaju; pešak tada odleti i na slobodno polje sa strane','Stoji na kuli od 4 bloka']},
  v:{a:'Juriš vepra',h:['<b>Juriš</b>: do 3 polja ukoso, gazi sve na putu, i svoje','<b>Na kralja</b>: ruši mu blok i staje ispred','<b>Rastavljanje</b>: lovac ostaje, konj ide pored'],n:['Štit zaustavlja juriš']},
- s:{a:'Zamka',h:['<b>Zamka</b>: baci je na prazno polje do 2 polja; protivnik koji stane na nju strada'],n:['Jedna zamka po Kopljaniku, vidi se na tabli','Kralj ne može da stane na nju']},
+ s:{a:'Mreža',h:['<b>Mreža</b>: baci je na protivnika do 2 polja i privuci ga pored sebe','Uhvaćeni ne može da se pomeri svoj sledeći potez'],n:['<b>Na kralja</b>: mini igra, povuci prstom ili mišem i baci mrežu na kralja koji trči. Pogodak: ubod kopljem i kralj gubi blok kule, niko se ne pomera','Ne deluje na zaštićene figure','Ako pored Kopljanika nema slobodnog polja, može samo na figuru koja je već pored njega']},
  g:{a:'Katapult',h:['<b>Katapult</b>: nanišani i baci svog pešaka; protivnik na tom polju strada, a pešak ostaje tu','<b>Rastavljanje</b> na topa i pešaka'],n:['Top ostaje sam. Kod promašaja ništa se ne dešava','Na kralja: ruši blok, a pešak padne ispred kule']}};
 const abName=p=>gob(S,p)?GI[p.t].a:INFO[p.t].a;
 const odmah=p=>gob(S,p)?p.t==='k':p.t==='q'; // moć bez biranja mete
@@ -828,6 +830,9 @@ const tudjaZamka=(s,col,r,c)=>zamke(s).some(z=>z.c!==col&&z.r===r&&z.x===c);
 // kome pešak može da da ukradeno: svoje figure koje još čekaju
 const krPrima=(s,r,c)=>{const p=s.b[r][c],out=[];each(s,(q,y,x)=>{if(q.c===p.c&&q!==p&&q.cd>0)out.push([y,x])});return out};
 const najPrima=(s,r,c)=>krPrima(s,r,c).sort((a,b)=>{const v=([y,x])=>{const q=s.b[y][x];return(q.t==='k'?4:VAL[q.t])+q.cd*.1};return v(b)-v(a)})[0];
+// kuda mreža privuče figuru sa (y,x): ako je već pored Kopljanika ostaje, inače na najbliže slobodno polje pored njega
+function mrezaPolje(s,r,c,y,x){if(Math.max(Math.abs(y-r),Math.abs(x-c))<=1)return[y,x];const q=s.b[y][x],d=([a,b])=>(a-y)**2+(b-x)**2;
+  return ALL.map(([u,v])=>[r+u,c+v]).filter(([a,b])=>inb(a,b)&&!s.b[a][b]&&!HOLE(s,a,b)&&!drekaPromo(s,q,a)).sort((a,b)=>d(a)-d(b))[0]}
 function gobTargets(s,r,c){
   const p=s.b[r][c],out=[],spr=p.cd===0;
   const uz=f=>{for(const[dr,dc]of ALL){const y=r+dr,x=c+dc;if(inb(y,x))f(s.b[y][x],y,x)}};
@@ -841,7 +846,7 @@ function gobTargets(s,r,c){
     case'g':if(spr)for(const[dr,dc]of ORTH)for(let y=r+dr,x=c+dc;inb(y,x);y+=dr,x+=dc){const q=s.b[y][x];if(!HOLE(s,y,x)&&(!q||(q.c!==p.c&&!q.sh&&(!q.cap||q.t==='k')))&&!((!q||q.t!=='k')&&s.stage<2&&y===(p.c==='w'?s.lim[0]:s.lim[1])))out.push([y,x])}break;
     case'v':if(spr)for(const[dr,dc]of DIAG)for(let k=1;k<=3;k++){const y=r+dr*k,x=c+dc*k;if(!inb(y,x)||HOLE(s,y,x))break;const q=s.b[y][x];
         if(q&&(q.sh||(q.t==='k'&&q.c===p.c)))break;out.push([y,x]);if(q&&q.t==='k')break}break;
-    case's':if(spr)for(let y=r-2;y<=r+2;y++)for(let x=c-2;x<=c+2;x++)if(inb(y,x)&&!s.b[y][x]&&!HOLE(s,y,x)&&!zamke(s).some(z=>z.r===y&&z.x===x))out.push([y,x]);break;
+    case's':if(spr)for(let y=r-2;y<=r+2;y++)for(let x=c-2;x<=c+2;x++){const q=inb(y,x)&&s.b[y][x];if(q&&q.c!==p.c&&!q.sh&&!q.cap&&(q.t==='k'||mrezaPolje(s,r,c,y,x)))out.push([y,x])}break;
     case'q':if(spr&&!heldKing(s,p))for(let y=r-2;y<=r+2;y++)for(let x=c-2;x<=c+2;x++){const q=inb(y,x)&&s.b[y][x];
         if(q&&q.c!==p.c&&!'kqp'.includes(q.t)&&!q.sh&&!q.cap&&!(s.stage<2&&y===(q.c==='w'?s.lim[0]:s.lim[1])))out.push([y,x])}break;
     case'k':if(spr&&drekaMete(s,r,c).length)out.push([r,c]);break;
@@ -849,13 +854,21 @@ function gobTargets(s,r,c){
   return out;
 }
 // koga dreka može da odbaci: [odakle, kuda]
-function drekaMete(s,r,c){const p=s.b[r][c],out=[];for(const[dr,dc]of ALL){const y=r+dr,x=c+dc;if(!inb(y,x))continue;const q=s.b[y][x];
-  if(!q||q.c===p.c||q.t==='k'||q.sh)continue;
-  for(let k=1;;k++){const ny=y+dr*k,nx=x+dc*k;if(!inb(ny,nx))break;if(s.b[ny][nx]||HOLE(s,ny,nx)||(q.t==='p'&&s.stage<2&&ny===(q.c==='w'?s.lim[0]:s.lim[1])))continue;out.push([[y,x],[ny,nx]]);break}}
+function drekaMete(s,r,c){const p=s.b[r][c],out=[],zaglavljeni=[];for(const[dr,dc]of ALL){const y=r+dr,x=c+dc;if(!inb(y,x))continue;const q=s.b[y][x];
+  if(!q||q.c===p.c||q.t==='k'||q.sh)continue;let ima=false;
+  for(let k=1;;k++){const ny=y+dr*k,nx=x+dc*k;if(!inb(ny,nx))break;if(s.b[ny][nx]||HOLE(s,ny,nx)||drekaPromo(s,q,ny))continue;out.push([[y,x],[ny,nx]]);ima=true;break}
+  if(!ima&&q.t==='p')zaglavljeni.push([y,x,dr,dc])}
+  // pešak koji pravo nema kud odleti na slobodno polje pored sebe, po mogućstvu dalje od kralja; na svoj poslednji red samo ako mora
+  for(const[y,x,dr,dc]of zaglavljeni){const q=s.b[y][x],ocjena=([ny,nx])=>(drekaPromo(s,q,ny)?-100:0)+Math.max(Math.abs(ny-r),Math.abs(nx-c))*10+(ny-y)*dr+(nx-x)*dc;
+    const polja=ALL.map(([u,v])=>[y+u,x+v]).filter(([ny,nx])=>inb(ny,nx)&&!s.b[ny][nx]&&!HOLE(s,ny,nx)&&!out.some(([,t])=>t[0]===ny&&t[1]===nx)).sort((a,b)=>ocjena(b)-ocjena(a));
+    if(polja[0])out.push([[y,x],polja[0]])}
   return out}
+const drekaPromo=(s,q,y)=>q.t==='p'&&s.stage<2&&y===(q.c==='w'?s.lim[0]:s.lim[1]);
+// šta od poginule figure ide u shop. bio = šta je figura bila pre Prokletstva, bioP = to isto za pešaka koji sedi na topu
+function uGroblje(s,q){const t=q.bio||q.t,d=s.dead[q.c];if(t==='v')d.push('n','b');else if(t==='g')d.push('r',q.bioP||'p');else if(t!=='k')d.push(t==='s'?'p':t)}
 // uklanjanje figure koju nije pojela druga figura (zamka, bomba): poeni idu vlasniku
 function gobUbij(s,r,c,owner,kt){const q=s.b[r][c];s.b[r][c]=null;
-  if(q.t==='v')s.dead[q.c].push('n','b');else if(q.t==='g')s.dead[q.c].push('r','p');else s.dead[q.c].push(q.t==='s'?'p':q.t);
+  uGroblje(s,q);
   if(s.fx)s.fx.push({r,c,t:'dead',g:q.t,col:q.c},{r,c,t:'boom'});
   if(q.c!==owner){const n=ptValue(kt,q.t);s.pts[owner]+=n}
   return nm(q)}
@@ -870,7 +883,7 @@ function eksplozija(s,r,c){const own=s.b[r][c].bo,kr=[],palo=[];s.b[r][c].bn=0;
   pustiKralja(s);return'💣 Bomba je eksplodirala'+(palo.length?': '+palo.join(', '):'')}
 // kraj poteza: otrov popušta, bombe otkucavaju, tuneli se zatrpavaju
 function gobKrajPoteza(s){
-  each(s,p=>{if(p.c===s.turn){if(p.pz>0){p.pz--;p.fz=p.pz>0}else p.fz=false}});
+  each(s,p=>{if(p.c===s.turn){if(p.pz>0){p.pz--;p.fz=p.pz>0;if(!p.pz)delete p.mr}else p.fz=false}});
   if(s.tun)s.tun=s.tun.map(t=>({...t,n:t.n-1})).filter(t=>t.n>0&&!gone(s,...t.a)&&!gone(s,...t.b));
   if(s.zam)s.zam=s.zam.filter(z=>!gone(s,z.r,z.x));
   const pale=[];each(s,(p,r,c)=>{if(p.c===s.turn&&p.bn>0&&--p.bn===0)pale.push([p,r,c])});
@@ -890,11 +903,13 @@ function gobApply(s,a,p,F,award,go){
       if(q)go();else{s.b[tr][tc]=p;s.b[fr][fc]=null}
       s.tun=tuneli(s).filter(t=>t.by!==p.id).concat({c:p.c,by:p.id,a:[fr,fc],b:[tr,tc],n:HOLE_TURNS+1});F({r:fr,c:fc,t:'warp'});break}
     case'b':{const dr=Math.sign(tr-fr),dc=Math.sign(tc-fc),pog=[];let end=null;
-      for(let k=1;k<=3&&inb(fr+dr*k,fc+dc*k);k++){const y=fr+dr*k,x=fc+dc*k,o=s.b[y][x];end=[y,x];if(o&&o.c!==p.c&&o.t!=='k'&&!o.sh&&!o.cap){o.pz=2;o.fz=true;pog.push(nm(o))}}
+      for(let k=1;k<=3&&inb(fr+dr*k,fc+dc*k);k++){const y=fr+dr*k,x=fc+dc*k,o=s.b[y][x];end=[y,x];if(o&&o.c!==p.c&&o.t!=='k'&&!o.sh&&!o.cap){o.pz=2;o.fz=true;delete o.mr;pog.push(nm(o))}}
       F({t:'otrov',from:[fr,fc],to:end});msg+=` → otrovan: ${pog.join(', ')}`;break}
-    case'q':msg+=` → ${nm(q)} je sada pešak`;q.t='p';q.cd=cdOf(s,q);delete q.bc;F({r:tr,c:tc,t:'promo'});break;
+    case'q':msg+=` → ${nm(q)} je sada pešak`;q.bio=q.bio||q.t;q.t='p';q.cd=cdOf(s,q);delete q.bc;F({r:tr,c:tc,t:'promo'});break;
     case'k':for(const[[y,x],[ny,nx]]of drekaMete(s,fr,fc)){const o=s.b[y][x],hk=o.t==='q'?heldKing(s,o):null;if(hk)s.b[hk[0]][hk[1]].cap=false;s.b[ny][nx]=o;s.b[y][x]=null;if(o.t==='v')o.bc=(ny+nx)%2}F({t:'dreka',from:[fr,fc]});break;
-    case's':s.zam=zamke(s).filter(z=>z.by!==p.id).concat({c:p.c,by:p.id,r:tr,x:tc});F({r:tr,c:tc,t:'warp'});break;
+    case's':{if(q.t==='k'){F({t:'mreza',from:[fr,fc],to:[tr,tc],kraj:[tr,tc]});msg+=' → uhvaćen i proboden: '+udarKralja(s,tr,tc);break}const[y,x]=mrezaPolje(s,fr,fc,tr,tc),hk=q.t==='q'?heldKing(s,q):null;if(hk)s.b[hk[0]][hk[1]].cap=false;
+      if(y!==tr||x!==tc){s.b[y][x]=q;s.b[tr][tc]=null;if(q.t==='v')q.bc=(y+x)%2}
+      if(!q.pz){q.pz=1;q.mr=true}q.fz=true;F({t:'mreza',from:[fr,fc],to:[tr,tc],kraj:[y,x]});msg+=` → ${nm(q)} je u mreži`;break}
     case'v':{const dr=Math.sign(tr-fr),dc=Math.sign(tc-fc);let y=fr,x=fc;
       for(let k=1;k<=Math.abs(tr-fr)&&!s.over;k++){const ny=fr+dr*k,nx=fc+dc*k,o=s.b[ny][nx];
         if(o&&o.t==='k'){msg+=' → '+udarKralja(s,ny,nx);break}
@@ -905,7 +920,7 @@ function gobApply(s,a,p,F,award,go){
       if(q&&q.t==='k'){msg+=' → '+udarKralja(s,tr,tc);const dr=Math.sign(tr-fr),dc=Math.sign(tc-fc),slob=([y,x])=>inb(y,x)&&!s.b[y][x]&&!HOLE(s,y,x);
         at=[[tr-dr,tc-dc],...ALL.map(([u,v])=>[tr+u,tc+v])].find(slob)}
       else if(q)ubij(tr,tc);
-      p.t='r';if(at){s.b[at[0]][at[1]]=mkV(s,'p',p.c);F({r:at[0],c:at[1],t:'warp'})}else s.dead[p.c].push('p');break}
+      p.t='r';const bio=p.bioP;delete p.bioP;if(at){s.b[at[0]][at[1]]={...mkV(s,'p',p.c),bio};F({r:at[0],c:at[1],t:'warp'})}else s.dead[p.c].push(bio||'p');break}
   }
   return msg;
 }
@@ -917,14 +932,14 @@ function apply(s,a){
   if(a.k==='u'){p.bn=0;p.cd=cdOf(s,p);return `${nm(p)} skida bombu`}
   const F=o=>{if(o.t==='dead'||o.t==='die'){o.kc=p.c;o.kt=p.t}if(s.fx)s.fx.push(o)}; // kc, kt: ko je ubio (za efekat ubistva)
   // poeni: manja figura koja pojede jaču dobija više poena nego jača koja pojede istu figuru
-  const award=q=>{if(!q||q.t==='k')return 0;if(q.t==='v')s.dead[q.c].push('n','b');else if(q.t==='g')s.dead[q.c].push('r','p');else s.dead[q.c].push(q.t==='s'?'p':q.t);if(q.c===p.c)return 0;const n=ptValue(p.t,q.t);s.pts[p.c]+=n;return n};
+  const award=q=>{if(!q||q.t==='k')return 0;uGroblje(s,q);if(q.c===p.c)return 0;const n=ptValue(p.t,q.t);s.pts[p.c]+=n;return n};
   const go=()=>{const q=s.b[tr][tc];s.b[tr][tc]=p;s.b[fr][fc]=null;if(q){const pn=award(q);msg+=` i uzima ${nm(q)}${pn?` (+${pn} poena)`:''}`;F({r:tr,c:tc,t:'dead',g:q.t,col:q.c});if(q.t==='k')s.over=p.c}};
   if(a.k==='t'){const kg=s.b[tr][tc];kg.cap=true;kg.by=p.id;p.cd=INFO.q.cd;F({r:tr,c:tc,t:'warp'});return `${nm(p)} prisvaja ${nm(kg)}`}
   if(a.k==='l'){const kg=s.b[tr][tc];kg.cap=false;F({r:tr,c:tc,t:'warp'});return `${nm(p)} pušta ${nm(kg)}`} // puštanje troši potez
   if(a.k==='d'){ // rastavljanje: kod Viteza lovac ostaje a konj ide na susjedno polje; kod Topdžije pešak silazi
     if(p.t==='v'){const who=nm(p),lovac=mkV(s,'b',p.c);p.t='n';p.cd=cdOf(s,p);lovac.cd=cdOf(s,lovac);s.b[fr][fc]=lovac;s.b[tr][tc]=p;
       msg=`${who} se rastavlja: ${nm(p)} odlazi`}
-    else{const who=nm(p),np=mkV(s,'p',p.c);p.t='r';p.cd=cdOf(s,p);np.cd=cdOf(s,np);s.b[tr][tc]=np;
+    else{const who=nm(p),np=mkV(s,'p',p.c);np.bio=p.bioP;delete p.bioP;p.t='r';p.cd=cdOf(s,p);np.cd=cdOf(s,np);s.b[tr][tc]=np;
       msg=`${who} se rastavlja: ${nm(np)} silazi`}
     F({r:fr,c:fc,t:'warp'})
   }else if(a.k==='m'){
@@ -938,7 +953,7 @@ function apply(s,a){
     msg=`${nm(p)}: ${gob(s,p)?GI[p.t].a:INFO[p.t].a}`;
     if(p.t!=='v'&&p.t!=='s'&&!gob(s,p))F({t:'moc',pt:p.t,col:p.c,from:[fr,fc],to:[tr,tc]}); // strijela i koplje imaju svoj let
     switch(p.t){
-      case'p':{const m=s.b[tr][tc];if(m&&m.t==='r'&&m.c===p.c){m.cd=p.cd<=0||m.cd<=0?0:cdOf(s,{t:'g',c:p.c});m.t='g';prenesi(p,m);s.b[fr][fc]=null;F({r:tr,c:tc,t:'promo'});msg=`${nm(p)} je sjeo za top: Topdžija!`}else go();break}
+      case'p':{const m=s.b[tr][tc];if(m&&m.t==='r'&&m.c===p.c){m.cd=p.cd<=0||m.cd<=0?0:cdOf(s,{t:'g',c:p.c});m.t='g';m.bioP=p.bio;prenesi(p,m);s.b[fr][fc]=null;F({r:tr,c:tc,t:'promo'});msg=`${nm(p)} je sjeo za top: Topdžija!`}else go();break}
       case'n':{const m=s.b[tr][tc];if(a.kick||m.c!==p.c||m.t!=='b'){ // udarac kopitom (bez oznake kick, svoj lovac znaci Vitez)
         const polja=kickSpots(s,fr,fc,tr,tc),[y,x]=a.dest||polja[Math.random()*polja.length|0]||[];
         const hk=m.t==='q'?heldKing(s,m):null;if(hk)s.b[hk[0]][hk[1]].cap=false; // udarena kraljica ispusti kralja, samo ona odleti
@@ -1010,7 +1025,7 @@ function outcomes(s,a){
   const p=s.b[a.fr[0]][a.fr[1]],q=s.b[a.to[0]][a.to[1]],s1=clone(s);
   if(a.k==='a'&&p&&p.t==='n'&&gob(s,p)&&q&&q.t==='k'){const miss=clone(s),m=miss.b[a.fr[0]][a.fr[1]];m.cd=cdOf(s,p);apply(s1,a);return[[.5,s1],[.5,miss]]}
   if(a.k==='a'&&p&&p.t==='n'&&!gob(s,p)&&q&&(a.kick||q.c!==p.c||q.t!=='b')){const polja=kickSpots(s,a.fr[0],a.fr[1],a.to[0],a.to[1]);if(polja.length)return polja.map(d=>{const x=clone(s);apply(x,{...a,dest:d});return[1/polja.length,x]})}
-  if(a.k==='a'&&p&&p.t==='s'&&q&&q.t==='k'){const miss=clone(s);miss.b[a.fr[0]][a.fr[1]].cd=INFO.s.cd;apply(s1,a);return[[SPEAR_AI,s1],[1-SPEAR_AI,miss]]}
+  if(a.k==='a'&&p&&p.t==='s'&&q&&q.t==='k'){const miss=clone(s);miss.b[a.fr[0]][a.fr[1]].cd=cdOf(s,p);apply(s1,a);return[[SPEAR_AI,s1],[1-SPEAR_AI,miss]]}
   if(p&&q&&q.c!==p.c&&((a.k==='m'&&(((p.t==='b'||p.t==='p')&&q.t==='n')||((p.t==='b'||p.t==='v')&&q.t==='k')))||(a.k==='a'&&p.t==='v'&&q.t==='k'&&!gob(s,p)))){
     const isK=q.t==='k',pr=1/(isK?(q.cs||3):2),miss=clone(s);
     if(isK&&(p.t!=='v'||a.k==='a')){miss.b[a.fr[0]][a.fr[1]].cd=cdOf(s,p);if(q.tw>0)s1.b[a.fr[0]][a.fr[1]].cd=cdOf(s,p)}
@@ -1180,13 +1195,41 @@ ${baklja(24.500)}${baklja(75.500)}
 <g stroke="${O}" stroke-width="1.3" stroke-linejoin="round" fill="#4e8f3e"><path d="M1 97Q-1 89 6 90Q8 83 14 87Q21 85 21 92Q25 94 22 97Z"/><path d="M99 97Q101 89 94 90Q92 83 86 87Q79 85 79 92Q75 94 78 97Z"/><path d="M6 91q3-3 6 0M94 91q-3-3-6 0" fill="none" stroke="#8fc46a"/></g>
 <g stroke="${O}" stroke-width="1.3">
 </g></svg>`})();
+// goblinski dvorac: koplja od balvana, krive kule, lobanja nad kapijom i zelena vatra
+const GCASTLE=(()=>{const O='#140c06';
+  const gr=(id,a,b,c)=>'<linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="'+a+'"/><stop offset=".5" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>';
+  let kolje='';[[21,38],[28,31],[35,40],[65,40],[72,31],[79,38],[42,36],[50,33],[58,36]].forEach(([x,y],i)=>{kolje+=`<path d="M${x-3.8} 94V${y+9}L${x+(i%2?1:-1)} ${y}L${x+3.8} ${y+9}V94Z" fill="url(#zg-d)"/><path d="M${x-1} ${y+14}v18M${x+1.5} ${y+40}v12" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".8"/>`});
+  const lobanja=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M-8 -1Q-8 -10 0 -10Q8 -10 8 -1L5 3V7H-5V3Z" fill="#e8dfc4"/><circle cx="-3.5" cy="-1" r="2.3" fill="#140c06" stroke="none"/><circle cx="3.5" cy="-1" r="2.3" fill="#140c06" stroke="none"/><circle cx="-3.5" cy="-1" r="1" fill="#a6ff5a" stroke="none"/><circle cx="3.5" cy="-1" r="1" fill="#a6ff5a" stroke="none"/><path d="M-2 7V4M2 7V4" fill="none" stroke-width=".8"/></g>`;
+  const kula=(x,n)=>`<g transform="rotate(${n*4} ${x+11} 94)"><path d="M${x+1} 36H${x+21}L${x+23} 94H${x-1}Z" fill="url(#zg-k)"/>
+<path d="M${x+2} 50h7v6h-7zM${x+12} 63h8v6h-8zM${x+3} 80h9v7h-9z" fill="#4d5a3a" stroke-width=".8"/><path d="M${x+1} 45L${x+21} 60M${x+21} 45L${x+1} 60" fill="none" stroke="#3a2413" stroke-width="2"/>
+<path d="M${x-4} 31H${x+26}V39H${x-4}Z" fill="url(#zg-d)"/><path d="M${x-4} 31l-5-5M${x+26} 31l5-5M${x-3} 36h-7M${x+25} 36h7" fill="none" stroke="#c9bd9a" stroke-width="1.8"/>
+<path d="M${x-5} 31Q${x+6} 22 ${x+11+n*7} 3Q${x+15} 22 ${x+27} 31L${x+20} 29L${x+16} 33L${x+10} 29L${x+4} 33L${x} 29Z" fill="url(#zg-r)"/><path d="M${x+5} 20l6 3M${x+8} 24l-2 4M${x+17} 22l-3 4" fill="none" stroke="#e8dfc4" stroke-width=".8"/>
+<path d="M${x+11+n*7} 3v-7" fill="none"/><path d="M${x+11+n*7} -4q${n*7}-2 ${n*13} 2l${-n*5} 2l${n*3} 4q${-n*6}-3 ${-n*11}-1Z" fill="#5f8a2a" stroke-width="1"/>
+<circle cx="${x+11}" cy="47" r="7" fill="url(#zg-l)" stroke="none"/><ellipse cx="${x+11}" cy="47" rx="3.6" ry="4.4" fill="#c4ff6a"/><path d="M${x+11} 43v9" fill="none" stroke-width="1"/></g>`;
+  const krilo=(cls,d,x,hx)=>`<g class="${cls}"><path d="${d}" fill="url(#zg-d)" stroke="${O}" stroke-width="1.4"/><path d="M${x} 94V60M${x+6} 94V56" stroke="#2e1c0c" stroke-width=".9" fill="none"/><path d="M${cls==='dl'?'32 68L49 72M32 86L49 82':'68 68L51 72M68 86L51 82'}" stroke="#4a4438" stroke-width="3" fill="none"/><circle cx="${hx}" cy="77" r="2.4" fill="none" stroke="#e8dfc4" stroke-width="1.6"/></g>`;
+  const baklja=x=>`<circle cx="${x}" cy="64" r="10" fill="url(#zg-l)" stroke="none"/><path d="M${x-1.5} 68h3l-.7 9h-1.6Z" fill="#c9bd9a" stroke-width=".9"/><path d="M${x} 57q6 5 3 10q-3 2-6 0q-2-3 0-6q.5 2 2 1q-1-3 1-5Z" fill="#6fd12a" stroke-width=".9"/><path d="M${x} 62q2.5 3 0 5q-2.5-2 0-5Z" fill="#eaffb0" stroke="none"/>`;
+  return `<svg viewBox="0 0 100 100"><defs>${gr('zg-d','#9a6a34','#6d4420','#3c240f')}${gr('zg-k','#8d9a70','#66734e','#3d4730')}${gr('zg-r','#8a4aa0','#5c2a78','#36164c')}<radialGradient id="zg-l"><stop offset="0" stop-color="#b6ff4a" stop-opacity=".8"/><stop offset="1" stop-color="#b6ff4a" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="50" cy="108" rx="54" ry="5" fill="#000" opacity=".4"/>
+<g stroke="${O}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M-3 108L1 99Q4 94 12 94H88Q96 94 99 99L103 108Q50 112 -3 108Z" fill="#4a3d2c"/><path d="M1 99Q4 94 12 94H88Q96 94 99 99Q90 103 80 99Q68 103 56 100Q42 104 28 100Q14 104 1 99Z" fill="#566b26"/><ellipse cx="14" cy="104" rx="9" ry="2.6" fill="#8ddc2e" stroke-width=".8"/><circle cx="17" cy="102" r="1.6" fill="#c4ff6a" stroke-width=".6"/>
+${kolje}<path d="M19 60L81 56M19 63L81 59" fill="none" stroke="#c9a66a" stroke-width="1.4"/>
+${kula(3,-1)}${kula(75,1)}
+<path d="M26 94V70A24 24 0 0 1 74 70V94H68V70A18 18 0 0 0 32 70V94Z" fill="url(#zg-k)"/>
+<path d="M29 80h3M29 68l3 1M34 59l3 3M50 47v5M66 59l-3 3M71 68l-3 1M71 80h-3" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1"/>
+<path d="M32 94V70A18 18 0 0 1 68 70V94Z" fill="#0d1406"/><path d="M36 94q7-6 14-2q8-4 14 2Z" fill="#6fd12a" stroke="none" opacity=".75"/></g>
+<g class="horse" data-y="58" data-w="36"></g>
+${krilo('dl','M32 94V70A18 18 0 0 1 50 52V94Z',38,46)}${krilo('dr','M68 94V70A18 18 0 0 0 50 52V94Z',56,54)}
+<g stroke="${O}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M42 44Q30 44 28 33Q35 40 44 38ZM58 44Q70 44 72 33Q65 40 56 38Z" fill="#e8dfc4"/>${lobanja(50,45,1.15)}
+${baklja(24.5)}${baklja(75.5)}
+<path d="M27 94H73L76 98H24Z" fill="url(#zg-d)"/>
+<path d="M4 98l3-13l4 12M11 99l5-10l2 10M96 98l-3-13l-4 12M89 99l-5-10l-2 10" fill="#c9bd9a"/>${lobanja(90,103,.6)}</g></svg>`})();
 const cap=c=>c==='w'?'Beli':'Crni';
 function startDuel(a,p,q){
   duelOn=true;sel=null;mode='move';render();
-  const att=p.c,def=q.c,aiA=isAI(att),aiD=isAI(def),isK=q.t==='k',N=isK?(q.cs||3):2,AN=INFO[p.t].n,UN=isK?'Kralj':'Konj',UE=isK?'👑':'🐴',PA=isK?'zamak':'štalu',PLOC=isK?'zamku':'štali',PICON=isK?(def==='w'?CASTLE:CASTLE.replaceAll('#c92f28','#7a38a8').replaceAll('#8a1a18','#45196a')):BARN,rnd=()=>Math.floor(Math.random()*N);
+  const att=p.c,def=q.c,aiA=isAI(att),aiD=isAI(def),isK=q.t==='k',N=isK?(q.cs||3):2,AN=INFO[p.t].n,UN=isK?'Kralj':'Konj',UE=isK?'👑':'🐴',PA=isK?'zamak':'štalu',PLOC=isK?'zamku':'štali',PICON=isK?(vl(def)==='b'?GCASTLE:vl(def)==='w'?CASTLE:CASTLE.replaceAll('#c92f28','#7a38a8').replaceAll('#8a1a18','#45196a')):BARN,rnd=()=>Math.floor(Math.random()*N);
   const ov=$('duel'),box=$('duelbox'),net=ONL?(ONL.me===att?'att':'def'):null;
   const show=(title,sub,cls,cb)=>{
-    box.innerHTML=`<h2>${title}</h2><p>${sub}</p><div class="dscene"><div class="sky">${STALA_BG}<i class="cloud c1"></i><i class="cloud c2"></i></div><div class="stalls ${cls}" style="grid-template-columns:repeat(${isK?Math.min(3,N):N},1fr);max-width:${isK?Math.min(3,N)*185:N*240}px;margin:0 auto">${Array.from({length:N},(_,i)=>i).map(i=>`<button class="stall" data-i="${i}"><span class="sn">${i+1}</span>${PICON}</button>`).join('')}</div><div class="ground"></div>${isK?'<div class="ograda-n"></div>':''}<i class="drv l">${STALA_DRV}</i><i class="drv d">${STALA_DRV}</i><div id="dgun" class="gun"><b>${tokSVG(p.t,p.c)}</b></div><div id="dfx"></div></div><div id="dres"></div>`;    box.classList.add('stalla');ov.classList.add('on');box.querySelectorAll('.stall').forEach(b=>{b.onclick=()=>cb(+b.dataset.i)});
+    box.innerHTML=`<h2>${title}</h2><p>${sub}</p><div class="dscene"><div class="sky">${STALA_BG}<i class="cloud c1"></i><i class="cloud c2"></i></div><div class="stalls ${cls}" style="grid-template-columns:repeat(${isK?Math.min(3,N):N},1fr);max-width:${isK?Math.min(3,N)*185:N*240}px;margin:0 auto">${Array.from({length:N},(_,i)=>i).map(i=>`<button class="stall" data-i="${i}"><span class="sn">${i+1}</span>${PICON}</button>`).join('')}</div><div class="ground"></div>${isK?'<div class="ograda-n"></div>':''}<i class="drv l">${STALA_DRV}</i><i class="drv d">${STALA_DRV}</i><div id="dgun" class="gun"><b>${tokSVG(p.t,vl(p.c))}</b></div><div id="dfx"></div></div><div id="dres"></div>`;    box.classList.add('stalla');ov.classList.add('on');box.querySelectorAll('.stall').forEach(b=>{b.onclick=()=>cb(+b.dataset.i)});
   };
   const reveal=(hide,shot)=>{SFX.arrow();setTimeout(()=>SFX[hide===shot?'hit':'whiff'](),700);
     const hit=hide===shot,st=[...box.querySelectorAll('.stall')],sc=box.querySelector('.dscene'),fx=$('dfx');
@@ -1419,6 +1462,86 @@ function startSpear(a,p,q){
   requestAnimationFrame(frame);
 }
 
+/* ---- goblinski Kopljanik: mreža na kralja koji trči u daljini ---- */
+function startMreza(a,p,q){
+  duelOn=true;sel=null;mode='move';render();
+  const ov=$('duel'),box=$('duelbox'),ai=isAI(p.c),mob=innerWidth<=520&&innerHeight>innerWidth;
+  const H=mob?640:380,KY=mob?250:165,SY=H-54,SX=260,IDEAL=1.2,LET=750,O='#1d1008';
+  box.classList.add('koplje');
+  box.innerHTML=`<h2>Mreža na kralja</h2><p>${ai?`Računar (${cap(p.c).toLowerCase()}) baca mrežu na tvog kralja…`:'Povuci prstom ili mišem nagore, u smeru u kojem mreža treba da leti, i pusti. Što brže povučeš, to dalje leti. Kralj trči, gađaj malo ispred njega.'}</p><canvas id="mrcv" width="520" height="${H}" style="width:100%;display:block;touch-action:none;border-radius:10px;cursor:grab"></canvas><div id="mrres"></div>`;
+  ov.classList.add('on');
+  const cv=$('mrcv'),g=cv.getContext('2d'),os=Math.max(2,Math.min(3,devicePixelRatio||1));
+  cv.width=520*os;cv.height=H*os;g.scale(os,os);
+  const t0=performance.now(),faza=Math.random()*9;
+  // trči levo-desno, sa neujednačenim korakom
+  const kx=t=>{const u=(t-t0)/1000+faza;return 260+Math.sin(u*1.5)*165+Math.sin(u*3.7)*22};
+  let trag=null,flight=null,kraj=0,hit=false,zasto='';
+  const dot=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*520/b.width,y:(e.clientY-b.top)*H/b.height,t:performance.now()}};
+  const baci=(x,y,pogodak,razlog)=>{flight={x,y,at:performance.now()};hit=pogodak;zasto=razlog;trag=null;SFX.whoosh()};
+  // brzina povlačenja (px platna po ms) daje domet; idealna doseže tačno do kralja
+  const povuceno=(vx,vy)=>{const v=Math.hypot(vx,vy);if(vy>=0||v<.15)return false;
+    const d=Math.min(2.8,v)/IDEAL*(SY-KY),x=SX+vx/v*d,y=Math.max(30,SY+vy/v*d),at=performance.now(),
+      dy=y-KY,pog=Math.abs(x-kx(at+LET))<=44&&Math.abs(dy)<=46;
+    baci(x,y,pog,pog?'':dy>46?'Preslabo':dy<-46?'Prejako':'Pored njega');return true};
+  if(!ai){
+    cv.onpointerdown=e=>{if(flight||!e.isPrimary)return;trag=[dot(e)];SFX.creak();try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+    cv.onpointermove=e=>{if(trag&&e.isPrimary){trag.push(dot(e));if(trag.length>60)trag.shift()}};
+    cv.onpointercancel=()=>{trag=null};
+    cv.onpointerup=e=>{if(!e.isPrimary||!trag||flight)return;const k=dot(e);trag.push(k);
+      // brzina iz poslednjih 120 ms povlačenja
+      let i=trag.length-2;while(i>0&&k.t-trag[i].t<120)i--;const s0=trag[i],dt=Math.max(16,k.t-s0.t);
+      if(!povuceno((k.x-s0.x)/dt,(k.y-s0.y)/dt))trag=null};
+  }else setTimeout(()=>{if(!cv.isConnected)return;const win=Math.random()<SPEAR_AI,x=kx(performance.now()+LET)+(win?0:(Math.random()<.5?-1:1)*(80+Math.random()*50));baci(x,KY,win,win?'':'Pored njega')},1400);
+  const elipsa=(x,y,rx,ry,f,w)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fillStyle=f;g.fill();if(w){g.strokeStyle=O;g.lineWidth=w;g.stroke()}};
+  const lik=(pts,f,w=2)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f;g.fill();g.strokeStyle=O;g.lineWidth=w;g.stroke()};
+  const mreza=(x,y,r,rot,sq=1)=>{g.save();g.translate(x,y);g.scale(1,sq);g.rotate(rot);
+    g.save();g.beginPath();g.arc(0,0,r,0,7);g.clip();g.lineWidth=Math.max(1,r*.05);g.strokeStyle='#f0dcaa';
+    for(let i=-r;i<=r;i+=r/3.2){g.beginPath();g.moveTo(i-r,-r);g.lineTo(i+r,r);g.moveTo(i+r,-r);g.lineTo(i-r,r);g.stroke()}g.restore();
+    g.beginPath();g.arc(0,0,r,0,7);g.strokeStyle=O;g.lineWidth=Math.max(3,r*.14);g.stroke();g.strokeStyle='#a8793a';g.lineWidth=Math.max(1.5,r*.08);g.stroke();
+    for(let i=0;i<8;i++){const u=i*Math.PI/4;elipsa(Math.cos(u)*r,Math.sin(u)*r,Math.max(2,r*.11),Math.max(2,r*.11),'#8f9aa8',1.5)}g.restore()};
+  const pozadina=now=>{const nb=g.createLinearGradient(0,0,0,KY);nb.addColorStop(0,'#1c1438');nb.addColorStop(.6,'#4b2f72');nb.addColorStop(1,'#b7d36a');g.fillStyle=nb;g.fillRect(0,0,520,H);
+    g.fillStyle='#ffffffaa';for(let i=0;i<30;i++)g.fillRect((i*97)%520,(i*47)%(KY-60),2,2);elipsa(430,52,24,24,'#e4f4c4',2);elipsa(422,46,6,6,'#c4dc96');
+    lik([[-5,KY],[70,KY-70],[130,KY-30],[220,KY-95],[310,KY-28],[400,KY-82],[470,KY-34],[525,KY-60],[525,KY]],'#392a5c');
+    const zm=g.createLinearGradient(0,KY-6,0,H);zm.addColorStop(0,'#6f8f34');zm.addColorStop(1,'#2e3d18');g.fillStyle=zm;g.fillRect(0,KY-6,520,H-KY+6);
+    g.strokeStyle=O;g.lineWidth=2;g.beginPath();g.moveTo(0,KY-6);g.lineTo(520,KY-6);g.stroke();
+    elipsa(SX,KY+26,250,16,'#c9a46a66');for(let x=14;x<520;x+=46){lik([[x,KY-6],[x,KY-22],[x+4,KY-28],[x+8,KY-22],[x+8,KY-6]],'#6d4420',1.5)}
+    g.fillStyle='#c4ff6a';for(let i=0;i<9;i++){const x=(i*131+Math.sin(now/900+i)*20)%520,y=KY+40+(i*53)%Math.max(1,H-KY-60);g.fillRect(x,y,2,2)}};
+  const kralj=(x,now,stoji,trese,pao)=>{const y=KY+22,s=cnSlika('k',q.c);elipsa(x,y,28,6,'#00000066');
+    if(!s.ok)return;const h=82,k=h/(s.b-s.t),korak=stoji?0:Math.abs(Math.sin(now/90))*7,nagib=stoji?0:Math.sign(kx(now+60)-x)*.14;
+    g.save();g.translate(x+trese,y-korak);g.rotate(pao||nagib);g.drawImage(s.cv,-s.cx*k,-s.b*k,s.w*k,s.h*k);g.restore()};
+  const koplje=(x,y,tx,ty)=>{const an=Math.atan2(ty-y,tx-x),L=Math.hypot(tx-x,ty-y);g.save();g.translate(x,y);g.rotate(an);
+    lik([[0,-3],[L-14,-3],[L-14,3],[0,3]],'#8a5a2b',1.5);lik([[L,0],[L-18,-9],[L-14,0],[L-18,9]],'#cfd5e2',1.5);lik([[L-22,-3],[L-34,-12],[L-28,-2]],'#6fd12a',1);g.restore()};
+  const frame=now=>{
+    if(!cv.isConnected)return;
+    pozadina(now);
+    const t=flight?Math.min(1,(now-flight.at)/LET):0,since=kraj?(now-kraj)/1000:0;
+    const stigao=flight&&t>=1,uhvacen=stigao&&hit,x=uhvacen?flight.x:kx(now);
+    const ubod=uhvacen?Math.min(1,Math.max(0,(since-.55)/.22)):0,udar=ubod>=1?Math.max(0,1-(since-.77)/.5):0;
+    kralj(x,now,uhvacen,udar*Math.sin(since*60)*6+(uhvacen&&since<.55?Math.sin(since*30)*3:0),uhvacen&&q.tw<=0&&ubod>=1?Math.min(1.5,(since-.77)*4):0);
+    if(flight){
+      const fx=SX+(flight.x-SX)*t,fy=SY+(flight.y-SY)*t-Math.sin(t*Math.PI)*70,dub=(SY-(SY+(flight.y-SY)*t))/(SY-KY),r=Math.max(22,70-30*dub);
+      if(!stigao)mreza(fx,fy,r*(.55+.45*Math.min(1,t*3)),t*9);
+      else if(hit){mreza(x,KY-16,46,0,1.05)}
+      else mreza(flight.x,Math.max(KY-40,flight.y),Math.max(22,70-30*dub),0,.45);
+      if(uhvacen&&since>.55){const px=x-150+120*ubod,py=KY+150-160*ubod;koplje(px-110,py+105,px,py)
+        if(ubod>=1){g.save();g.translate(x-28,KY-10);g.globalAlpha=udar;g.fillStyle='#ffe27a';g.beginPath();for(let i=0;i<16;i++){const u=i*Math.PI/8,d=i%2?14:36;g.lineTo(Math.cos(u)*d,Math.sin(u)*d)}g.fill();g.restore()}}
+      if(stigao&&!kraj){kraj=now;gotovo()}
+      if(kraj&&since>(hit?1:.2)){const y=mob?H*.72:H*.74;g.fillStyle=hit?'#eab63a':'#b9a992';g.beginPath();g.roundRect(100,y-40,320,80,16);g.fill();g.strokeStyle=O;g.lineWidth=5;g.stroke();
+        g.textAlign='center';g.textBaseline='middle';g.fillStyle=hit?'#8a1a18':'#3a2a1c';g.font='900 36px Georgia';g.fillText(hit?'UHVAĆEN!':'PROMAŠAJ',260,y-8);
+        g.fillStyle='#2a1606';g.font='700 16px Georgia';g.fillText(hit?(q.tw>0?'Kralj gubi blok kule':'Kralj je pao!'):zasto,260,y+23)}
+    }else{
+      mreza(SX+Math.sin(now/300)*4,SY,40,Math.sin(now/500)*.3,.8);
+      if(trag&&trag.length>1){g.strokeStyle='#fff6c8cc';g.lineWidth=5;g.lineCap='round';g.beginPath();trag.forEach((d,i)=>i?g.lineTo(d.x,d.y):g.moveTo(d.x,d.y));g.stroke()}
+      else if(!ai){const u=(now/900)%1;g.globalAlpha=1-u;lik([[SX,SY-70-u*60],[SX-16,SY-48-u*60],[SX+16,SY-48-u*60]],'#fff6c8');g.globalAlpha=1}
+    }
+    requestAnimationFrame(frame)};
+  const gotovo=()=>{SFX[hit?'hit':'whiff']();if(hit){setTimeout(()=>{SFX.tup();if(q.tw>0)SFX.stone()},770);setTimeout(()=>SFX.fanfara(),1100)}else setTimeout(()=>SFX.tuga(),350);
+    setTimeout(()=>{if(!cv.isConnected)return;const close=()=>{ov.classList.remove('on');box.classList.remove('koplje');duelOn=false;doAct(a,{spear:true,mreza:true,hit})};
+      $('mrres').innerHTML=`<p style="margin:10px 0;font-size:16px">${hit?(q.tw>0?`Kralj je proboden i gubi blok kule (ostalo ${q.tw-1}).`:'Kralj je bio na podu — igra je gotova!'):'Mreža je promašila. Kralj je preživeo.'}</p>${ai?'':'<button class="pw" id="mrok">Nastavi</button>'}`;
+      if(ai)setTimeout(close,1800);else $('mrok').onclick=close},hit?1500:700)};
+  requestAnimationFrame(frame);
+}
+
 /* ---- rušenje table ---- */
 const SH_AT=[50,70,90,110,130,150,170];var MOC={cd:new Map(),t:new Map(),n:0}; // posle koliko poteza po igraču se ruši; sedmo rušenje odnosi sva preostala polja
 const gone=(s,r,c)=>r<s.lim[0]||r>s.lim[1]||c<s.lim[2]||c>s.lim[3];
@@ -1430,7 +1553,7 @@ const shLast=s=>{const a=shAxis(s)*2;return s.lim[a+1]-s.lim[a]<2}; // ovo ruše
 function shDoomed(s,r,c){if(gone(s,r,c))return false;const a=shAxis(s);return shLast(s)||(a?c===s.lim[2]||c===s.lim[3]:r===s.lim[0]||r===s.lim[1])}
 function shrink(s){
   const axis=shAxis(s),F=o=>{if(s.fx)s.fx.push(o)},lost=[],kings=[],dead=[];
-  const kill=(r,c)=>{const q=s.b[r][c];if(q.t==='v')s.dead[q.c].push('n','b');else if(q.t==='g')s.dead[q.c].push('r','p');else if(q.t!=='k')s.dead[q.c].push(q.t==='s'?'p':q.t);
+  const kill=(r,c)=>{const q=s.b[r][c];uGroblje(s,q);
     F({r,c,t:'dead',g:q.t,col:q.c});lost.push(nm(q));s.b[r][c]=null};
   const last=shLast(s);
   // kad nestanu sva polja pobjeđuje onaj čiji kralj ima više blokova, pa jača vojska i poeni
@@ -3893,7 +4016,7 @@ const HELP={ // [kretanje, [moći], [dobro je znati]]
   s:['1 polje u bilo kom smeru',['<b>Ubod</b> na susedno polje ili 2 polja pravo, ostane na mestu','<b>Koplje na kralja</b>: pogodi centar mete'],['Između mora biti prazno polje']]};
 function helpHTML(p){const g=gob(S,p),[move,pk,nk]=HELP[p.t],pow=g?GI[p.t].h:pk,note=g?GI[p.t].n:nk,ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   return`<div class="help"><section><h5>🚶 Kretanje</h5><p>${move}</p></section><section><h5>✨ Moć</h5>${ul(pow)}</section><section><h5>💡 Dobro je znati</h5>${ul(note)}</section>
-  <p class="hcd">⏳ Posle upotrebe moći figura mora da se pomeri <b>${cdOf(S,p)}×</b>.${p.pz?' Otrovana!':p.fz?' ❄ Zaleđena!':''}${p.sh?' 🛡 Zaštićena.':''}</p><button class="allrules">📜 Sva pravila</button></div>`}
+  <p class="hcd">⏳ Posle upotrebe moći figura mora da se pomeri <b>${cdOf(S,p)}×</b>.${p.mr?' U mreži!':p.pz?' Otrovana!':p.fz?' ❄ Zaleđena!':''}${p.sh?' 🛡 Zaštićena.':''}</p><button class="allrules">📜 Sva pravila</button></div>`}
 function openRules(){const m=$('menu');m.className='on pauza';rulesPage(m,()=>{m.className=''})}
 const RULES_CSS=`
   .help{margin:8px 0;border-top:2px solid #b8934f;font-size:14px;line-height:1.4}
@@ -4940,7 +5063,7 @@ function act(a){
   if(a.k==='a'){const p0=S.b[a.fr[0]][a.fr[1]];if(topovska(p0)&&isAI(p0.c)){const n=aiShot(a),q0=S.b[n.to[0]][n.to[1]];if(!q0||q0.c!==p0.c||n===a)a=n}}
   if(a.k==='m'){const p=S.b[a.fr[0]][a.fr[1]],q=S.b[a.to[0]][a.to[1]];if(p&&q&&q.c!==p.c&&(((p.t==='b'||p.t==='p')&&q.t==='n')||((p.t==='b'||p.t==='v')&&q.t==='k')))return startDuel(a,p,q)}
   if(a.k==='a'){const p=S.b[a.fr[0]][a.fr[1]],q=S.b[a.to[0]][a.to[1]];if(p&&q&&p.t==='v'&&!gob(S,p)&&q.t==='k'&&q.c!==p.c)return startDuel(a,p,q)}
-  if(a.k==='a'){const p=S.b[a.fr[0]][a.fr[1]],q=S.b[a.to[0]][a.to[1]];if(p&&q&&p.t==='s'&&q.t==='k'&&q.c!==p.c)return startSpear(a,p,q)}
+  if(a.k==='a'){const p=S.b[a.fr[0]][a.fr[1]],q=S.b[a.to[0]][a.to[1]];if(p&&q&&p.t==='s'&&q.t==='k'&&q.c!==p.c)return(gob(S,p)?startMreza:startSpear)(a,p,q)}
   if(a.k==='a'&&vsAI&&!ONL&&!aiAll){const p=S.b[a.fr[0]][a.fr[1]];if(topovska(p)&&isAI(p.c))return cnAiGledaj(a)}
   doAct(a,null);
 }
@@ -4951,7 +5074,7 @@ function doAct(a,duel){
   forced=null;ptMode=null;ptType=null;S.fx=[];let msg;trailFor=null;const gam=(()=>{const p1=S.b[a.fr[0]][a.fr[1]],q1=S.b[a.to[0]][a.to[1]];return a.k==='m'&&p1&&(p1.t==='k'||p1.t==='q')&&q1&&q1.t==='n'&&q1.c!==p1.c?p1.c:null})();const tgtK=!!(S.b[a.to[0]][a.to[1]]&&S.b[a.to[0]][a.to[1]].t==='k');
   {const p0=S.b[a.fr[0]][a.fr[1]];if(a.k==='a'&&p0&&p0.t==='b'&&!gob(S,p0)){abTargets(S,a.fr[0],a.fr[1]);const tr=BPATH[a.to[0]*8+a.to[1]];if(tr)trailFor={id:p0.id,tr}}}
   if(duel&&!duel.spear&&!duel.hit&&tgtK){const kq=S.b[a.to[0]][a.to[1]];if(kq&&kq.cs>1)kq.cs--} // promašaj uništava zamak: kralj ostaje bez njega
-  if(duel&&duel.spear){if(duel.hit)msg=apply(S,a)+(duel.tunel?' (kralj je zatrpan!)':' (koplje u centar!)');else{const k=S.b[a.fr[0]][a.fr[1]];k.cd=cdOf(S,k);msg=duel.tunel?`${nm(k)} kopa tunel — kralj se izvukao`:`${nm(k)} baca koplje — promašaj`}}
+  if(duel&&duel.spear){if(duel.hit)msg=apply(S,a)+(duel.tunel?' (kralj je zatrpan!)':duel.mreza?'':' (koplje u centar!)');else{const k=S.b[a.fr[0]][a.fr[1]];k.cd=cdOf(S,k);msg=duel.mreza?`${nm(k)} baca mrežu — kralj se izmakao`:duel.tunel?`${nm(k)} kopa tunel — kralj se izvukao`:`${nm(k)} baca koplje — promašaj`}}
   else if(duel&&!duel.hit)msg=`${nm(S.b[a.fr[0]][a.fr[1]])} puca u ${tgtK?'zamak':'štalu'} ${duel.shot+1} — promašaj, ${tgtK?'kralj':'konj'} je preživeo`;
   else if(duel&&tgtK&&S.b[a.to[0]][a.to[1]].tw>0){ // pogodak lovca u pravi zamak: kralju se ruši blok kule, igra se ne završava
     const kq=S.b[a.to[0]][a.to[1]];kq.tw--;S.fx.push({r:a.to[0],c:a.to[1],t:'boom'});
@@ -5436,7 +5559,7 @@ function mocFx(bd,e,lv){
     const put=(e.put&&e.put.length>1?e.put:[e.from,e.to]).map(F.xy).filter(Boolean),n=put.length-1;
     if(lv===2){for(let i=0;i<n;i++){const k=i*110;F.let(put[i],put[i+1],a,.6,150,k);F.sjaj(put[i+1],b,.9,450,k+110)}}
     else if(lv===3){for(let i=0;i<n;i++){const k=i*110,ug=deg(put[i],put[i+1]);F.rez(put[i+1],ug+90,i%2?a:s,1.5,380,k+60);F.vetar(put[i],put[i+1],b,3,450,k);F.zvezde(put[i+1],4,s,.7,.2,600,k+100)}}
-    else{const html=tokSVG('b',e.col);for(let i=0;i<=n;i++)F.avatar(put[i],html,i%2?a:s,650,i*110,(put[Math.min(n,i+1)][0]-put[i][0])*.3,(put[Math.min(n,i+1)][1]-put[i][1])*.3);
+    else{const html=tokSVG('b',vl(e.col));for(let i=0;i<=n;i++)F.avatar(put[i],html,i%2?a:s,650,i*110,(put[Math.min(n,i+1)][0]-put[i][0])*.3,(put[Math.min(n,i+1)][1]-put[i][1])*.3);
       for(let i=0;i<n;i++)F.snop(put[i],put[i+1],a,.4,700,i*110);
       const q=put[n];F.stub(q,s,900,n*110);F.snop([q[0]-w*1.6,q[1]],[q[0]+w*1.6,q[1]],s,.3,700,n*110+60);F.zvezde(q,10,s,1.5,.26,900,n*110+80);F.ember(q,10,a,1.2,900,n*110)}}
   else if(t==='r')mocVatra(F,doo,lv,e.col,0);
@@ -5515,6 +5638,15 @@ function flyDreka(bd,f){
   try{SFX.fanfara()}catch(_){}
 }
 // goblinski lovac: mlaz otrova preko sva tri polja, na svakom ostane zelena mrlja
+// mreža doleti do žrtve, pa je zajedno s njom dovuče do Kopljanika
+function flyMreza(bd,f){
+  const sq=(r,c)=>bd.querySelector(`.sq[data-r="${r}"][data-c="${c}"]`),a=sq(...f.from),b=sq(...f.to),k=sq(...f.kraj);if(!a||!b||!k)return;
+  const w=a.offsetWidth,sred=e=>[e.offsetLeft+w/2,e.offsetTop+w/2],A=sred(a),B=sred(b),C=sred(k),e=document.createElement('i');
+  e.className='gmreza';e.style.cssText=`left:${A[0]-w/2}px;top:${A[1]-w/2}px;width:${w}px;height:${w}px`;bd.appendChild(e);MOC_ZIVI.add(e);
+  const u=p=>`translate(${p[0]-A[0]}px,${p[1]-A[1]}px)`;
+  e.animate([{transform:u(A)+' scale(.3) rotate(0deg)'},{transform:u(B)+' scale(1.25) rotate(360deg)',offset:.4},{transform:u(B)+' scale(.95) rotate(360deg)',offset:.55},{transform:u(C)+' scale(.95) rotate(360deg)'}],{duration:900,easing:'ease-in-out',fill:'both'}).onfinish=()=>{MOC_ZIVI.delete(e);e.remove()};
+  try{SFX.whoosh()}catch(_){}
+}
 function flyOtrov(bd,f){
   const sq=(r,c)=>bd.querySelector(`.sq[data-r="${r}"][data-c="${c}"]`),a=sq(...f.from),b=sq(...f.to);if(!a||!b)return;
   const n=Math.abs(f.to[0]-f.from[0]),w=a.offsetWidth,sred=e=>[e.offsetLeft+w/2,e.offsetTop+w/2],A=sred(a),B=sred(b),T=170*n+120;
@@ -5592,7 +5724,7 @@ function render(){
     for(const t of tuneli(S))for(const u of[t.a,t.b])if(u[0]===r&&u[1]===c)inner+=`<i class="gtun ${t.c}" title="Tunel"></i>`;
     for(const t of zamke(S))if(t.r===r&&t.x===c)inner+=`<i class="gzam ${t.c}" title="Zamka"></i>`;
     if(p&&p.bn>0)inner+=`<i class="gbomb" title="Lepljiva bomba">${p.bn}</i>`;
-    if(p){if(p.sh)cl+=' sh';if(p.pz)cl+=' otr';else if(p.fz)cl+=' fz';
+    if(p){if(p.sh)cl+=' sh';if(p.mr)cl+=' mrz';else if(p.pz)cl+=' otr';else if(p.fz)cl+=' fz';
       {const prije=MOC.cd.get(p.id),sad=Date.now();if(prije>0&&p.cd<0)MOC.t.set(p.id,[sad,' kup']);else if(prije!==undefined&&prije!==0&&p.cd===0)MOC.t.set(p.id,[sad,'']);MOC.cd.set(p.id,p.cd);const[kad,boja]=MOC.t.get(p.id)||[0,''],od=sad-kad;if(od<900)inner+=`<i class="sjaj${boja}" style="--sk:-${od}ms"></i>`} // crveno: upravo kupljena; zlatno: spremna // bljesak kad figura dobije moć
       inner+=`<i class="shd" data-id="${p.id}"></i><span class="tok ${p.c} ${p.t==='v'||p.t==='g'?'vz':''} ${p.cd===0&&p.c===S.turn&&!S.over?'rdy':''}" data-id="${p.id}">${tokSVG(p.t,vl(p.c))}<span class="bd ${p.cd===0?'rdy':''}">${p.cd<=0?'✦':p.cd}</span>${p.t==='k'?`<span class="twr${p.tw?'':' z'}" title="Kula: ${p.tw} od 4 bloka">${p.tw?[3,2,1,0].map(i=>`<i class="${i<p.tw?'on':''}"></i>`).join(''):'☠'}</span>`:''}</span>`}
     if(has(mv,r,c)){if(p)cl+=' cap';else inner+='<span class="dot"></span>'}
@@ -5612,7 +5744,7 @@ function render(){
   bd.onmouseleave=()=>bd.querySelectorAll('.linija').forEach(x=>x.classList.remove('hov'));
   MOC_ZIVI.forEach(e=>bd.appendChild(e));
   for(const f of fx)if(f.t==='arrow')flyArrow(bd,f.col?{...f,lv:mocNivo(f.col,'v'),col:vl(f.col)}:f);else if(f.t==='spear')flySpear(bd,f.col?{...f,lv:mocNivo(f.col,'s'),col:vl(f.col)}:f);else if(f.t==='moc')mocFx(bd,{...f,col:vl(f.col),put:f.pt==='b'&&trailFor?trailFor.tr:null},mocNivo(f.col,f.pt));
-  for(const f of fx)if(f.t==='otrov')flyOtrov(bd,f);else if(f.t==='dreka')flyDreka(bd,f);
+  for(const f of fx)if(f.t==='mreza')flyMreza(bd,f);else if(f.t==='otrov')flyOtrov(bd,f);else if(f.t==='dreka')flyDreka(bd,f);
   for(const f of fx)if(f.kc)mocUbistvo(bd,{...f,kc:vl(f.kc)},mocNivo(f.kc,f.kt));
   if(fx.some(f=>f.t.startsWith('fall')))requestAnimationFrame(()=>collapseFx(bd)); // mjeri tek kad se ekran složi  // klizanje figura na novo polje
   const now={};
