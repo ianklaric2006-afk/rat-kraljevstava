@@ -2464,7 +2464,7 @@ if(location.hash==='#proba-moci')setTimeout(()=>{if(!document.getElementById('mt
   /* posle osvežavanja ostaje početni panel; tabela se otvara dugmetom */},1500);
 
 // stalno dugme za isprobavanje moći (korisnik je tražio da ostane dok ne kaže drugačije)
-setTimeout(()=>{if(document.getElementById('mtproba'))return;if(!document.getElementById('mtcss')){const st=document.createElement('style');st.id='mtcss';st.textContent=MT_CSS;document.head.appendChild(st)}
+setTimeout(()=>{if(!['localhost','127.0.0.1'].includes(location.hostname))return; /* dugme je samo za uređivanje na korisnikovom računaru */if(document.getElementById('mtproba'))return;if(!document.getElementById('mtcss')){const st=document.createElement('style');st.id='mtcss';st.textContent=MT_CSS;document.head.appendChild(st)}
   const st2=document.createElement('style');st2.textContent='#mtproba{position:fixed;left:12px;bottom:82px;z-index:9001;font:700 14px Georgia;padding:9px 16px;border-radius:9px;border:2px solid #7a5a2e;background:linear-gradient(#ffe9a8,#e8c060);color:#2a1c0c;cursor:pointer;box-shadow:0 4px 14px #0008}#mtproba:hover{filter:brightness(1.08)}@media (max-width:520px){#mtproba{bottom:76px;left:8px;font-size:12px;padding:7px 11px}}';document.head.appendChild(st2);
   const b=document.createElement('button');b.id='mtproba';b.textContent='Isprobaj moći';b.onclick=()=>{const t=document.getElementById('mocitab');if(t&&t.classList.contains('on')){t.classList.remove('on');return}mociTabela()};document.body.appendChild(b)},1600);
 // proba mini igre kostura, bez partije: index.html#proba-bumerang (isto i -kula, -zvono, -duse, -lobanja)
