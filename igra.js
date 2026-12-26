@@ -6,7 +6,7 @@ const INFO={
  q:{n:'Kraljica',a:'Eksplozija',cd:8,i:8,d:'Uništi sve neprijateljske figure oko sebe (osim zaštićenih), a kralju daje šah. Polja na kojima je neko uništen postaju rupe na 5 poteza: niko ne može da stane na njih ni da prođe preko njih (konj može da ih preskoči).'},
  v:{n:'Vitez',a:'Strijela',cd:3,i:3,d:'Strijelac na konju: kreće se ukoso kao lovac (nastaje od konja i pijuna, na polju pijuna) i jede kretanjem kao lovac; Moć: iz mjesta gađa prvu figuru na dijagonali i ne pomjera se (na kralja je to šah); moć je spremna odmah po spajanju samo ako je bar jedna od dve figure imala spremnu moć (inače se puni), a poslije pucanja puca tek kad se 3 puta pomjeri. Može se rastaviti i kada moć nije spremna (to je potez): pijun ostaje, a konj ide na polje pored.'},
  s:{n:'Kopljanik',a:'Koplje',cd:3,i:3,d:'Pešak koji je stigao do kraja table. Kreće se i ubija kopljem: samo na polja oko sebe (1 polje u bilo kom smeru). Moć: ubija i na 2 polja levo, desno, gore ili dole (ne ukoso), ako je polje između prazno i na neprijatelja na susednom polju (ubode kopljem i ostaje na svom mestu). Koplje u kralja je šah.'},
- g:{n:'Topdžija',a:'Dimna zavesa',cd:5,i:0,d:'Pešak za topom: kreće se i jede kao top. Moć: dim na bloku 2×2 do 3 polja od njega (klikni jedan ugao, pa suprotni); figure u dimu 2 poteza ne mogu da budu pojedene. Može se rastaviti i kada moć nije spremna (to je potez).'},
+ g:{n:'Topdžija',a:'Barutno bure',cd:5,i:0,d:'Pešak za topom: kreće se i jede kao top. Moć: ispali bure 2 do 4 polja pravo. Figura na koju padne gine, bure ostaje i eksplodira posle 2 protivnikova poteza: stradaju svi oko njega, i tvoji. Može se rastaviti i kada moć nije spremna (to je potez).'},
  k:{n:'Kralj',a:'Zamena',cd:5,i:5,d:'Zameni mesta sa saveznikom koji je do 2 polja od njega, u bilo kom smeru..'}
 };
 // lik Viteza: oklopljeni jahač s kopljem na konju pod plaštom
@@ -27,11 +27,12 @@ function newState(){
   for(let c=0;c<8;c++){s.b[0][c]=mk(back[c],'b');s.b[1][c]=mk('p','b');s.b[6][c]=mk('p','w');s.b[7][c]=mk(back[c],'w');}
   startTurn(s,'w');return s;
 }
-function clone(s){return{b:s.b.map(r=>r.map(p=>p?{...p}:null)),turn:s.turn,over:s.over,h:s.h.slice(),pts:{...s.pts},dead:{w:s.dead.w.slice(),b:s.dead.b.slice()},extra:{...s.extra},n:s.n,stage:s.stage,lim:s.lim,voj:s.voj,sas:s.sas,tun:s.tun,zam:s.zam,vat:s.vat,zid:s.zid,dim:s.dim,kosti:s.kosti&&s.kosti.map(k=>({...k,p:{...k.p}}))}}
-const HOLE=(s,r,c)=>s.h[r*8+c]>0;
+function clone(s){return{b:s.b.map(r=>r.map(p=>p?{...p}:null)),turn:s.turn,over:s.over,h:s.h.slice(),pts:{...s.pts},dead:{w:s.dead.w.slice(),b:s.dead.b.slice()},extra:{...s.extra},n:s.n,stage:s.stage,lim:s.lim,voj:s.voj,sas:s.sas,tun:s.tun,zam:s.zam,vat:s.vat,zid:s.zid,bure:s.bure,kosti:s.kosti&&s.kosti.map(k=>({...k,p:{...k.p}}))}}
+const jeBure=(s,r,c)=>!!s.bure&&s.bure.some(b=>b.i===r*8+c); // barutno bure: na njegovo polje niko ne može
+const HOLE=(s,r,c)=>s.h[r*8+c]>0||jeBure(s,r,c);
 const EXPL_RUPA=5; // rupe od Eksplozije kraljice Kraljevstva traju 5 poteza
 function each(s,f){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(s.b[r][c])f(s.b[r][c],r,c)}
-function startTurn(s,col){each(s,p=>{if(p.c===col){p.sh=!!(p.st>0||p.gr>0||p.zar)}})}
+function startTurn(s,col){each(s,p=>{if(p.c===col){p.sh=!!(p.st>0||p.gr>0||p.zar||p.gori)}})}
 // kralj zaustavljen moću (mreža, grob, lanac): dok traje ne može da pogine; odbrojava se posle protivnikovih poteza,
 // pa kad se oslobodi prvo on igra — ako tada nema kud, to je mat
 function zaustavljeniKralj(s){
@@ -41,11 +42,11 @@ function zaustavljeniKralj(s){
       if(p.gr>0&&--p.gr<=0)delete p.gr;
       if(p.ln){const ln=p.ln;if(--p.lnT<=0)each(s,o=>{if(o.ln===ln){delete o.ln;delete o.lnT;delete o.lnB;if(!o.mr&&!o.om&&o.t!=='k'){delete o.pz;o.fz=!!(o.gr>0)}}});else each(s,o=>{if(o.ln===ln)o.lnT=p.lnT})}}
     const z=!!(p.mr||p.gr>0||p.ln);if(z){p.fz=true;p.sh=true;p.zar=true}else if(p.zar){delete p.zar;p.fz=false;p.pz=0;p.sh=p.st>0}})}
-function nextTurn(s){for(let i=0;i<64;i++)if(s.h[i]>0)s.h[i]--;gobKrajPoteza(s);{const kl={};each(s,p=>{if(p.t==='k'&&p.ln)kl[p.ln]=1});each(s,p=>{if(p.c===s.turn&&p.ln&&!kl[p.ln]&&--p.lnT<=0){delete p.ln;delete p.lnT;delete p.lnB}});zaustavljeniKralj(s);const m=lanacProveri(s);if(m)s.boom=s.boom?s.boom+m:m.slice(3)}kostiKraj(s);if(s.dim)s.dim=s.dim.map(d=>({...d,t:d.t-1})).filter(d=>d.t>0);s.turn=s.turn==='w'?'b':'w';startTurn(s,s.turn);dimStit(s)}
+function nextTurn(s){for(let i=0;i<64;i++)if(s.h[i]>0)s.h[i]--;gobKrajPoteza(s);{const kl={};each(s,p=>{if(p.t==='k'&&p.ln)kl[p.ln]=1});each(s,p=>{if(p.c===s.turn&&p.ln&&!kl[p.ln]&&--p.lnT<=0){delete p.ln;delete p.lnT;delete p.lnB}});zaustavljeniKralj(s);const m=lanacProveri(s);if(m)s.boom=s.boom?s.boom+m:m.slice(3)}kostiKraj(s);bureOtkucaj(s);vatraOtkucaj(s);dusaKraj(s);s.turn=s.turn==='w'?'b':'w';startTurn(s,s.turn);vatraDrzi(s)}
 
 function heldKing(s,p){for(let i=0;i<8;i++)for(let j=0;j<8;j++){const k=s.b[i][j];if(k&&k.t==='k'&&k.cap&&k.by===p.id)return[i,j]}return null}
 // Vitez/Topdžija (i bez spremne moći): slobodna susjedna polja na koja jahač može sići
-function splitTargets(s,r,c){const p=s.b[r][c],out=[];if(!p||p.fz||p.tr||(p.t!=='v'&&p.t!=='g'))return out;
+function splitTargets(s,r,c){const p=s.b[r][c],out=[];if(!p||p.fz||p.tr||p.duh||(p.t!=='v'&&p.t!=='g'))return out;
   for(const[dr,dc]of ALL){const rr=r+dr,cc=c+dc;if(inb(rr,cc)&&!s.b[rr][cc]&&!HOLE(s,rr,cc))out.push([rr,cc])}return out} // Vitez: konj ide na to polje; Topdžija: tu silazi pešak
 function grabTargets(s,r,c){const p=s.b[r][c],out=[];return out; // kraljica više ne nosi kralja: igra se do mata
   if(!p||p.t!=='q'||p.cd!==0||p.fz||p.tr||heldKing(s,p))return out;
@@ -95,7 +96,7 @@ function kickSpots(s,r,c,tr,tc){const q=s.b[tr][tc],out=[],promo=[],svoj=q.c===s
 // udarena figura je ošamućena: ne može da se pomeri svoj sledeći potez (svoja čeka i kraj ovog poteza, zato 2)
 const osamuti=(q,svoj)=>{q.pz=Math.max(q.pz||0,svoj?2:1);q.fz=true;q.om=true};
 // konj i njegov lovac pored njega (za Viteza)
-const horsePartner=(s,r,c,y,x)=>{const q=s.b[y][x];return !!q&&q.t==='p'&&!q.bio&&q.c===s.b[r][c].c&&!q.fz&&spajaOk(s,q.c,'v')};
+const horsePartner=(s,r,c,y,x)=>{const q=s.b[y][x];return !!q&&q.t==='p'&&!q.duh&&!s.b[r][c].duh&&!q.bio&&q.c===s.b[r][c].c&&!q.fz&&spajaOk(s,q.c,'v')};
 // figure koje konj sa spremnom moći može da šutne: protivničke i svoje (svoje samo ako imaju gde da slete)
 function kickTargets(s,r,c){const p=s.b[r][c],out=[];if(!p||p.t!=='n'||gob(s,p)||kos(s,p)||p.cd!==0||p.fz||p.cap||p.tr||(s===S&&forced))return out;
   for(const[dr,dc]of ALL){const y=r+dr,x=c+dc;if(!inb(y,x))continue;const q=s.b[y][x];if(!q||q.sh||(q.cap&&!(q.t==='k'&&q.c!==p.c))||(q.c===p.c&&q.t==='q'&&heldKing(s,q)))continue; // zarobljen kralj može da se udari samo protivničkim konjem; svoja kraljica koja nosi kralja ne može da se udari
@@ -104,7 +105,7 @@ function kickTargets(s,r,c){const p=s.b[r][c],out=[];if(!p||p.t!=='n'||gob(s,p)|
 // pucanje (top, bomba, katapult, lobanja): gađa se polje na tabli, 2 do 4 polja pravo
 const DOMET=[2,4],uDometu=(r,c,y,x)=>{const d=Math.abs(y-r)+Math.abs(x-c);return d>=DOMET[0]&&d<=DOMET[1]};
 // uloge likova po vojsci (w Kraljevstvo, b goblini, s kosturi): svako čija moć ubija je napadač i može da pogodi kralja
-const ULOGE={w:{p:'n',n:'n',b:'n',r:'n',q:'n',k:'d',v:'n',s:'n',g:'d'},b:{p:'d',n:'n',b:'n',r:'n',q:'c',k:'c',v:'n',s:'c',g:'n'},s:{p:'c',n:'d',b:'n',r:'n',q:'n',k:'d',v:'d',s:'c',g:'n'}};
+const ULOGE={w:{p:'n',n:'n',b:'n',r:'n',q:'n',k:'d',v:'n',s:'n',g:'n'},b:{p:'d',n:'n',b:'n',r:'n',q:'c',k:'c',v:'n',s:'c',g:'n'},s:{p:'c',n:'d',b:'n',r:'n',q:'n',k:'d',v:'d',s:'c',g:'n'}};
 const ULOGA_IME={n:'Napadač',c:'Kontrola',d:'Podrška'},ULOGA_OPIS={n:'njegova moć ubija, i kralja',c:'veže, pomera i ometa protivnika',d:'štiti i pomaže svojima'};
 const napadac=(s,p)=>!!p&&ULOGE[gob(s,p)?'b':kos(s,p)?'s':'w'][p.t]==='n';
 function abTargets(s,r,c){const p=s.b[r][c],T=abSve(s,r,c);return napadac(s,p)||p&&(gob(s,p)&&'pqs'.includes(p.t)||kos(s,p)&&'ps'.includes(p.t))?T:T.filter(([y,x])=>{const q=s.b[y][x];return!(q&&q.t==='k'&&q.c!==p.c)})}
@@ -118,7 +119,7 @@ function abSve(s,r,c){
   switch(p.t){
     case'p':{const back=p.c==='w'?1:-1;
       for(const[dr,dc]of[[0,-1],[0,1],[back,0]]){const y=r+dr,x=c+dc;if(p.cd!==0||!inb(y,x)||HOLE(s,y,x))continue;const q=s.b[y][x];if(!q||(q.c!==p.c&&!q.sh&&!q.cap))out.push([y,x])} // bočni korak: na prazno polje ili pojede protivnika
-      for(const[dr,dc]of ALL){const rr=r+dr,cc=c+dc;if(inb(rr,cc)){const q=s.b[rr][cc];if(q&&q.c===p.c&&!q.fz&&(q.t==='r'&&spajaOk(s,p.c,'g')||q.t==='n'&&spajaOk(s,p.c,'v')))out.push([rr,cc])}}break}
+      for(const[dr,dc]of ALL){const rr=r+dr,cc=c+dc;if(inb(rr,cc)){const q=s.b[rr][cc];if(q&&q.c===p.c&&!q.fz&&!p.duh&&!q.duh&&(q.t==='r'&&spajaOk(s,p.c,'g')||q.t==='n'&&spajaOk(s,p.c,'v')))out.push([rr,cc])}}break}
     case'n':{const udar=kickTargets(s,r,c);for(const[dr,dc]of ALL){const rr=r+dr,cc=c+dc;if(inb(rr,cc)&&(has(udar,rr,cc)||horsePartner(s,r,c,rr,cc)))out.push([rr,cc])}break}
     case'b':if(p.cd===0)for(const[d0,e0]of DIAG){let dr=d0,dc=e0,rr=r,cc=c,k=0,bounced=false,left=0,dead=false;const trail=[[r,c]];
       for(let i=0;i<16&&!dead;i++){
@@ -169,9 +170,9 @@ const KI={
  r:{a:'Zid kostiju',h:['<b>Zid kostiju</b>: zid kreće od topa pravo, u liniji koju izabereš; prvog protivnika na koga naiđe ubija i tu staje'],n:['Zid stoji dok protivnik ne odigra 3 poteza: niko ne može da stane na njega ni da prođe (konj ga preskače)','Ispred tvoje ili zaštićene figure zid staje bez udara']},
  q:{a:'Opsednutost',h:['<b>Opsednutost</b>: protivnička figura do 2 polja je tvoja na jedan potez: pomeri je kao svoju, može i da jede'],n:['Ne možeš da opsedneš kralja ni kraljicu','Opsednuta figura može da udari svog kralja; posle poteza se vraća protivniku']},
  k:{a:'Štit',h:['<b>Štit</b>: tvoja figura do 2 polja ne može da pogine dok protivnik ne odigra 3 poteza'],n:['Kralj ne može sebi da da štit']},
- v:{a:'Drugi život',h:['<b>Drugi život</b>: uključi ga; ako ga protivnik pojede u sledeća 3 poteza, raspadne se u kosti','Ako se figura skloni sa tog polja u 2 svoja poteza, Vitez ustaje; ako ne, mrtav je','<b>Rastavljanje</b>: pijun ostaje, konj ide pored'],n:['Posle povratka moć se puni ispočetka, i može ponovo kad se napuni','Ne napada kralja']},
+ v:{a:'Krađa duše',h:['<b>Krađa duše</b>: aktiviraj i pojedi figuru na svojoj dijagonali','Na sledećem potezu krećeš se kao ta figura i imaš njenu moć spremnu','Posle tog poteza opet si Vitez','<b>Rastavljanje</b>: pijun ostaje, konj ide pored'],n:['Ne uzima kralja','Puni se 5 poteza Viteza']},
  s:{a:'Lanac duša',h:['<b>Lanac duša</b>: veži lancem bilo koja dva protivnika do 2 polja od Kopljanika (klikni jednog pa drugog); vezani ne mogu da se pomere, a ako jedan padne, pada i drugi. Ako obe vezane figure imaju spremnu moć, mogu da skinu lanac (to je potez i obe ostaju bez moći)'],n:['Lanac drži 3 poteza vezanih figura; zaštićeni ne mogu da se vežu; vezan kralj ne može da se pomeri ni da ga neko uzme, ali ako padne onaj s kim je vezan, pada i on i partija je gotova']},
- g:{a:'Goruća lobanja',h:['<b>Goruća lobanja</b>: gađaj polje 2 do 4 polja pravo; pogođena figura strada, a polje gori plavom vatrom','<b>Na kralja</b>: pogodak mu daje šah','<b>Rastavljanje</b> na topa i pešaka'],n:['Na polje koje gori niko ne može da stane ni da prođe 3 poteza']}};
+ g:{a:'Goruća lobanja',h:['<b>Goruća lobanja</b>: gađaj 2 do 4 polja pravo; pogođena figura gori i ne može ništa','Na kraju svakog sledećeg poteza vatra pređe na jednu figuru pored (i tvoju), a ona koja je gorela nestane','<b>Na kralja</b>: pogodak mu daje šah','<b>Rastavljanje</b> na topa i pešaka'],n:['Vatra se gasi kad nema figure pored','Ako stigne do kralja, kralj gine']}};
 const cdOf=(s,p)=>gob(s,p)?GCD[p.t]:kos(s,p)?KCD[p.t]:INFO[p.t].cd;
 const mkV=(s,t,c)=>{const p=mk(t,c);p.v=armyOf(s,c,t);if(p.v==='b')p.cd=t==='g'?0:GCD[t];else if(p.v==='s')p.cd=t==='g'?0:KCD[t];return p}; const gobStart=s=>each(s,p=>{if(!VJ(p.v))p.v=armyOf(s,p.c,p.t);if(gob(s,p)&&p.t!=='g')p.cd=GCD[p.t];else if(kos(s,p)&&p.t!=='g')p.cd=KCD[p.t]});
 const GI={
@@ -181,7 +182,7 @@ const GI={
  r:{a:'Lepljiva bomba',h:['<b>Lepljiva bomba</b>: gađaj figuru 2 do 4 polja pravo; pogođena figura eksplodira posle jednog svog poteza'],n:['Eksplozija uništi sve jedno polje okolo, i tvoje; kralju daje šah','Pogođeni sa spremnom moći može da skine bombu (to mu je potez)']},
  q:{a:'Prokletstvo',h:['<b>Prokletstvo</b>: protivničku figuru do 2 polja pretvori u pešaka; on mora da odigra onoliko poteza koliko mu je ostalo do moći, pa moću može da se vrati'],n:['Ne deluje na kralja i kraljicu','Kad pretvoreni pešak pogine, u shop ide kao lik koji je bio pre']},
  k:{a:'Kraljevska dreka',h:['<b>Dreka</b>: protivničke figure pored njega odlete u stranu, na prvo prazno polje u tom smeru'],n:['Ko nema kud da odleti, gine; pešak prvo odleti i na slobodno polje sa strane']},
- v:{a:'Juriš vepra',h:['<b>Juriš</b>: do 3 polja ukoso, gazi sve na putu, i svoje','<b>Na kralja</b>: juriš mu daje šah','<b>Rastavljanje</b>: pijun ostaje, konj ide pored'],n:['Štit zaustavlja juriš']},
+ v:{a:'Juriš vepra',h:['<b>Juriš</b>: do 3 polja ukoso; ubija onoga na kraju, a protivnike preko kojih pređe ošamuti na 1 potez','<b>Na kralja</b>: juriš mu daje šah','<b>Rastavljanje</b>: pijun ostaje, konj ide pored'],n:['Svoje samo preskoči','Štit zaustavlja juriš']},
  s:{a:'Mreža',h:['<b>Mreža</b>: baci je na protivnika do 2 polja i privuci ga pored sebe','Uhvaćeni ne može da se pomeri svoj sledeći potez'],n:['Može i na kralja: privuče ga i zaustavi za jedan potez; dok je u mreži ne može da pogine','Ne deluje na zaštićene figure','Ako pored Kopljanika nema slobodnog polja, može samo na figuru koja je već pored njega']},
  g:{a:'Katapult',h:['<b>Katapult</b>: baci svog pešaka na polje 2 do 4 polja pravo; protivnik na tom polju strada, a pešak ostaje tu','<b>Rastavljanje</b> na topa i pešaka'],n:['Top ostaje sam. Ništa se ne dešava ako pogodiš svoju ili zaštićenu figuru','Na kralja je to šah']}};
 const abName=p=>proklet(p)?'Vrati se u: '+INFO[p.bio].n:gob(S,p)?GI[p.t].a:kos(S,p)?KI[p.t].a:INFO[p.t].a;
@@ -222,14 +223,14 @@ function gobTargets(s,r,c){
   const uz=f=>{for(const[dr,dc]of ALL){const y=r+dr,x=c+dc;if(inb(y,x))f(s.b[y][x],y,x)}};
   switch(p.t){
     case'p':if(spr&&krPrima(s,r,c).length)uz((q,y,x)=>{if(q&&q.c!==p.c&&!q.sh&&q.cd>=0)out.push([y,x])});
-      uz((q,y,x)=>{if(q&&q.c===p.c&&!q.fz&&(q.t==='r'&&spajaOk(s,p.c,'g')||q.t==='n'&&spajaOk(s,p.c,'v')))out.push([y,x])});break;
+      uz((q,y,x)=>{if(q&&q.c===p.c&&!q.fz&&!p.duh&&!q.duh&&(q.t==='r'&&spajaOk(s,p.c,'g')||q.t==='n'&&spajaOk(s,p.c,'v')))out.push([y,x])});break;
     case'n':if(spr)for(const[dr,dc]of KN){const y=r+dr,x=c+dc;if(!inb(y,x)||HOLE(s,y,x))continue;const q=s.b[y][x];if(!q||(q.c!==p.c&&!q.sh&&(!q.cap||q.t==='k')))out.push([y,x])}
       uz((q,y,x)=>{if(horsePartner(s,r,c,y,x))out.push([y,x])});break;
     case'b':if(spr)for(const[dr,dc]of DIAG)for(let y=r+dr,x=c+dc;inb(y,x);y+=dr,x+=dc){const q=s.b[y][x];if(q&&q.c!==p.c&&!q.sh&&!q.cap&&!q.tr)out.push([y,x])}
       break;
     case'g':if(spr)for(const[dr,dc]of ORTH)for(let y=r+dr,x=c+dc;inb(y,x);y+=dr,x+=dc){const q=s.b[y][x];if(uDometu(r,c,y,x)&&!HOLE(s,y,x)&&(!q||(q.c!==p.c&&!q.sh&&(!q.cap||q.t==='k')))&&!((!q||q.t!=='k')&&s.stage<2&&y===(p.c==='w'?s.lim[0]:s.lim[1])))out.push([y,x])}break;
     case'v':if(spr)for(const[dr,dc]of DIAG)for(let k=1;k<=3;k++){const y=r+dr*k,x=c+dc*k;if(!inb(y,x)||HOLE(s,y,x))break;const q=s.b[y][x];
-        if(q&&(q.sh||(q.t==='k'&&q.c===p.c)))break;out.push([y,x]);if(q&&q.t==='k')break}break;
+        if(q&&q.sh)break;if(q&&q.c===p.c){if(q.t==='k')break;continue} /* preko svojih preskoči */out.push([y,x]);if(q&&q.t==='k')break}break;
     case's':if(spr)for(let y=r-2;y<=r+2;y++)for(let x=c-2;x<=c+2;x++){const q=inb(y,x)&&s.b[y][x];if(q&&q.c!==p.c&&!q.sh&&!q.cap&&mrezaPolje(s,r,c,y,x))out.push([y,x])}break;
     case'q':if(spr&&!heldKing(s,p))for(let y=r-2;y<=r+2;y++)for(let x=c-2;x<=c+2;x++){const q=inb(y,x)&&s.b[y][x];
         if(q&&q.c!==p.c&&!'kqp'.includes(q.t)&&!q.sh&&!q.cap&&!(s.stage<2&&y===(q.c==='w'?s.lim[0]:s.lim[1])))out.push([y,x])}break;
@@ -250,7 +251,7 @@ function drekaMete(s,r,c){const p=s.b[r][c],out=[],zaglavljeni=[];for(const[dr,d
 const drekaPromo=(s,q,y)=>q.t==='p'&&s.stage<2&&y===(q.c==='w'?s.lim[0]:s.lim[1]);
 // šta od poginule figure ide u shop. bio = šta je figura bila pre Prokletstva, bioP = to isto za pešaka koji sedi na topu
 const imaPar=(s,q)=>{if(!q||!q.dp)return false;let n=0;each(s,o=>{if(o!==q&&o.dp===q.dp)n++});return n>0};
-function uGroblje(s,q){if(imaPar(s,q))return;const t=q.bio||q.t,d=s.dead[q.c];if(t==='v')d.push('n','p');else if(t==='g')d.push('r',q.bioP||'p');else if(t!=='k')d.push(t==='s'?'p':t)}
+function uGroblje(s,q){if(imaPar(s,q))return;const t=q.bio||q.t,d=s.dead[q.c];if(q.duh){d.push('n','p');return}if(t==='v')d.push('n','p');else if(t==='g')d.push('r',q.bioP||'p');else if(t!=='k')d.push(t==='s'?'p':t)}
 // uklanjanje figure koju nije pojela druga figura (zamka, bomba): poeni idu vlasniku
 function gobUbij(s,r,c,owner,kt){const q=s.b[r][c];s.b[r][c]=null;
   uGroblje(s,q);
@@ -277,6 +278,7 @@ function gobKrajPoteza(s){
    each(s,p=>{if(p.dp&&!imaPar(s,p)&&p.c===s.turn){delete p.dp;delete p.dv;delete p.dvm;delete p.dk}})}
   if(s.tun)s.tun=s.tun.filter(t=>!gone(s,...t.a)&&!gone(s,...t.b)); // tunel je stalan, nestaje samo kad se sruši polje na kom je
   if(s.zam)s.zam=s.zam.filter(z=>!gone(s,z.r,z.x));
+  if(s.bure)s.bure=s.bure.filter(b=>!gone(s,b.i>>3,b.i&7));
   const umrli=[];each(s,(p,r,c)=>{if(p.c===s.turn&&p.tr>0&&--p.tr===0)umrli.push([p,r,c])});
   for(const[p,r,c]of umrli)if(!s.over&&s.b[r][c]===p){
     if(p.t==='k'){delete p.tr;delete p.tb;const m='☠ otrov: '+udarKralja(s,r,c);s.boom=s.boom?s.boom+' · '+m:m;continue} // kralj ne umire odmah, gubi blok kule
@@ -309,7 +311,7 @@ function gobApply(s,a,p,F,award,go){
       for(let k=1;k<=Math.abs(tr-fr)&&!s.over;k++){const ny=fr+dr*k,nx=fc+dc*k,o=s.b[ny][nx];
         if(o&&o.t==='k'){msg+=' → '+udarKralja(s,ny,nx);if(!s.over){const ky=ny+dr,kx=nx+dc; // udarac odgurne kralja jedno polje dalje; ako ne može, kralj ostaje, a vitez staje pored njega
             if(inb(ky,kx)&&!s.b[ky][kx]&&!HOLE(s,ky,kx)){s.b[ky][kx]=o;s.b[ny][nx]=null;gur={id:o.id,n:k-1};msg+=', odgurnut je polje dalje'}else odb=k-1}break}
-        if(o)ubij(ny,nx);y=ny;x=nx}
+        if(!o){y=ny;x=nx}else if(o.c!==p.c){if(k===Math.abs(tr-fr)){ubij(ny,nx);y=ny;x=nx}else{osamuti(o,false);F({r:ny,c:nx,t:'boom'});msg+=` → ${nm(o)} je ošamućen`}}}
       if(y!==fr||x!==fc){s.b[y][x]=p;s.b[fr][fc]=null}
       G(gur?{kako:'juris',ko:p.id,dr,dc,n:gur.n}:odb!==null?{kako:'juris',ko:p.id,dr,dc,n:odb}:{});
       if(gur)F({t:'gurni',kako:'odgurnut',ko:gur.id,dr,dc,cekaj:Math.round((260+gur.n*130)*.74)});break}
@@ -332,7 +334,7 @@ function kosTargets(s,r,c){
   const neprijatelj=q=>!!q&&q.c!==p.c&&!q.sh&&(!q.cap||q.t==='k');
   switch(p.t){
     case'p':if(spr)uz((q,y,x)=>{if(q&&q.c!==p.c&&!q.sh&&!q.cap&&!(q.gr>0))out.push([y,x])}); // grob može i na kralja
-      uz((q,y,x)=>{if(q&&q.c===p.c&&!q.fz&&(q.t==='r'&&spajaOk(s,p.c,'g')||q.t==='n'&&spajaOk(s,p.c,'v')))out.push([y,x])});break;
+      uz((q,y,x)=>{if(q&&q.c===p.c&&!q.fz&&!p.duh&&!q.duh&&(q.t==='r'&&spajaOk(s,p.c,'g')||q.t==='n'&&spajaOk(s,p.c,'v')))out.push([y,x])});break;
     case'n':if(spr&&!p.dp)for(const[dr,dc]of KN){const y=r+dr,x=c+dc,q=inBoard(s,y,x)&&s.b[y][x];if(q&&q.t==='k'&&q.c!==p.c&&!q.sh)out.push([y,x]);else if(inBoard(s,y,x)&&!s.b[y][x]&&!HOLE(s,y,x)&&!tudjaZamka(s,p.c,y,x))out.push([y,x])}
       uz((q,y,x)=>{if(horsePartner(s,r,c,y,x))out.push([y,x])});break;
     case'b':if(spr)for(const[dr,dc]of DIAG){let kroz=0;for(let y=r+dr,x=c+dc;inBoard(s,y,x);y+=dr,x+=dc){if(HOLE(s,y,x))continue;const q=s.b[y][x];if(!q||neprijatelj(q))out.push([y,x]);if(q&&++kroz>1)break}} // duh prolazi samo kroz jednu figuru
@@ -341,7 +343,7 @@ function kosTargets(s,r,c){
         if(ima)out.push(...lin)}break;
     case'q':if(spr&&!heldKing(s,p))for(let y=r-2;y<=r+2;y++)for(let x=c-2;x<=c+2;x++){const q=inb(y,x)&&s.b[y][x];if(q&&q.c!==p.c&&!'kq'.includes(q.t)&&!q.sh&&!q.cap&&!q.fz&&opsPolja(s,[y,x]).length)out.push([y,x])}break;
     case'k':if(spr)for(let y=r-2;y<=r+2;y++)for(let x=c-2;x<=c+2;x++){const q=inb(y,x)&&s.b[y][x];if(q&&q!==p&&q.c===p.c&&!(q.gr>0))out.push([y,x])}break;
-    case'v':if(spr){if(!p.dz)out.push([r,c]); /* Drugi život: na sebe */ for(const[dr,dc]of DIAG)for(let y=r+dr,x=c+dc;inBoard(s,y,x);y+=dr,x+=dc){const q=s.b[y][x];if(!q)continue;if(q.t==='k'&&neprijatelj(q))out.push([y,x]);break}}break;
+    case'v':if(spr&&!p.duh)for(const[dr,dc]of DIAG)for(let y=r+dr,x=c+dc;inBoard(s,y,x)&&!HOLE(s,y,x);y+=dr,x+=dc){const q=s.b[y][x];if(!q)continue;if(neprijatelj(q)&&q.t!=='k'&&!q.cap&&!q.duh)out.push([y,x]);break}break; // Krađa duše: figure koje može da pojede
     case's':if(spr){const m=lanacMete(s,r,c);if(m.length>1)out.push(...m)}break;
   }
   return out}
@@ -367,10 +369,8 @@ function kostiKraj(s){
     if(k.p.c!==s.turn&&--k.t<=0){mrtav(k);continue}
     ostaje.push(k)}
   s.kosti=ostaje}
-// Zid kostiju (kosturski top, linija od topa) i Dimna zavesa (Topdžija Kraljevstva, blok 2×2); kralja i dalje gađaju topom
-const blokMoc=(s,p)=>!p?null:p.t==='r'&&kos(s,p)?'zid':p.t==='g'&&!kos(s,p)&&!gob(s,p)?'dim':null;
-const uDimu=(s,r,c)=>(s.dim||[]).some(d=>d.p.includes(r*8+c));
-const blokPolja=([a,b],[y,x])=>{const t=Math.min(a,y),l=Math.min(b,x);return[[t,l],[t,l+1],[t+1,l],[t+1,l+1]]};
+// Zid kostiju (kosturski top, linija od topa)
+const blokMoc=(s,p)=>!p?null:p.t==='r'&&kos(s,p)?'zid':null;
 // zid kreće od topa u jednom pravcu do prvog lika: protivnika ubija i tu staje; ispred svoje, zaštićene figure, kralja, rupe ili tunela staje bez udara
 function zidPut(s,r,c,dr,dc){const p=s.b[r][c],polja=[];let zrtva=null;
   for(let y=r+dr,x=c+dc;inb(y,x);y+=dr,x+=dc){if(!inBoard(s,y,x)||HOLE(s,y,x)||tuneli(s).some(t=>[t.a,t.b].some(u=>u[0]===y&&u[1]===x)))break;
@@ -378,28 +378,117 @@ function zidPut(s,r,c,dr,dc){const p=s.b[r][c],polja=[];let zrtva=null;
     if(q&&q.t==='k'){zrtva=[y,x];break}
     polja.push([y,x]);if(q){zrtva=[y,x];break}}
   return{polja,zrtva}}
-// blok dima mora biti ceo na tabli, do 3 polja od figure i sa bar jednom svojom figurom
-function blokValja(s,r,c,a,b){const p=s.b[r][c],P=blokPolja(a,b);
-  if(!P.every(([y,x])=>inb(y,x)&&inBoard(s,y,x)&&Math.max(Math.abs(y-r),Math.abs(x-c))<=3&&!HOLE(s,y,x)))return false;
-  return P.some(([y,x])=>s.b[y][x]&&s.b[y][x].c===p.c)&&!P.some(([y,x])=>uDimu(s,y,x))}
-const blokDrugi=(s,[r,c],[a,b])=>[[-1,-1],[-1,1],[1,-1],[1,1]].map(([dr,dc])=>[a+dr,b+dc]).filter(d=>inb(...d)&&blokValja(s,r,c,[a,b],d));
-function blokMete(s,r,c){const p=s.b[r][c],out=[],zid=blokMoc(s,p)==='zid';
-  if(zid)for(const[dr,dc]of DIRS){const{polja,zrtva}=zidPut(s,r,c,dr,dc);out.push(...polja);if(zrtva&&!has(polja,...zrtva))out.push(zrtva)} // svako polje linije bira taj pravac
-  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const q=s.b[y][x];
-    if(q&&q.t==='k'&&q.c!==p.c){continue} // kralj: zid ga sam dohvata, dim ne ubija
-    if(!zid&&blokDrugi(s,[r,c],[y,x]).length)out.push([y,x])}
+// Barutno bure (Topdžija Kraljevstva): ispali se kao kugla, ubije metu, ostane i eksplodira posle 2 protivnikova poteza
+const topBure=(s,p)=>!!p&&p.t==='g'&&!kos(s,p)&&!gob(s,p);
+const uzBureta=(b,y,x)=>Math.max(Math.abs((b.i>>3)-y),Math.abs((b.i&7)-x))<=1;
+function blokMete(s,r,c){const out=[];
+  for(const[dr,dc]of DIRS){const{polja,zrtva}=zidPut(s,r,c,dr,dc);out.push(...polja);if(zrtva&&!has(polja,...zrtva))out.push(zrtva)} // svako polje linije bira taj pravac
   return out}
-// figure u dimu ne mogu da budu pojedene; kad izađu ili dim prođe, štit se skida
-function dimStit(s){each(s,(p,r,c)=>{if(uDimu(s,r,c)){p.sh=true;p.ds=true}else if(p.ds){delete p.ds;p.sh=!!(p.st>0||p.gr>0)}})}
+function bureBaci(s,a,p,F,award){const[y,x]=a.to,q=s.b[y][x];let m=`${nm(p)}: Barutno bure`;p.cd=cdOf(s,p);
+  F({t:'moc',pt:'g',col:p.c,from:a.fr,to:a.to,bure:1});
+  if(q&&(q.sh||q.cap))return m+' → bure se odbilo od štita';
+  if(q){F({r:y,c:x,t:'dead',g:q.t,col:q.c,kasni:520});s.b[y][x]=null;
+    if(q.t==='k'){s.over=q.c==='w'?'b':'w';m+=` → ${nm(q)} je pao!`}else{const n=award(q);m+=` → pogođen ${nm(q)}${n?` (+${n} poena)`:''}`}}
+  s.bure=(s.bure||[]).filter(b=>b.i!==y*8+x).concat({i:y*8+x,c:p.c,t:2});
+  return m}
+// otkucava na kraju protivnikovog poteza (objekti su zajednički kopijama table, zato se ne mijenjaju)
+function bureOtkucaj(s){if(!s.bure||!s.bure.length)return;
+  const pale=[];s.bure=s.bure.map(b=>b.c===s.turn?b:{...b,t:b.t-1}).filter(b=>b.t>0||!pale.push(b));
+  for(const b of pale){if(s.over)break;const br=b.i>>3,bc=b.i&7,kr=[],palo=[];
+    if(s.fx)s.fx.push({t:'gmoc',pt:'r',bum:1,col:b.c,to:[br,bc]});
+    for(let y=br-1;y<=br+1;y++)for(let x=bc-1;x<=bc+1;x++){if(!inb(y,x))continue;if(s.fx)s.fx.push({r:y,c:x,t:'boom'});const q=s.b[y][x];if(!q||q.sh)continue;
+      if(q.t==='k')kr.push([y,x]);else palo.push(gobUbij(s,y,x,b.c,'g'))}
+    for(const[y,x]of kr)if(!s.over)palo.push(udarKralja(s,y,x));
+    pustiKralja(s);let m='Bure je eksplodiralo'+(palo.length?': '+palo.join(', '):'');m+=lanacProveri(s);s.boom=s.boom?s.boom+' · '+m:m}}
+// Goruća lobanja (Topdžija kostur): pogođena figura gori i kao mrtva je; na kraju svakog sledećeg poteza vatra
+// pređe na jednu susednu figuru (najvredniju, i svoju), a ona koja je gorela nestane; kad nema na koga, gasi se
+const zapali=(q,boja,novo)=>{for(const k of['tr','tb','bn','bo','dz','mr','om','gr','st','zar'])delete q[k];q.pz=0;q.gori=boja;if(novo)q.gnovo=true;else delete q.gnovo;q.fz=true;q.sh=true};
+const vatraDrzi=s=>each(s,p=>{if(p.gori){p.fz=true;p.sh=true}}); // ostali efekti ne smeju da je oslobode
+function lobanjaBaci(s,a,p,F,award){const[y,x]=a.to,q=s.b[y][x];let m=`${nm(p)}: Goruća lobanja`;p.cd=cdOf(s,p);
+  F({t:'moc',pt:'g',col:p.c,from:a.fr,to:a.to,lopta:1});
+  if(!q)return m+' → promašaj';
+  if(q.sh||q.cap)return m+' → lobanja se odbila od štita';
+  if(q.t==='k'){F({r:y,c:x,t:'dead',g:'k',col:q.c,kasni:520});s.b[y][x]=null;s.over=q.c==='w'?'b':'w';return m+` → ${nm(q)} je izgoreo!`}
+  zapali(q,p.c,true);return m+` → ${nm(q)} gori`}
+function vatraOtkucaj(s){const gore=[];each(s,(p,r,c)=>{if(p.gori)gore.push([p,r,c])});
+  for(const[p,r,c]of gore){if(s.over||s.b[r][c]!==p)continue;
+    if(p.gnovo){delete p.gnovo;continue} // tek zapaljena: protivnik ima potez da skloni susede
+    let cilj=null,v=-1;for(const[dr,dc]of ALL){const y=r+dr,x=c+dc,q=inb(y,x)&&s.b[y][x];if(q&&!q.gori&&!q.sh&&VAL[q.t]>v){v=VAL[q.t];cilj=[q,y,x]}}
+    const boja=p.gori;let m=`${gobUbij(s,r,c,boja,'g')} je izgoreo`;
+    if(cilj){const[q,y,x]=cilj;if(q.t==='k')m+=', vatra je stigla do kralja: '+udarKralja(s,y,x);else{zapali(q,boja);m+=`, vatra prelazi na: ${nm(q)}`;if(s.fx)s.fx.push({t:'vatra',od:[r,c],at:[y,x]})}}
+    pustiKralja(s);m+=lanacProveri(s);s.boom=s.boom?s.boom+' · '+m:m}}
+// ---- plava vatra (Goruća lobanja): sve se računa iz vremena, pa plamen ne "počinje ispočetka" kad se tabla ponovo nacrta
+const pSum=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
+const pMrlja=(g,x,y,r,boja,a)=>{if(r<=0||a<=0)return;const c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,'rgba('+boja+','+a+')');c.addColorStop(1,'rgba('+boja+',0)');g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+// jedan jezik plamena: izvijena kap od podnožja (x,y) do vrha
+function pJezik(g,x,y,sir,vis,nji,stops){const vx=x+nji,vy=y-vis,c=g.createLinearGradient(x,y,vx,vy);stops.forEach((b,i)=>c.addColorStop(i/(stops.length-1),b));g.fillStyle=c;g.beginPath();
+  g.moveTo(vx,vy);g.bezierCurveTo(vx-nji*.9-sir*.15,vy+vis*.3,x-sir*1.05,y-vis*.3,x-sir*.6,y-sir*.15);g.quadraticCurveTo(x,y+sir*.55,x+sir*.6,y-sir*.15);g.bezierCurveTo(x+sir*1.05,y-vis*.3,vx-nji*.5+sir*.2,vy+vis*.35,vx,vy);g.fill()}
+// vatra oko figure: s je širina polja, (cx,dno) sredina podnožja
+function crtajPlamen(g,s,cx,dno,t){
+  const puls=.85+.15*Math.sin(t*11)*Math.sin(t*7.3);
+  g.globalCompositeOperation='source-over';
+  for(let i=0;i<7;i++){const f=(t*.45+pSum(i,1))%1,x=cx+(pSum(i,2)-.5)*s*.6+Math.sin(t*1.7+i)*s*.08*f;pMrlja(g,x,dno-s*(.75+f*.75),s*(.1+f*.2),'22,34,60',.34*Math.sin(f*Math.PI))} // dim
+  g.save();g.translate(cx,dno);g.scale(1,.32);pMrlja(g,0,0,s*.78*puls,'40,140,255',.85);pMrlja(g,0,0,s*.4,'190,240,255',.8);g.restore(); // žar na podu
+  pMrlja(g,cx,dno-s*.4,s*.68*puls,'30,120,255',.3);
+  const sloj=(n,seme,visina,sirina,stops,kraj)=>{for(let i=0;i<n;i++){const u=(i+.5)/n-.5,brz=5+pSum(i,seme)*4,faza=pSum(i,seme+1)*6.28,ivica=.45+Math.pow(Math.abs(u)*2,1.3)*.75, // uz ivice više, da se lice vidi
+      v=s*visina*ivica*(.7+.3*Math.sin(t*brz+faza)+.18*Math.sin(t*brz*2.3+faza*2)),nji=Math.sin(t*brz*.7+faza)*s*.09+u*s*.16;
+      pJezik(g,cx+u*s*kraj+Math.sin(t*3+faza)*s*.02,dno-s*.02,s*sirina*(.8+.2*Math.sin(t*brz+i)),v,nji,stops)}};
+  g.globalCompositeOperation='source-over';
+  sloj(7,3,1.45,.2,['rgba(20,90,255,.9)','rgba(30,130,255,.92)','rgba(60,170,255,.75)','rgba(90,120,255,0)'],.92);
+  g.globalCompositeOperation='lighter';
+  sloj(9,11,1.05,.12,['rgba(90,200,255,.85)','rgba(80,185,255,.75)','rgba(60,140,255,.45)','rgba(30,70,255,0)'],.86);
+  sloj(8,23,.56,.07,['rgba(235,252,255,.9)','rgba(110,215,255,.6)','rgba(40,140,255,0)'],.7);
+  for(let i=0;i<26;i++){const f=(t*(.8+pSum(i,5)*.9)+pSum(i,6))%1,x=cx+(pSum(i,7)-.5)*s*.85*(1-f*.4)+Math.sin(t*4+i*1.9)*s*.07*f,y=dno-s*(.05+f*1.05);pMrlja(g,x,y,s*(.085-.06*f),f<.35?'160,230,255':'50,130,255',.75*(1-f))} // pramenovi
+  for(let i=0;i<16;i++){const f=(t*(.55+pSum(i,8)*.8)+pSum(i,9))%1,x=cx+(pSum(i,10)-.5)*s*.9+Math.sin(f*9+i)*s*.1,y=dno-s*(.1+f*1.35),r=s*.016*(1-f*.6)+.5; // iskre
+    g.strokeStyle='rgba(190,235,255,'+(1-f)+')';g.lineWidth=r;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x-Math.cos(f*9+i)*s*.025,y+s*.06);g.stroke();pMrlja(g,x,y,r*3.2,'90,190,255',.7*(1-f))}
+  g.globalCompositeOperation='source-over'}
+let PLAMEN_RAF=0;
+function plamenKadar(now){PLAMEN_RAF=0;const L=document.querySelectorAll('canvas.plamen');if(!L.length)return;
+  const d=Math.min(2,devicePixelRatio||1);for(const c of L){const sw=c.parentElement.offsetWidth,W=c.offsetWidth,H=c.offsetHeight;if(!sw||!W)continue;
+    if(c.width!==Math.round(W*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);crtajPlamen(g,sw,W/2,H-sw*.1,now/1000+(+c.dataset.s||0))}
+  PLAMEN_RAF=requestAnimationFrame(plamenKadar)}
+const plamenPetlja=()=>{if(!PLAMEN_RAF)PLAMEN_RAF=requestAnimationFrame(plamenKadar)};
+// vatrena kugla: leti u luku sa repom od plamena i iskri, pa prsne na meti; mala=true kad vatra preskače na susjeda
+function vatraLopta(bd,od,na,mala){const sq=p=>bd.querySelector('.sq[data-r="'+p[0]+'"][data-c="'+p[1]+'"]'),a=sq(od),b=sq(na);if(!a||!b)return;
+  const s=a.offsetWidth,W=bd.offsetWidth,H=bd.offsetHeight,rub=s*1.5,d=Math.min(2,devicePixelRatio||1),c=document.createElement('canvas');
+  c.style.cssText='position:absolute;left:'+(-rub)+'px;top:'+(-rub)+'px;width:'+(W+2*rub)+'px;height:'+(H+2*rub)+'px;pointer-events:none;z-index:40;transform:translateZ(40px)';
+  c.width=(W+2*rub)*d;c.height=(H+2*rub)*d;bd.appendChild(c);const g=c.getContext('2d'),m=mala?.55:1,
+    A=[a.offsetLeft+s/2+rub,a.offsetTop+s/2+rub],B=[b.offsetLeft+s/2+rub,b.offsetTop+s/2+rub],LET=520,KRAJ=520,luk=s*(mala?.5:1.1),
+    P=q=>[A[0]+(B[0]-A[0])*q,A[1]+(B[1]-A[1])*q-Math.sin(q*Math.PI)*luk],t0=performance.now();
+  const kadar=now=>{if(!c.isConnected)return;const e=now-t0;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W+2*rub,H+2*rub);
+    if(e<LET){const q=e/LET,p=P(q),pr=P(Math.max(0,q-.04)),ug=Math.atan2(p[1]-pr[1],p[0]-pr[0]),R=s*.24*m*(q<.15?.4+q*4:1);
+      for(let i=26;i>0;i--){const u=q-i*.016;if(u<0)continue;const o=P(u),k=1-i/27,x=o[0]+(pSum(i,now*.02|0)-.5)*R*1.3*(1-k),y=o[1]+(pSum(i+40,now*.02|0)-.5)*R*1.3*(1-k);
+        pMrlja(g,x,y,R*(.3+k*1.1),k>.7?'90,200,255':'30,90,240',.25+.45*k)}
+      g.globalCompositeOperation='lighter';
+      g.save();g.translate(p[0],p[1]);g.rotate(ug-Math.PI/2);for(let i=0;i<7;i++){const x=(i/6-.5)*R*1.5;pJezik(g,x,0,R*.32,R*(2.2+1.3*Math.sin(now/45+i*2.1))*(1-Math.abs(x)/R*.35),Math.sin(now/60+i)*R*.35,['rgba(210,245,255,.95)','rgba(60,160,255,.6)','rgba(20,50,255,0)'])}g.restore();
+      pMrlja(g,p[0],p[1],R*2.4,'40,130,255',.55);pMrlja(g,p[0],p[1],R*1.25,'90,200,255',.95);pMrlja(g,p[0],p[1],R*.7,'255,255,255',1);
+      for(let i=0;i<10;i++){const u=Math.max(0,q-pSum(i,3)*.4),o=P(u),pad=(q-u)*s*1.6;pMrlja(g,o[0]+(pSum(i,4)-.5)*s*.7,o[1]+pad,s*.035*m,'190,235,255',.9*(1-(q-u)*2.2))}
+    }else{const q=(e-LET)/KRAJ,iz=1-Math.pow(1-q,3);if(q>=1){c.remove();return}
+      g.globalCompositeOperation='lighter';pMrlja(g,B[0],B[1],s*(.5+iz*.8)*m,'80,180,255',.9*(1-q));if(q<.25)pMrlja(g,B[0],B[1],s*.5*m,'255,255,255',1-q*4);
+      g.strokeStyle='rgba(140,215,255,'+(1-q)+')';g.lineWidth=s*.09*(1-q)*m;g.beginPath();g.ellipse(B[0],B[1]+s*.3*m,s*(.2+iz)*m,s*(.2+iz)*.4*m,0,0,7);g.stroke();
+      for(let i=0;i<22;i++){const u=i/22*6.28+pSum(i,7),r=s*(.25+pSum(i,8)*1.05)*iz*m,x=B[0]+Math.cos(u)*r,y=B[1]+Math.sin(u)*r*.75+q*q*s*.5;
+        pMrlja(g,x,y,s*.11*(1-q)*m,'60,160,255',.9);pMrlja(g,x,y,s*.04*(1-q)*m,'235,250,255',1)}
+      for(let i=-2;i<=2;i++)pJezik(g,B[0]+i*s*.16*m,B[1]+s*.35*m,s*.13*m,s*(1.1-Math.abs(i)*.2)*Math.sin(Math.min(1,q*2.2)*Math.PI*.6)*m,i*s*.12,['rgba(220,248,255,'+(1-q)+')','rgba(50,140,255,'+.7*(1-q)+')','rgba(20,50,255,0)'])}
+    g.globalCompositeOperation='source-over';requestAnimationFrame(kadar)};
+  requestAnimationFrame(kadar)}
+const plamenHTML=(r,c)=>'<canvas class="plamen" data-s="'+((r*8+c)*.37).toFixed(2)+'"></canvas>';
+// Krađa duše (Vitez kostur): aktiviraš, pojedeš, i tvoj sledeći potez si ta figura, sa spremnom njenom moći; posle toga opet Vitez
+function dusaUzmi(s,a,p,F,award){const[fr,fc]=a.fr,[y,x]=a.to,q=s.b[y][x],t=q.bio||q.t,voj=armyP(s,q);let m=`${nm(p)}: Krađa duše → uzima ${nm(q)}`;
+  const n=award(q);if(n)m+=` (+${n} poena)`;F({r:y,c:x,t:'dead',g:q.t,col:q.c});
+  p.duh=1;p.duhV=p.v;p.duhNov=true;p.t=t;p.v=voj;p.cd=0;s.b[y][x]=p;s.b[fr][fc]=null;F({t:'ustaje',at:[y,x]});
+  return m+` i postaje ${nm(p)}`}
+function dusaKraj(s){const L=[];each(s,(p,r,c)=>{if(p.duh&&p.c===s.turn)L.push([p,r,c])});
+  for(const[p,r,c]of L){if(s.b[r][c]!==p)continue;if(p.duhNov){delete p.duhNov;continue}
+    if(p.dp)each(s,(o,y,x)=>{if(o!==p&&o.dp===p.dp&&o.duh)s.b[y][x]=null}); // Dvojnik ukradenog konja nestaje
+    for(const k of['duh','bio','dp','dv','dvm','dk'])delete p[k];p.t='v';p.v=p.duhV;delete p.duhV;p.bc=(r+c)%2;p.cd=cdOf(s,p);if(s.fx)s.fx.push({t:'ustaje',at:[r,c]});
+    const m=`${nm(p)} se vraća u Viteza`;s.boom=s.boom?s.boom+' · '+m:m}}
 function blokBaci(s,a,p,F,award){
   if(blokMoc(s,p)==='zid'){const[r,c]=a.fr,{polja,zrtva}=zidPut(s,r,c,Math.sign(a.to[0]-r),Math.sign(a.to[1]-c)),I=polja.map(([y,x])=>y*8+x);let m=`${nm(p)}: Zid kostiju na 3 protivnikova poteza`;
     if(zrtva&&s.b[zrtva[0]][zrtva[1]].t==='k')m+=' → '+udarKralja(s,...zrtva);
     else if(zrtva){const[y,x]=zrtva,q=s.b[y][x],n=award(q);m+=` i ubija: ${nm(q)}${n?` (+${n} poena)`:''}`;F({r:y,c:x,t:'dead',g:q.t,col:q.c,kasni:(polja.length-1)*90});s.b[y][x]=null}
     for(const i of I)s.h[i]=6;s.zid=(s.zid||[]).filter(i=>s.h[i]>0&&!I.includes(i)).concat(I);
     F({t:'blok',vrsta:'zid',polja,col:p.c});p.cd=cdOf(s,p);return m}
-  const P=blokPolja(a.to,a.opm);s.dim=(s.dim||[]).concat({p:P.map(([y,x])=>y*8+x),t:4}); // 4 poluporeza = 2 protivnikova poteza
-  F({t:'blok',vrsta:'dim',polja:P,col:p.c});p.cd=cdOf(s,p);
-  return `${nm(p)}: Dimna zavesa — figure u dimu su zaštićene 2 poteza`}
+}
 // vezan lik bez para: pao je drugi, pa pada i on
 function lanacProveri(s){const L={};each(s,(p,r,c)=>{if(p.ln)(L[p.ln]||(L[p.ln]=[])).push([p,r,c])});let msg='';
   for(const k in L){if(L[k].length>1)continue;const[p,r,c]=L[k][0],boja=p.lnB,kraj=p.sh;delete p.ln;delete p.lnT;delete p.lnB;if(!p.mr&&!p.om){delete p.pz;p.fz=!!(p.gr>0)}if(kraj&&p.t!=='k')continue;
@@ -464,7 +553,7 @@ const grobSVG=(n,id)=>{const nov=!GROB_VIDJEN.has(id);GROB_VIDJEN.add(id);return
  `</svg><b>${n}</b></i>`};
 const VATRA_SVG=`<i class="kvatra" title="Plava vatra"><svg viewBox="0 0 100 100"><path d="M50 92c-20 0-32-12-30-30 2-14 12-20 14-34 8 8 10 16 10 22 4-10 10-18 8-34 14 12 26 28 26 46 0 18-12 30-28 30z" fill="#2f7fd6" stroke="#0b2a4a" stroke-width="3.5" stroke-linejoin="round"/><path d="M50 86c-11 0-18-7-17-18 1-8 7-12 8-20 6 6 7 11 7 15 3-6 7-11 6-20 9 8 14 17 14 27 0 10-7 16-18 16z" fill="#6fd0ff"/><path d="M50 80c-5 0-8-3-8-8 0-5 4-8 5-13 4 5 10 8 10 14 0 4-3 7-7 7z" fill="#e6f8ff"/></svg></i>`;
 const prenesi=(od,na)=>{if(od.ln){if(na.ln===od.ln){delete na.ln;delete na.lnT;delete na.lnB}else{na.ln=od.ln;na.lnT=od.lnT;na.lnB=od.lnB}delete od.ln} if(od.bn>0&&!(na.bn>0&&na.bn<od.bn)){na.bn=od.bn;na.bo=od.bo}if(od.pz>0){na.pz=Math.max(na.pz||0,od.pz);na.fz=true}if(od.tr>0&&!(na.tr>0&&na.tr<od.tr)){na.tr=od.tr;na.tb=od.tb}};
-const gobSpoj=(s,a,p,q)=>!!q&&q.c===p.c&&((p.t==='p'&&q.t==='r')||(p.t==='n'&&q.t==='p'&&!a.kick)||(p.t==='p'&&q.t==='n'));
+const gobSpoj=(s,a,p,q)=>!!q&&q.c===p.c&&!p.duh&&!q.duh&&((p.t==='p'&&q.t==='r')||(p.t==='n'&&q.t==='p'&&!a.kick)||(p.t==='p'&&q.t==='n'));
 
 function apply(s,a){
   const zivi=[];each(s,(x,r,c)=>{if(x.dz>0)zivi.push([x,r,c])}); // Drugi život: ko je pod zaštitom pre poteza
@@ -492,13 +581,20 @@ function apply(s,a){
     if(via){ // jednim potezom: (na ulaz) pa kroz tunel; pojedeni nestaje tek kad figura stigne
       const uzmi=(y,x,kasni)=>{const o=s.b[y][x];if(!o||o.c===p.c)return;const n=award(o);msg+=` i uzima ${nm(o)}${n?` (+${n} poena)`:''}`;if(s.fx)s.fx.push({r:y,c:x,t:'dead',g:o.t,col:o.c,kasni});s.b[y][x]=null},hod=via[0]===fr&&via[1]===fc?0:340;
       uzmi(via[0],via[1],hod);msg+=' prolazi kroz tunel';uzmi(tr,tc,hod+520);F({t:'gurni',kako:'tunel',ko:p.id,col:p.c,od:[fr,fc],via,to:[tr,tc],hod})}
-    go();if(p.cd>0)p.cd--; // broj na figuri = koliko svojih poteza figura mora da odigra do moći
+    go();
+    if(p.cd>0)p.cd--; // broj na figuri = koliko svojih poteza figura mora da odigra do moći
     if(kp){const dr=tr-fr,dc=tc-fc,kg=held,nr=kp[0]+dr;s.b[nr][kp[1]+dc]=kg;
       const cilj=p.c==='w'?s.lim[1]:s.lim[0];if(!s.over&&(nr===cilj||tr===cilj)){s.over=p.c; /* dovoljno je da kraljica ili kralj kojeg drzi stigne do kraja table */kg.tw=0;msg+=' — kralj je dovučen do cilja, kule su mu srušene!'}} /* poraženom kralju nestaju sve kule */
   }else if(a.k==='a'&&proklet(p)){
     p.t=p.bio;delete p.bio;p.cd=cdOf(s,p);if(p.t==='v')p.bc=(fr+fc)%2;F({r:fr,c:fc,t:'warp'});msg=`${nm(p)}: prokletstvo je skinuto`;
-  }else if(a.k==='a'&&blokMoc(s,p)&&(a.opm||blokMoc(s,p)==='zid')){
+  }else if(a.k==='a'&&blokMoc(s,p)){
     msg=blokBaci(s,a,p,F,award);
+  }else if(a.k==='a'&&p.t==='v'&&kos(s,p)){
+    msg=dusaUzmi(s,a,p,F,award);
+  }else if(a.k==='a'&&p.t==='g'&&kos(s,p)){
+    msg=lobanjaBaci(s,a,p,F,award);
+  }else if(a.k==='a'&&topBure(s,p)){
+    msg=bureBaci(s,a,p,F,award);
   }else if(kos(s,p)&&p.t!=='g'&&p.t!=='r'&&!gobSpoj(s,a,p,s.b[tr][tc])){
     msg=kosApply(s,a,p,F,award);p.cd=a.uhv?1:cdOf(s,p);
   }else if(gob(s,p)&&p.t!=='r'&&!gobSpoj(s,a,p,s.b[tr][tc])){
@@ -509,7 +605,7 @@ function apply(s,a){
     if(p.t!=='v'&&p.t!=='s'&&!gob(s,p))F({t:'moc',pt:p.t,col:p.c,from:[fr,fc],to:[tr,tc]}); // strijela i koplje imaju svoj let
     switch(p.t){
       case'p':{const m=s.b[tr][tc];if(m&&m.t==='r'&&m.c===p.c&&spajaOk(s,p.c,'g')){m.cd=p.cd<=0||m.cd<=0?0:cdOf(s,{t:'g',c:p.c});m.t='g';m.v=armyOf(s,p.c,'g');m.bioP=p.bio;prenesi(p,m);s.b[fr][fc]=null;F({r:tr,c:tc,t:'promo'});msg=`${nm(p)} je sjeo za top: Topdžija!`}else if(m&&m.t==='n'&&m.c===p.c&&spajaOk(s,p.c,'v')){m.cd=p.cd<=0||m.cd<=0?0:cdOf(s,{t:'v',c:p.c});m.t='v';m.v=armyOf(s,p.c,'v');prenesi(p,m);m.bc=(fr+fc)%2;s.b[tr][tc]=null;s.b[fr][fc]=m;F({r:fr,c:fc,t:'promo'});return 'Konj i pijun: Vitez!'}else if(m&&m.t==='k')msg+=' → '+udarKralja(s,tr,tc);else go();break}
-      case'n':{const m=s.b[tr][tc];if(a.kick||m.c!==p.c||m.t!=='p'||m.bio||!spajaOk(s,p.c,'v')){ // udarac kopitom (bez oznake kick, svoj lovac znaci Vitez)
+      case'n':{const m=s.b[tr][tc];if(a.kick||p.duh||m.duh||m.c!==p.c||m.t!=='p'||m.bio||!spajaOk(s,p.c,'v')){ // udarac kopitom (bez oznake kick, svoj lovac znaci Vitez)
         const polja=kickSpots(s,fr,fc,tr,tc),[y,x]=a.dest||polja[Math.random()*polja.length|0]||[];
         const hk=m.t==='q'?heldKing(s,m):null;if(hk)s.b[hk[0]][hk[1]].cap=false; // udarena kraljica ispusti kralja, samo ona odleti
         if(m.t==='k'&&m.c!==p.c){F({r:tr,c:tc,t:'boom'}); // protivnicki kralj gubi blok kule; ako ima kuda, odleti
@@ -532,7 +628,7 @@ function apply(s,a){
         else if(q&&!q.sh&&!q.cap&&q.t!=='k'){F({r:tr,c:tc,t:'dead',g:q.t,col:q.c,kasni:520});F({r:tr,c:tc,t:'boom',kasni:520});s.b[tr][tc]=null;const pn=award(q);msg+=` → uništen ${nm(q)}${pn?` (+${pn} poena)`:''}`;if(q.t==='k')s.over=q.c===p.c?(p.c==='w'?'b':'w'):p.c}
         else if(q)msg+=' → kugla se odbila od štita';
         else msg+=' → promašaj';
-        if(kos(s,p)&&p.t==='g'&&!miss&&!s.b[tr][tc]&&!HOLE(s,tr,tc)){s.h[tr*8+tc]=4;s.vat=(s.vat||[]).filter(i=>s.h[i]>0).concat(tr*8+tc);msg+=' — polje gori plavom vatrom'}break}
+        break}
       case's':{const q=s.b[tr][tc];if(q&&q.t==='k'){F({t:'spear',from:[fr,fc],to:[tr,tc],dur:420,col:p.c});if(q.tw>0){q.tw--;msg+=` → koplje pogađa kulu: ${nm(q)} ostaje na ${q.tw} bloka`;F({r:tr,c:tc,t:'boom'})}else{F({r:tr,c:tc,t:'dead',g:'k',col:q.c});s.b[tr][tc]=null;msg+=` → ${nm(q)} je proboden!`;s.over=p.c}}else if(q){F({t:'spear',from:[fr,fc],to:[tr,tc],dur:420,col:p.c});F({r:tr,c:tc,t:'die',g:q.t,col:q.c,dur:420});s.b[tr][tc]=null;const pn=award(q);msg+=` → proboden ${nm(q)}${pn?` (+${pn} poena)`:''}`}break} // ubod: Kopljanik ostaje na svom polju
       case'q':{let n=0,pt=0;F({r:fr,c:fc,t:'wave'});for(const[dr,dc]of ALL){const rr=fr+dr,cc=fc+dc;if(inb(rr,cc)){const q=s.b[rr][cc];if(q&&q.t==='k'&&q.c!==p.c&&!q.sh&&!q.cap)msg+=' → '+udarKralja(s,rr,cc);else if(q&&q.c!==p.c&&q.t!=='k'&&!q.sh){F({r:rr,c:cc,t:'dead',g:q.t,col:q.c});F({r:rr,c:cc,t:'boom'});s.b[rr][cc]=null;s.h[rr*8+cc]=EXPL_RUPA+1;n++;pt+=award(q)}}}msg+=` (uništeno figura: ${n}${pt?`, +${pt} poena`:''})`;break}
     }
@@ -540,21 +636,21 @@ function apply(s,a){
   }
   msg+=okiniZamke(s);
   msg+=lanacProveri(s);
-  dimStit(s);
+  vatraDrzi(s);
   {const k=uKosti(s,a,zivi);if(k)msg=msg.replace(/ \(\+\d+ poena\)/,'')+k} // poeni se ne upisuju dok ne ostane mrtav
   {const alive=new Set();each(s,x=>alive.add(x.id));each(s,x=>{if(x.cap&&!alive.has(x.by))x.cap=false})}
-  each(s,(x,r)=>{if(x.t==='p'&&!x.bio&&s.stage<2&&r===(x.c==='w'?s.lim[0]:s.lim[1])&&spajaOk(s,x.c,'s')){ // Kopljanik nastaje dok se ne sruše prvi redovi napred i nazad
+  each(s,(x,r)=>{if(x.t==='p'&&!x.bio&&!x.duh&&s.stage<2&&r===(x.c==='w'?s.lim[0]:s.lim[1])&&spajaOk(s,x.c,'s')){ // Kopljanik nastaje dok se ne sruše prvi redovi napred i nazad
     x.t='s';x.v=armyOf(s,x.c,'s');x.cd=cdOf(s,x);F({r,c:0,t:'none'});msg+=' — pešak je unapređen u Kopljanika!'}});
   return msg;
 }
 
 /* ---------- AI ---------- */
 const VAL={p:1,n:3,b:3,r:5,q:9,k:1000,v:6,g:6.4,s:5};
-function mat(s,col){let v=0;each(s,(p,r)=>{const x=VAL[p.t]+(p.tw||0)*3+(p.sh?.4:0)+(p.cd===0?.15:0)-(p.bn?(p.t==='k'?3:VAL[p.t]*.5):0)-(p.pz?VAL[p.t]*.2:0)-(p.ln?VAL[p.t]*.25:0)+(p.dz?VAL[p.t]*.25:0)-(p.tr?(p.t==='k'?3:VAL[p.t])*(p.cd>1?.8:.35):0);v+=p.c===col?x:-x;
-  if(p.cap){const own=p.c==='w'?'b':'w',pr=own==='w'?r:7-r,b=8+pr*2;v+=own===col?b:-b}});for(const k of s.kosti||[])v+=(k.p.c===col?1:-1)*VAL.v*.6;return v}
+function mat(s,col){let v=0;each(s,(p,r)=>{const x=p.gori?0:VAL[p.t]+(p.tw||0)*3+(p.sh?.4:0)+(p.cd===0?.15:0)-(p.bn?(p.t==='k'?3:VAL[p.t]*.5):0)-(p.pz?VAL[p.t]*.2:0)-(p.ln?VAL[p.t]*.25:0)+(p.dz?VAL[p.t]*.25:0)-(p.tr?(p.t==='k'?3:VAL[p.t])*(p.cd>1?.8:.35):0);v+=p.c===col?x:-x;
+  if(p.cap){const own=p.c==='w'?'b':'w',pr=own==='w'?r:7-r,b=8+pr*2;v+=own===col?b:-b}});for(const b of s.bure||[])each(s,(p,r,c)=>{if(uzBureta(b,r,c)&&!p.sh&&p.t!=='k')v+=(p.c===col?-1:1)*VAL[p.t]*.6});for(const k of s.kosti||[])v+=(k.p.c===col?1:-1)*VAL.v*.6;return v}
 // vezana figura može moću da skine lanac, osim ako je drži i nešto drugo
 const LANAC_ICON='<svg viewBox="0 0 24 24" width="1.3em" height="1.3em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M10 14l-2 2a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0"/><path d="M14 10l2-2a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0"/><path d="M8 3v3M3 8h3M16 21v-3M21 16h-3"/></svg>';
-const mozeLanac=(s,p)=>!!p.ln&&s.b.every(red=>red.every(o=>!o||o.ln!==p.ln||o.cd===0&&!o.mr&&!o.om&&!(o.gr>0)&&!o.tr)); // obe vezane moraju imati spremnu moć
+const mozeLanac=(s,p)=>!!p.ln&&s.b.every(red=>red.every(o=>!o||o.ln!==p.ln||o.cd===0&&!o.gori&&!o.mr&&!o.om&&!(o.gr>0)&&!o.tr)); // obe vezane moraju imati spremnu moć
 function listActions(s,col){
   const out=[];
   each(s,(p,r,c)=>{if(p.c!==col)return;
@@ -565,7 +661,7 @@ function listActions(s,col){
     if(p.cd===0||p.t==='p'||p.t==='n'||p.t==='b')for(const t of abTargets(s,r,c)){const a={k:'a',fr:[r,c],to:t},q=s.b[t[0]][t[1]];if(gob(s,p)&&p.t==='p'&&q&&q.c!==p.c)a.give=najPrima(s,r,c);if(kos(s,p)&&p.t==='q'&&q&&q.c!==p.c){for(const d of opsPolja(s,t))out.push({...a,opm:d});continue}
       if(kos(s,p)&&p.t==='s'&&q&&q.c!==p.c){for(const d of lanacDrugi(s,[r,c],t))if(d[0]*8+d[1]>t[0]*8+t[1])out.push({...a,opm:d});continue}
       if(blokMoc(s,p)==='zid'&&!(q&&q.t==='k'&&q.c!==p.c)){const dr=Math.sign(t[0]-r),dc=Math.sign(t[1]-c),k=zidPut(s,r,c,dr,dc).polja.at(-1);if(k&&k[0]===t[0]&&k[1]===t[1])out.push(a);continue}
-      if(blokMoc(s,p)&&!(q&&q.t==='k'&&q.c!==p.c)){for(const d of blokDrugi(s,[r,c],t))if(d[0]>t[0]&&d[1]>t[1])out.push({...a,opm:d});continue}out.push(a)}
+      out.push(a)}
     if(((p.bn>0||p.tr>0)&&!p.fz||mozeLanac(s,p))&&p.cd===0)out.push({k:'u',fr:[r,c],to:[r,c]});
     for(const t of kickTargets(s,r,c))if(horsePartner(s,r,c,t[0],t[1]))out.push({k:'a',fr:[r,c],to:t,kick:true})});
   return out;
@@ -602,7 +698,7 @@ function aiOptions(s,col){
   if(!forced)for(const t of new Set(s.dead[col])){ // vraćanje figure: troši potez
     if(!(s.pts[col]>=PT_COST.revive[t]))continue;
     for(const r of homeRows(col,s))for(let c=0;c<8;c++){
-      if(s.b[r][c]||s.h[r*8+c]>0||tudjaZamka(s,col,r,c))continue;
+      if(s.b[r][c]||HOLE(s,r,c)||tudjaZamka(s,col,r,c))continue;
       const s1=clone(s);s1.b[r][c]=mkV(s,t,col);s1.dead[col].splice(s1.dead[col].indexOf(t),1);s1.pts[col]-=PT_COST.revive[t];
       out.push([{k:'rv',t,fr:[-1,-1],to:[r,c]},[[1,s1]]])}}
   return out;
@@ -644,6 +740,8 @@ const imaKralja=(s,c)=>s.b.some(r=>r.some(p=>p&&p.t==='k'&&p.c===c));
 // ko protivnički (polje) može u sledećem potezu uzeti kralja boje c; null ako niko
 function napadnut(s,c){
   let k=null;each(s,(p,r,x)=>{if(p.t==='k'&&p.c===c)k=[r,x]});if(!k||s.b[k[0]][k[1]].zar)return null;
+  if(s.turn===c){const b=(s.bure||[]).find(b=>b.t===1&&b.c!==c&&uzBureta(b,...k));if(b&&!s.b[k[0]][k[1]].sh)return[b.i>>3,b.i&7];
+    if(!s.b[k[0]][k[1]].sh)for(const[dr,dc]of ALL){const q=inb(k[0]+dr,k[1]+dc)&&s.b[k[0]+dr][k[1]+dc];if(q&&q.gori&&!q.gnovo)return[k[0]+dr,k[1]+dc]}}
   const t=clone(s);t.turn=c==='w'?'b':'w';
   for(const a of listActions(t,t.turn)){
     if(a.k!=='a'&&a.k!=='m')continue;if(a.k==='m'&&!a.via&&(a.to[0]!==k[0]||a.to[1]!==k[1]))continue;
@@ -655,7 +753,7 @@ function legalan(s,a){const me=s.turn,u=clone(s);apply(u,a);if(u.over)return u.o
 // vraćanje figure koje spašava kralja (ili null)
 function spasKupovinom(s){const me=s.turn;
   for(const t of new Set(s.dead[me])){if(!(s.pts[me]>=PT_COST.revive[t]))continue;
-    for(const r of homeRows(me,s))for(let c=0;c<8;c++){const a={k:'rv',t,fr:[-1,-1],to:[r,c]};if(!s.b[r][c]&&!(s.h[r*8+c]>0)&&legalanRv(s,a))return a}}
+    for(const r of homeRows(me,s))for(let c=0;c<8;c++){const a={k:'rv',t,fr:[-1,-1],to:[r,c]};if(!s.b[r][c]&&!HOLE(s,r,c)&&legalanRv(s,a))return a}}
   return null}
 function legalanRv(s,a){const me=s.turn,u=clone(s),[r,c]=a.to;u.b[r][c]=mkV(u,a.t,me);nextTurn(u);return imaKralja(u,me)&&!napadnut(u,me)}
 const dozvoljen=(s,a)=>a.k==='rv'?legalanRv(s,a):legalan(s,a);
@@ -704,7 +802,7 @@ function aiMove(){
 /* ---------- UI ---------- */
 let pend=null; // polje kraljice koja je upravo došla do kralja: potez čeka na dugme
 let moreFor=null; // figura čije je objašnjenje otvoreno
-const drugeMete=()=>{const p=S.b[sel[0]][sel[1]];return blokMoc(S,p)?blokDrugi(S,sel,ukradeno):p&&p.t==='s'?lanacDrugi(S,sel,ukradeno):opsPolja(S,ukradeno)};
+const drugeMete=()=>{const p=S.b[sel[0]][sel[1]];return p&&p.t==='s'?lanacDrugi(S,sel,ukradeno):opsPolja(S,ukradeno)};
 let ukradeno=null; // pešak je izabrao koga potkrada, sad bira kome daje
 let S,sel=null,mode='move',last=[],log=[],vsAI=false,busy=false;
 const $=id=>document.getElementById(id);
@@ -1751,7 +1849,7 @@ const MOCI_TAB={
   ['k','Kralj','Zamena',5,'Zameni mesto sa svojom figurom do 2 polja.','Ne napada.'],
   ['v','Vitez','Strela',3,'Strela pogodi prvu figuru na dijagonali.','Samo spremnom moći: dvoboj sa zamcima.','a'],
   ['s','Kopljanik','Koplje',3,'Ubode protivnika 2 polja pravo.','Koplje u metu: pogodak u centar ruši blok.','a'],
-  ['g','Topdžija','Dimna zavesa',5,'Dim na bloku 2×2: figure u njemu 2 poteza ne mogu da budu pojedene.','Kralja u dometu gađa kuglom i ruši mu blok.']]},
+  ['g','Topdžija','Barutno bure',5,'Ispali bure 2–4 polja pravo: ubija metu, a posle 2 poteza eksplodira.','Gađa kralja buretom; kralj mora i od eksplozije.']]},
  b:{ime:'Goblini',l:[
   ['p','Pešak','Krađa',3,'Uzme susednom protivniku spremnu moć i da je svojoj figuri.','Ne napada kralja.'],
   ['n','Konj','Tunel',3,'Skoči i ostavi stalan tunel na starom i novom polju (novi briše stari).','Propadne pod zemlju i bira jedan od dva tunela.','a'],
@@ -1759,7 +1857,7 @@ const MOCI_TAB={
   ['r','Top','Lepljiva bomba',6,'Pogođena figura eksplodira posle jednog svog poteza.','Eksplozija ruši blok kule.'],
   ['q','Kraljica','Prokletstvo',8,'Protivničku figuru do 2 polja pretvori u pešaka dok ne napuni moć i ne vrati se.','Uzme kralja kad stoji pravo do njega.'],
   ['k','Kralj','Kraljevska dreka',5,'Protivnici pored njega odlete u stranu; ko nema kud, gine.','Ne napada.'],
-  ['v','Vitez','Juriš vepra',4,'Gazi sve do 3 polja ukoso, i svoje.','Samo moću: mini igra Juriš vepra, preskoči kočeve do kule. Pogodak odgurne kralja polje dalje.','a'],
+  ['v','Vitez','Juriš vepra',4,'Juriš do 3 ukoso: ubija na kraju, pregažene ošamuti.','Samo moću: mini igra Juriš vepra, preskoči kočeve do kule. Pogodak odgurne kralja polje dalje.','a'],
   ['s','Kopljanik','Mreža',3,'Privuče protivnika do 2 polja pored sebe.','Baciš mrežu na kralja koji trči: pogodak ruši blok.','a'],
   ['g','Topdžija','Katapult',5,'Baci svog pešaka na protivnika; pešak ostaje tu.','Ruši blok kule.']]},
  s:{ime:'Kosturi',l:[
@@ -1769,9 +1867,9 @@ const MOCI_TAB={
   ['r','Top','Zid kostiju',6,'Zid od topa u liniji: ubija prvog protivnika i stoji dok protivnik ne odigra 3 poteza.','Kralja u dometu gađa kuglom i ruši mu blok.'],
   ['q','Kraljica','Opsednutost',8,'Protivnička figura do 2 polja je tvoja na jedan potez.','Uzme kralja kad stoji pravo do njega.'],
   ['k','Kralj','Štit',5,'Tvoja figura do 2 polja ne može da pogine dok protivnik ne odigra 3 poteza.','Ne napada.'],
-  ['v','Vitez','Drugi život',5,'Ako ga pojedu u sledeća 3 poteza, raspadne se u kosti; skloni li se figura sa polja u 2 poteza, Vitez ustaje.','Mini igra Svetlonoše: jednom strelom pogodi krilatu svetlonošu ispred kralja (koliko blokova, toliko svetlonoša).','a'],
+  ['v','Vitez','Krađa duše',5,'Aktiviraj i pojedi: sledeći potez si ta figura, sa njenom moći.','Ne napada kralja moću.'],
   ['s','Kopljanik','Lanac duša',3,'Veže bilo koja dva protivnika do 2 polja na 3 poteza: ne mogu da se pomere, a ako jedan padne, pada i drugi.','Mini igra Lanac u kralja: pogodi tri zelena polja zaredom (svako manje) i lanac sa kukom poleti u kralja.','a'],
-  ['g','Topdžija','Goruća lobanja',5,'Pogođena figura strada, a polje gori 3 poteza.','Kralja u dometu gađa lobanjom i ruši mu blok.']]}};
+  ['g','Topdžija','Goruća lobanja',5,'Pogođena figura gori, a vatra se širi na susede.','Gađa kralja lobanjom; kralj mora i dalje od vatre.']]}};
 for(const v in MOCI_TAB)for(const r of MOCI_TAB[v].l){r[5]=ULOGE[v][r[0]]==='n'?'Ovom moći može da da šah.':'Ovom moći ne daje šah.';r.length=6}
 let mtVoj='w';
 const MT_CSS="\n/* tabela moći svih vojski (index.html#proba-moci) */\n#mocitab{position:fixed;inset:0;z-index:9000;background:rgba(8,6,4,.78);display:none;overflow:auto;padding:24px 12px;box-sizing:border-box}\n#mocitab.on{display:block}\n#mocitab .mt-box{max-width:1000px;margin:0 auto;background:linear-gradient(#f6ead0,#ead7b0);border:3px solid #7a5a2e;border-radius:14px;box-shadow:0 12px 40px #000a;padding:18px 20px;color:#2a1c0c;font-family:'Palatino Linotype',Georgia,serif}\n#mocitab h2{margin:0 0 4px;text-align:center;font-size:28px;letter-spacing:.04em}\n#mocitab .mt-pod{text-align:center;margin:0 0 14px;color:#5a4426;font-size:14px}\n#mocitab .mt-tabs{display:flex;gap:8px;justify-content:center;margin-bottom:12px}\n#mocitab .mt-tabs button{font:700 15px Georgia;padding:8px 18px;border-radius:9px;border:2px solid #7a5a2e;background:#efe0bd;color:#3a2814;cursor:pointer}\n#mocitab .mt-tabs button.on{background:#7a5a2e;color:#fff3d6}\n#mocitab table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.35}\n#mocitab th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#6a5030;padding:6px 8px;border-bottom:2px solid #b89a64}\n#mocitab td{padding:7px 8px;border-bottom:1px solid #cdb487;vertical-align:middle}\n#mocitab tr:last-child td{border-bottom:0}\n#mocitab .mt-ik{width:52px}#mocitab .mt-ik svg{width:48px;height:48px;display:block}\n#mocitab .mt-ime{font-weight:700;font-size:15px;white-space:nowrap}\n#mocitab .mt-cd{display:inline-block;min-width:20px;text-align:center;font:700 12px Georgia;color:#fff3d6;background:#7a5a2e;border-radius:99px;padding:1px 6px;margin-left:4px}\n#mocitab .mt-btn{font:700 13px Georgia;padding:7px 12px;border-radius:8px;border:2px solid #5a3e1a;background:linear-gradient(#e8c25a,#b8862a);color:#2a1606;cursor:pointer;white-space:nowrap}\n#mocitab .mt-btn:hover{filter:brightness(1.08)}\n#mocitab .mt-moc{margin-top:6px;display:inline-block;background:linear-gradient(#a98ae8,#6a4bb8);color:#fff8e0;border-color:#3a2470}\n#mocitab .mt-nema{font-size:12px;color:#8a7350;white-space:nowrap}\n#mocitab .mt-zat{display:block;margin:14px auto 0;font:700 14px Georgia;color:#3a2814;padding:8px 22px;border-radius:9px;border:2px solid #7a5a2e;background:#efe0bd;cursor:pointer}\n#mtponovo{position:fixed;left:140px;top:12px;z-index:8999;font:700 14px Georgia;padding:8px 16px;border-radius:9px;border:2px solid #3e6a1e;background:linear-gradient(#d8f0a8,#a8d468);color:#1a2a0c;cursor:pointer;display:none;box-shadow:0 0 0 3px #d8f0a855,0 4px 14px #0008}\n#mtnazad{position:fixed;left:12px;top:12px;z-index:8999;font:700 14px Georgia;padding:8px 14px;border-radius:9px;border:2px solid #7a5a2e;background:linear-gradient(#f6ead0,#ead7b0);color:#2a1c0c;cursor:pointer;display:none;box-shadow:0 4px 14px #0008}\n";
@@ -2692,7 +2790,7 @@ function aiKupi(a){const me=S.turn,kup=kupNivo(me),pametan=kup>=.6;
   if(a.k==='rv')return a;
   const q=S.b[a.to[0]][a.to[1]];if(q&&q.c!==me)return a; // prvo jede ako može
   const mrtvi=[...new Set(S.dead[me])];let tipovi=mrtvi.filter(t=>S.pts[me]>=PT_COST.revive[t]);
-  const polja=[];for(const r of homeRows(me))for(let c=0;c<8;c++)if(!S.b[r][c]&&!(S.h[r*8+c]>0)&&!tudjaZamka(S,me,r,c))polja.push([r,c]);
+  const polja=[];for(const r of homeRows(me))for(let c=0;c<8;c++)if(!S.b[r][c]&&!HOLE(S,r,c)&&!tudjaZamka(S,me,r,c))polja.push([r,c]);
   if(!tipovi.length||!polja.length)return a;
   if(pametan){
     if(mat(S,me)-aiNajgore(S,me)>=2)return a; // prvo spasava napadnutu figuru
@@ -2760,7 +2858,7 @@ const TIPS={
   q:['Kraljica','Eksplozija uništava neprijatelje oko nje i ostavlja rupe. Eksplozija pored protivničkog kralja daje šah.'],
   k:['Kralj — Zamena','Menja mesto sa svojom figurom do 2 polja od sebe.'],
   v:['Vitez','Jede i kretanjem, ukoso; strijela u kralja je šah. Strijelom gađa prvu figuru na dijagonali i tada se ne pomera. Može i da se rastavi, čak i bez spremne moći (to je potez): pijun ostaje, a konj ide na polje pored.'],
-  g:['Topdžija','Baca dimnu zavesu koja štiti figure. Kreće se i jede kao top.'],
+  g:['Topdžija','Ispaljuje barutno bure: ubija metu, a kasnije eksplodira. Kreće se i jede kao top.'],
   s:['Kopljanik','Ubada protivnika na 2 polja pravo; koplje u kralja je šah.'],
   grab:['Šah i mat','Partija se završava kada je kralj u šahu i nema spasa.'],
   pts:['Poeni 🪙','Za pojedene figure dobijaš poene. Njima u prodavnici puniš moć ili vraćaš izgubljenu figuru.'],
@@ -3728,7 +3826,7 @@ const SCENA_CSS=`
   .cr-tr.max>i{background:linear-gradient(#fff2a8,#f2b52a 50%,#b47808)}
   .cr-tr>em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 9.500px/1 'Trebuchet MS',Arial,sans-serif;font-style:normal;color:#fff;letter-spacing:.04em;text-shadow:0 0 2px #000,0 1px 1px #000,0 0 3px #000;font-variant-numeric:lining-nums tabular-nums}
   .cr-tr.max>em{color:#3a1602;text-shadow:0 1px 0 #fff6}.cr-hx svg{width:100%;height:100%;display:block}.cr-hx text,.na-zn text{text-shadow:none}
-  .ki-kart .cr-hx{width:28px;height:28px;font-size:15px;top:6px;right:6px}
+  .ki-kart .cr-hx{width:28px;height:28px;font-size:15px;top:5px;right:5px}.ki-kart .cr-ram>i{inset:19% 8% 3%}
   .cr-k:not(.sl) .cr-ram>.cr-up{right:auto;left:6px}
   .cr-dno .cr-ln{justify-self:stretch}
   .cr-dno{grid-template-columns:auto 1fr!important;align-items:center!important;gap:0 5px!important;padding:14px 6px 6px!important}
@@ -4717,7 +4815,7 @@ function showMenu(){
     // izbor vojske gore samo pokazuje njene likove; dugmetom Izaberi lik ide u tvoju vojsku (6 obaveznih + 3 posebna)
     // vojska kao špil karata: gore tvojih 6 karata + 3 posebne, dole kolekcija izabrane vojske; klik na kartu otvara Koristi / Info / Skloni
     // znak nivoa: jednostavan krug sa brojem
-    const LVHEX=n=>'<span class="cr-hx" aria-hidden="true"><svg viewBox="0 0 100 100"><text x="'+(n==1?52.7:n==10?49:50)+'" y="71.8" text-anchor="middle">'+n+'</text></svg></span>';
+    const LVHEX=n=>'<span class="cr-hx" aria-hidden="true"><svg viewBox="0 0 100 100"><text x="'+(n==1?51.5:50)+'" y="50" dy=".36em" text-anchor="middle">'+n+'</text></svg></span>';
     const VN={w:'Kraljevstvo',b:'Goblini',s:'Kosturi'},imeL=t=>KL[t]||POSEBNI[t];
     const KATANAC='<svg class="cr-kat" viewBox="0 0 24 28" aria-hidden="true"><path d="M7 12V8a5 5 0 0 1 10 0v4" fill="none" stroke="#1d1008" stroke-width="5"/><path d="M7 12V8a5 5 0 0 1 10 0v4" fill="none" stroke="#c9ced8" stroke-width="2.600"/><rect x="3" y="12" width="18" height="14" rx="3" fill="#e0a51c" stroke="#1d1008" stroke-width="2"/><rect x="5" y="14" width="14" height="3" rx="1.500" fill="#ffe27a"/><circle cx="12" cy="20" r="2" fill="#1d1008"/><path d="M12 21v3" stroke="#1d1008" stroke-width="2"/></svg>';
     let crAkt=null,crTrazi=null;
@@ -5097,7 +5195,7 @@ function rulesPage(m,onBack){
       piece('q','u svim smerovima.',['<b>Eksplozija:</b> uništava neprijatelje oko sebe i ostavlja rupe.'])+
       piece('k','jedno polje u bilo kom smeru.',['<b>Zamena</b> mesta sa svojom figurom do 2 polja od sebe.'],'Može da jede i pešake. ')+
       piece('v','ukoso i jede kretanjem; kralja pogađa samo strijelom.',['<b>Strijela:</b> pogađa prvu figuru na dijagonali, a on ostaje na mestu.','Može da se rastavi i bez spremne moći (to je potez): pijun ostaje, a konj ide na polje pored.'],'Nastaje od konja i pijuna i zadržava boju polja na kom je bio pijun. Spreman je odmah samo ako je bar jedan od njih imao spremnu moć. Ako ga unište, gube se oba.','puni se 3')+
-      piece('g','pravo i jede kao top.',['<b>Dimna zavesa:</b> dim na bloku 2×2 do 3 polja; figure u njemu 2 poteza ne mogu da budu pojedene. ','Može da se rastavi na topa i pešaka, i bez spremne moći (to je potez).'],'Nastaje od pešaka i topa. Spreman je odmah samo ako je bar jedan od njih imao spremnu moć.','puni se 5')+
+      piece('g','pravo i jede kao top.',['<b>Barutno bure:</b> ispali bure 2 do 4 polja pravo. Figura na koju padne gine, a bure ostaje na tom polju. Posle 2 protivnikova poteza eksplodira i stradaju svi oko njega (i tvoji, i kralj). Na polje s buretom niko ne može.','Može da se rastavi na topa i pešaka, i bez spremne moći (to je potez).'],'Nastaje od pešaka i topa. Spreman je odmah samo ako je bar jedan od njih imao spremnu moć.','puni se 5')+
       piece('s','jedno polje u bilo kom smeru.',['<b>Ubod</b> na susedno polje ili 2 polja pravo; ostaje na mestu.','<b>Koplje u kralja</b> daje šah.'],'Nastaje od pešaka na kraju table.')],
     ['👺','Goblini',()=>
       vojska('b',GI,GCD,'Goblini se otključavaju na rangu <b>Štitonoša</b>: tek tada počinju da padaju iz kristala. Kreću se isto kao Kraljevstvo, ali svaka figura ima svoju goblinsku moć.')],
@@ -5232,7 +5330,7 @@ function powerOrbs(){
   if(!forced&&!duelOn)each(S,(p,r,c)=>{if(p.c!==S.turn||p.t!=='q')return;const hk=heldKing(S,p);if(hk)add(r,c,'skip','🔓','Pusti kralja',()=>act({k:'l',fr:[r,c],to:hk}))});
   if(sel&&mode!=='split'){const[r,c]=sel,p=S.b[r][c];
     if(p&&p.c===S.turn&&!p.fz&&p.t==='p')for(const[tr,tc]of abTargets(S,r,c)){const q=S.b[tr][tc];
-      if(q&&q.c===p.c&&p.t==='p'&&q.t==='r')add(tr,tc,'merge','💣','Napravi Topdžiju',()=>act({k:'a',fr:[r,c],to:[tr,tc]}));
+      if(q&&q.c===p.c&&p.t==='p'&&q.t==='r'&&!p.duh&&!q.duh)add(tr,tc,'merge','💣','Napravi Topdžiju',()=>act({k:'a',fr:[r,c],to:[tr,tc]}));
       if(q&&q.c===p.c&&p.t==='p'&&q.t==='n')add(tr,tc,'merge','⚡','Napravi Viteza',()=>act({k:'a',fr:[r,c],to:[tr,tc]}))}
     // odabran top: uvek samo jedno dugme; ako su pored njega dva pješaka, posle klika se bira koji
     if(p&&p.c===S.turn&&!p.fz&&p.t==='r'){const ps=mergePesaci(r,c),bira=mode==='merge';
@@ -5261,7 +5359,7 @@ function powerOrbs(){
   // kraljica pored kralja: kruna odmah, i bez klika na nju
   document.querySelectorAll('#info .grab').forEach(g=>{const[r,c]=g.dataset.a.split(',').map(Number);add(r,c,'crown','👑','Uzmi kralja!',()=>g.click())})}
 // pješaci pored topa na (r,c) koji mogu da sjednu na njega
-const mergePesaci=(r,c)=>ALL.map(([dr,dc])=>[r+dr,c+dc]).filter(([y,x])=>{const q=inb(y,x)&&S.b[y][x];return q&&q.t==='p'&&!q.bio&&q.c===S.b[r][c].c&&!q.fz&&!q.cap&&spajaOk(S,q.c,'g')});
+const mergePesaci=(r,c)=>ALL.map(([dr,dc])=>[r+dr,c+dc]).filter(([y,x])=>{const q=inb(y,x)&&S.b[y][x];return q&&q.t==='p'&&!q.bio&&!q.duh&&!S.b[r][c].duh&&q.c===S.b[r][c].c&&!q.fz&&!q.cap&&spajaOk(S,q.c,'g')});
 const OTROV_ICON='<svg viewBox="0 0 24 24" width="22" height="22" stroke="#1d1008" stroke-width="1.6" stroke-linejoin="round"><path d="M9.5 4h5v5q4.500 2.500 4.500 7q0 5-7 5t-7-5q0-4.500 4.500-7z" fill="#e4f7ee"/><path d="M6.500 15q3-2 5.500 0t5.500 0q0 4.500-5.500 4.500T6.500 15z" fill="#5fc21e"/><rect x="8.500" y="2" width="7" height="3.500" rx="1" fill="#a8753f"/></svg>';
 const HOOF_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke-linecap="round"><path d="M6 20C3.500 15 3.500 4 12 4s8.500 11 6 16" stroke="#ffe9b0" stroke-width="4.600"/><path d="M6.200 16h.01M5.800 10.500h.01M12 4.300h.01M18.200 10.500h.01M17.800 16h.01" stroke="#4a2408" stroke-width="2"/></svg>'; // potkovica
 const SPLIT_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffe9b0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-6L5 8M12 15l7-7"/><path d="M4 13V7h6M20 13V7h-6"/></svg>'; // dvije strelice koje se razilaze
@@ -6277,7 +6375,7 @@ function ptHit(r,c){ // polja koja se osvetle dok biraš metu
   if(!ptMode||!ptCanAct())return false;
   const p=S.b[r][c],col=S.turn;
   if(ptMode==='reset')return !!p&&p.c===col&&p.cd>0&&p.cd<=S.pts[col];
-  if(ptMode==='revive')return !forced&&!p&&!(S.h[r*8+c]>0)&&!tudjaZamka(S,col,r,c)&&homeRows(col).includes(r);
+  if(ptMode==='revive')return !forced&&!p&&!HOLE(S,r,c)&&!tudjaZamka(S,col,r,c)&&homeRows(col).includes(r);
   return false;
 }
 function ptToggle(kind,type){
@@ -6598,8 +6696,8 @@ function click(r,c){
     if(mode==='split'&&has(splitTargets(S,sr,sc),r,c))return act({k:'d',fr:sel,to:[r,c]});
     if(mode==='ability'&&has(abTargets(S,sr,sc),r,c)){
       {const p=S.b[sr][sc],q=S.b[r][c];if(p.t==='p'&&gob(S,p)&&q&&q.c!==p.c){ukradeno=[r,c];mode='give';render();return}
-       if((p.t==='q'||p.t==='s'&&q)&&kos(S,p)&&q&&q.c!==p.c){ukradeno=[r,c];mode='ops';render();if(p.t==='q')opsIspali(sel,[r,c]);return}}
-      {const p=S.b[sr][sc],q=S.b[r][c];if(blokMoc(S,p)){if(blokMoc(S,p)==='zid'||q&&q.t==='k'&&q.c!==p.c)return act({k:'a',fr:sel,to:[r,c]});ukradeno=[r,c];mode='ops';render();return}}
+       if((p.t==='q'||p.t==='s'&&q)&&kos(S,p)&&q&&q.c!==p.c){ukradeno=[r,c];mode='ops';if(p.t==='q')OPSED={id:q.id,n:S.n,turn:S.turn};render();if(p.t==='q')opsIspali(sel,[r,c]);return}}
+      
       return act({k:'a',fr:sel,to:[r,c],kick:konj&&has(kickTargets(S,sr,sc),r,c)})}
     if(mode==='move'){const mv=moves(S,sr,sc),t=tunPut(S,sr,sc,mv).find(t=>t.to[0]===r&&t.to[1]===c);if(t)return act({k:'m',fr:sel,to:t.to,via:t.via});if(has(mv,r,c))return act({k:'m',fr:sel,to:[r,c]})}
   }
@@ -6721,14 +6819,14 @@ function mocProsiri(F){
   F.proboj=(p,ug,n,boja,duz,dur,kasni)=>{for(let i=0;i<n;i++){const q=n>1?i/(n-1)*2-1:0,u=ug+q*.62+(R()-.5)*.1,L=w*duz*(1-.45*Math.abs(q))*(.85+R()*.3),c=Math.cos(u),s=Math.sin(u);
     dodaj(p[0],p[1],L,w*.085,`background:linear-gradient(90deg,transparent,${boja} 35%,#fff 75%,${boja});clip-path:polygon(0 50%,70% 0,100% 50%,70% 100%)`,[{transform:`translate(${c*L*.2}px,${s*L*.2}px) rotate(${u}rad) scaleX(.1)`,opacity:1},{transform:`translate(${c*L*.7}px,${s*L*.7}px) rotate(${u}rad) scaleX(1)`,opacity:1,offset:.35},{transform:`translate(${c*L*1.05}px,${s*L*1.05}px) rotate(${u}rad) scale(.3,.2)`,opacity:0}],dur,kasni)}};
   // gvozdena kugla: leti u luku sa senkom ispod sebe; od nivoa 2 užarena, sa vatrom i dimom iza sebe
-  F.kugla=(a,b,lv,B,dur)=>{const x=b[0]-a[0],y=b[1]-a[1],N=12,luk=w*.8,P=q=>[x*q,y*q-Math.sin(q*Math.PI)*luk],lin=e=>e.getAnimations()[0].effect.updateTiming({easing:'linear'}),s=w*(.36+.03*lv);
+  F.kugla=(a,b,lv,B,dur,bure)=>{if(bure){lv=1}const x=b[0]-a[0],y=b[1]-a[1],N=12,luk=w*.8,P=q=>[x*q,y*q-Math.sin(q*Math.PI)*luk],lin=e=>e.getAnimations()[0].effect.updateTiming({easing:'linear'}),s=w*(.36+.03*lv);
     F.sjaj([a[0]+Math.sign(x)*w*.4,a[1]-w*.05],'#ffb347',1+.15*lv,260,0);F.dim([a[0]+Math.sign(x)*w*.45,a[1]],3+lv,'#a39c94',800,20);
     lin(dodaj(a[0],a[1]+w*.28,s*1.1,s*.45,'background:radial-gradient(closest-side,#000a,transparent)',Array.from({length:N+1},(_,i)=>({transform:`translate(${x*i/N}px,${y*i/N}px) scale(${1-.35*Math.sin(i/N*Math.PI)})`,opacity:.9})),dur,0));
     if(lv>1)for(let i=1;i<9+lv*3;i++){const q=i/(9+lv*3),[px,py]=P(q),v=w*(.2+.05*lv)*(.8+R()*.4);
       dodaj(a[0]+px,a[1]+py,v,v,`background:radial-gradient(closest-side,${lv>3?'#fff':B[0]},${i%2?B[1]:B[0]} 45%,transparent);border-radius:50%`,[{transform:'scale(1)',opacity:.95},{transform:`translateY(${-w*.12}px) scale(.15)`,opacity:0}],300+lv*50,q*dur);
       if(lv>2&&i%2)dodaj(a[0]+px,a[1]+py,v*1.3,v*1.3,'background:radial-gradient(closest-side,#5a504a99,transparent)',[{transform:'scale(.5)',opacity:0},{transform:`translateY(${-w*.2}px) scale(1)`,opacity:.8,offset:.3},{transform:`translateY(${-w*.45}px) scale(1.6)`,opacity:0}],750,q*dur+60)}
     lin(dodaj(a[0],a[1],s,s,`z-index:37;filter:${lv>1?`drop-shadow(0 0 ${lv*2+1}px ${B[1]})`:'none'}`,Array.from({length:N+1},(_,i)=>{const[px,py]=P(i/N);return{transform:`translate(${px}px,${py}px) scale(${1+.3*Math.sin(i/N*Math.PI)}) rotate(${i*25}deg)`,opacity:1}}),dur,0,
-      `<svg viewBox="0 0 30 30" width="100%" height="100%"><circle cx="15" cy="15" r="13" fill="${lv>3?B[0]:lv>1?'#5a2410':'#4a4c55'}" stroke="#1d1008" stroke-width="2.2"/>${lv>1?`<path d="M5 12L10 14L12 20L9 25M12 20L18 19L21 12L18 4M21 12L27 14M18 19L22 25" fill="none" stroke="${lv>3?'#fff':B[1]}" stroke-width="2" stroke-linejoin="round"/>`:''}<circle cx="10.500" cy="9.500" r="3.200" fill="#fff" opacity=".7"/></svg>`))};
+      bure?bureHTML(bure,2).replace(/^<i[^>]*>|<b>.*$/g,''):`<svg viewBox="0 0 30 30" width="100%" height="100%"><circle cx="15" cy="15" r="13" fill="${lv>3?B[0]:lv>1?'#5a2410':'#4a4c55'}" stroke="#1d1008" stroke-width="2.2"/>${lv>1?`<path d="M5 12L10 14L12 20L9 25M12 20L18 19L21 12L18 4M21 12L27 14M18 19L22 25" fill="none" stroke="${lv>3?'#fff':B[1]}" stroke-width="2" stroke-linejoin="round"/>`:''}<circle cx="10.500" cy="9.500" r="3.200" fill="#fff" opacity=".7"/></svg>`))};
   // nišan koji se steže na meti
   F.nisan=(p,boja,dur,kasni)=>{const l='<circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="28" stroke-dasharray="11 11"/><path d="M50 4V24M50 76V96M4 50H24M76 50H96"/>';
     dodaj(p[0],p[1],w*1.45,w*1.45,`filter:drop-shadow(0 0 5px ${boja})`,[{transform:'scale(2.1) rotate(90deg)',opacity:0},{transform:'scale(.94) rotate(0)',opacity:1,offset:.5},{transform:'scale(1)',opacity:1,offset:.75},{transform:'scale(.6)',opacity:0}],dur,kasni,
@@ -6990,13 +7088,25 @@ const gMreza3=(()=>{const T=(r,u)=>[50+Math.cos(u)*r,50+Math.sin(u)*r],P=Math.PI
   for(let i=0;i<12;i++){const u=i*P/6-P/2;z+=`M${f(T(43,u))}Q${f(T(41,u+P/12))} ${f(T(43,u+P/6))}`;if(i%2===0){const[x,y]=T(43,u);ku+=`<g transform="translate(${f([x,y])}) rotate(${(u*180/P).toFixed(0)})"><path d="M-3-4L3-3.500Q10-3 11 4Q7 1.500 3 3.500L-3 4Z" fill="#aeb8c5" stroke="#190b22" stroke-width="1.800" stroke-linejoin="round"/><path d="M-1-2L3-2Q7.500-1.500 9.500 1.500" fill="none" stroke="#fff" stroke-width="1.100"/></g>`}}
   return gobSVG('0 0 100 100',`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${z}" stroke="#190b22" stroke-width="4.600"/><path d="${z}" stroke="#a24fd8" stroke-width="2.600"/><path d="${z}" stroke="#efcfff" stroke-width="1.200" stroke-dasharray="3 2.400"/></g><path d="${b}" fill="#d5dde6" stroke="#190b22" stroke-width="1.100" stroke-linejoin="round"/>${ku}`)})();
 const mrezaSl=lv=>lv===2?gMreza2:lv===3?gMreza3:lv>3?gMreza('#b4bfcc',MOC_BOJE.b[0]):gMreza('#e8d3a0','#8d8aa3');
+// mreža presavijena oko figure (kao u mini igri): romboidno pletivo oko tijela, zadnja užad tamnija, tegovi na donjem obodu
+const gOmot=(uze,sjaj,teg,bodlje)=>{const Mh=7,kr=2.1,prof=[[0,0],[.07,14],[.18,25],[.4,31],[.7,28],[.88,30],[1,42]],
+  W=t=>{for(let i=1;i<prof.length;i++)if(t<=prof[i][0]){const[a0,b0]=prof[i-1],[a1,b1]=prof[i];return b0+(b1-b0)*(t-a0)/(a1-a0)}return 42},
+  P=(t,a)=>{const w=W(t)+Math.sin(a*3+t*9)*.8;return[50+Math.cos(a)*w,t*94+Math.sin(a)*w*.24]},f=p=>p[0].toFixed(1)+' '+p[1].toFixed(1),dio=['',''];
+  const niz=(fn,n)=>{let seg=[],z=0;const kraj=()=>{if(seg.length>1)dio[z]+='M'+seg.map(f).join('L');seg=[]};for(let i=0;i<=n;i++){const[t,a]=fn(i/n),k=Math.sin(a)>=0?1:0;if(k!==z){kraj();z=k}seg.push(P(t,a))}kraj()};
+  for(let j=0;j<Mh;j++)for(const m of[1,-1])niz(u=>[u,j/Mh*Math.PI*2+m*u*kr],32);niz(u=>[1,u*Math.PI*2],48);
+  let cv='',tg='',bo='';for(let j=0;j<Mh;j++)for(let k=1;k<9;k++){const t=k*Math.PI/(Mh*kr);if(t>=1)break;const a=j/Mh*Math.PI*2+t*kr;if(Math.sin(a)<0)continue;const[x,y]=P(t,a);
+    if(bodlje&&k%2)bo+=`M${(x-4).toFixed(1)} ${(y-3).toFixed(1)}l8 6m0-6l-8 6`;else cv+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.9" fill="${uze}" stroke="#1d1008" stroke-width="1"/>`}
+  for(let j=0;j<8;j++){const a=j/8*Math.PI*2+.4;if(Math.sin(a)<0)continue;const[x,y]=P(1,a);tg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.6" fill="${teg}" stroke="#1d1008" stroke-width="1.8"/><circle cx="${(x-1.4).toFixed(1)}" cy="${(y-1.6).toFixed(1)}" r="1.3" fill="#fff" opacity=".8"/>`}
+  return `<svg viewBox="5 -4 90 111" width="100%" height="100%" preserveAspectRatio="none"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${dio[0]}" stroke="#1d1008" stroke-width="2.6" opacity=".45"/><path d="${dio[0]}" stroke="${uze}" stroke-width="1.2" opacity=".5"/><path d="${dio[1]}" stroke="#1d1008" stroke-width="2.8"/><path d="${dio[1]}" stroke="${uze}" stroke-width="1.4"/><path d="${dio[1]}" stroke="${sjaj}" stroke-width=".5" opacity=".8" transform="translate(-.4 -.4)"/>${bo?`<path d="${bo}" stroke="#1d1008" stroke-width="2.6"/><path d="${bo}" stroke="#dfe6ee" stroke-width="1.1"/>`:''}</g>${cv}${tg}</svg>`};
+const gOmot1=gOmot('#c99c62','#f5e1b4','#8d8aa3'),gOmot2=gOmot('#7cc043','#e6ffc2','#4fae1c'),gOmot3=gOmot('#a24fd8','#efcfff','#aeb8c5',true);
+const omotSl=lv=>lv===2?gOmot2:lv===3?gOmot3:gOmot1;
 // ono što stoji preko uhvaćene figure: ista mreža koja ju je uhvatila, na nivou 4 kavez
-const mrezaNa=(lv,id='',ceka)=>`<i class="mrzp n${lv}${lv>3?' kavez':''}${ceka?' ceka':''}" data-mr="${id}">${lv>3?gKavez(MOC_BOJE.b[0]):mrezaSl(lv)}</i>`;
+const mrezaNa=(lv,id='',ceka)=>`<i class="mrzp n${lv}${lv>3?' kavez':' omot'}${ceka?' ceka':''}" data-mr="${id}">${lv>3?gKavez(MOC_BOJE.b[0]):omotSl(lv)}</i>`;
 const KAVEZ_OD=660,KAVEZ_DUR=1300,MREZE=new Map(); // id uhvaćene figure: [nivo, red, kolona, do kada je sakrivena jer mreža još leti]
 // figura je oslobođena: mreža spadne i izbledi, a kavez lanac povuče gore
 function mrezaPusti(bd,lv,r,c){const F=mocCrtac(bd),w=F.w,p=F.xy([r,c]);if(!p)return;
   if(lv>3){const W=w*1.06;F.dodaj(p[0],p[1]-w*.27,W,W*1.4,'z-index:38;translate:0 0 22px;filter:drop-shadow(0 3px 2px #0008)',[{transform:'translateY(0)',opacity:1},{transform:`translateY(${w*.04}px)`,opacity:1,offset:.15,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:`translateY(${-w*1.5}px)`,opacity:1,offset:.75},{transform:`translateY(${-w*2.2}px)`,opacity:0}],620,0,kavLanac(w)+gKavez(MOC_BOJE.b[0]));F.prah([p[0],p[1]+w*.3],5,'#c9a26a',600,60)}
-  else F.dodaj(p[0],p[1],w*1.02,w*1.02,'z-index:38;translate:0 0 20px',[{transform:'scale(1)',opacity:1},{transform:'scale(1.22) rotate(10deg)',opacity:1,offset:.35},{transform:`translateY(${w*.3}px) scale(1.3,.5) rotate(16deg)`,opacity:0}],520,0,mrezaSl(lv))}
+  else F.dodaj(p[0],p[1],w*1.02,w*1.02,'z-index:38;translate:0 0 20px',[{transform:'scale(1)',opacity:1},{transform:'scale(1.22) rotate(10deg)',opacity:1,offset:.35},{transform:`translateY(${w*.3}px) scale(1.3,.5) rotate(16deg)`,opacity:0}],520,0,omotSl(lv))}
 const kavLanac=w=>`<b style="position:absolute;left:50%;bottom:95%;width:${w*1.5}px;height:${w*.15}px;transform-origin:0 50%;transform:rotate(-90deg);background:${G_LANAC} 0 50%/auto 100% repeat-x;-webkit-mask:linear-gradient(90deg,#000 55%,transparent);mask:linear-gradient(90deg,#000 55%,transparent)"></b>`;
 // dopuna crtača goblinskim oblicima
 // polje se stvarno polomi: ploča se iseče na komade od istog kamena, komadi se razmaknu i utonu, a ispod je jama iz koje slabo sija.
@@ -7404,8 +7514,12 @@ function gobProba(bd,t,lv){const P=GOB_PROBA[t],fig={...P.f,[P.od]:t+'b'};let h=
     else if(t==='r')kad(()=>{SFX.boom();gobFx(bd,{pt:'r',bum:1,to:P.do},lv);for(const p of[[2,3],[1,3],[3,4]])padni(p,60)},1900);
     else if(t==='q'){const k=lv>3?1500:900;mt(P.do).animate([{opacity:1},{opacity:0,offset:.2},{opacity:0}],{duration:640,delay:k-640});kad(()=>{const m=mt(P.do);m.innerHTML=tokSVG('p','w');m.animate([{transform:'scale(.2)'},{transform:'scale(1.15)',offset:.6},{transform:'none'}],{duration:380})},k)}
     else if(t==='k'){SFX.fanfara();idi([1,1],[0,0],420,180);idi([2,3],[2,4],420,180);idi([3,2],[4,2],420,180)}
-    else if(t==='v'){idi(P.od,P.do,360);padni([3,1],60);padni([1,3],260)}
+    else if(t==='v'){idi(P.od,P.do,360);const o=mt([3,1]);o&&o.animate([{transform:'none',filter:'none'},{transform:'rotate(-18deg)',filter:'brightness(1.6) saturate(.3)'},{transform:'rotate(16deg)'},{transform:'rotate(-10deg)'},{transform:'rotate(8deg)',filter:'brightness(.75) saturate(.3)'},{transform:'none',filter:'brightness(.75) saturate(.3)'}],{duration:900,delay:130,fill:'forwards'});padni([1,3],300)}
     else if(t==='s'){idi(P.do,P.kraj,340,500);kad(()=>{const q=mt(P.do).parentElement,x=X(P.do),y=X(P.kraj);q.insertAdjacentHTML('beforeend',mrezaNa(lv));q.lastElementChild.style.translate=`${y[0]-x[0]}px ${y[1]-x[1]}px`},lv>3?KAVEZ_OD+KAVEZ_DUR-30:860)}
+    else if(t==='b'){ // otrov: bočica pogodi, lik stoji otrovan, pa umire kao u partiji
+      const sq=()=>mt(P.do).parentElement;
+      kad(()=>{sq().classList.add('otr');sq().insertAdjacentHTML('beforeend','<i class="gotr" title="Otrovan">1</i>')},G_TRAJE.b);
+      kad(()=>{const q=sq();q.classList.remove('otr');q.querySelector('.gotr')?.remove();mt(P.do).style.visibility='hidden';otrovSmrtFx(bd,{at:P.do,od:'b',g:P.f[P.do][0],boja:P.f[P.do][1]},lv)},G_TRAJE.b+1500)}
     else if(t==='g'){mt(P.od).innerHTML=tokSVG('r','b');padni(P.do,G_TRAJE.g-30);kad(()=>{SFX.boom();mt(P.do).parentElement.insertAdjacentHTML('beforeend',`<span class="mt" style="position:absolute">${tokSVG('p','b')}</span>`)},G_TRAJE.g)}
   },450)}
 /* ===== KOSTURI: izgled moći i ubistava po nivoima =====
@@ -7494,6 +7608,7 @@ function kosCrtac(bd){const F=gobCrtac(bd),w=F.w,D=F.dodaj,R=Math.random,lin=e=>
 // moć kostura na tabli. e: pt, from, to, opm (kuda je opsednuta figura otišla)
 // Opsednutost: kraljica ispali čim se izabere žrtva; kad se odigra potez, ne ispaljuje ponovo
 let OPS_VEC=null;
+let OPSED=null; // opsjednuta figura ostaje takva dok se ne odigra potez, ma šta igrač u međuvremenu klikao
 function opsIspali(od,na){const p=S.b[od[0]][od[1]],q=S.b[na[0]][na[1]],bd=$('board');if(!p||!q||!bd)return;OPS_VEC=String([od,na]);
   try{SFX.whoosh()}catch(_){}kosFx(bd,{pt:'q',from:[...od],to:[...na],col:p.c,g:q.t,gc:q.c,nb:[]},mocNivo(p.c,'q'))}
 function kosFx(bd,e,lv){
@@ -7807,7 +7922,7 @@ function kStisak(F,p,html,T,kasni,lv,boja,grob){html=String(html).replace(/^<svg
   setTimeout(()=>requestAnimationFrame(kadar),kasni)}
 // prikaz moći kostura u Vojsci (mala tabla 5×5)
 const KOS_PROBA={p:{od:[2,1],do:[2,2],f:{'2,2':'rw'}},n:{od:[3,1],do:[1,2],f:{}},b:{od:[4,0],do:[1,3],f:{'3,1':'pw','1,3':'pw'}},r:{od:[2,0],do:[2,3],f:{'2,3':'pw'}},q:{od:[3,1],do:[2,3],f:{'2,3':'rw'},opm:[1,2]},
-  k:{od:[3,1],do:[2,2],f:{'2,2':'ps'}},v:{od:[2,2],do:[2,2],f:{'1,3':'pw'}},s:{od:[3,1],do:[2,2],opm:[1,3],f:{'2,2':'nw','1,3':'pw'}},g:{od:[2,0],do:[2,3],f:{'2,3':'pw'}}};
+  k:{od:[3,1],do:[2,2],f:{'2,2':'ps'}},v:{od:[3,0],do:[1,2],f:{'1,2':'rw'}},s:{od:[3,1],do:[2,2],opm:[1,3],f:{'2,2':'nw','1,3':'pw'}},g:{od:[2,0],do:[2,3],f:{'2,3':'pw'}}};
 function kosProba(bd,t,lv){const P=KOS_PROBA[t],fig={...P.f,[P.od]:t+'s'};let h='';
   for(let r=0;r<5;r++)for(let c=0;c<5;c++){const f=fig[[r,c]];h+=`<div class="sq ${(r+c)%2?'d':'l'}" data-r="${r}" data-c="${c}">${f?`<span class="mt">${tokSVG(f[0],f[1])}</span>`:''}</div>`}bd.innerHTML=h;
   const svoj=bd.firstChild,ziv=()=>bd.isConnected&&bd.firstChild===svoj;
@@ -7816,12 +7931,13 @@ function kosProba(bd,t,lv){const P=KOS_PROBA[t],fig={...P.f,[P.od]:t+'s'};let h=
       idi=(p,q,dur,k=0)=>{const m=mt(p),x=X(p),y=X(q);if(!m)return;gore(m);m.animate([{transform:'none'},{transform:`translate(${y[0]-x[0]}px,${y[1]-x[1]}px)`}],{duration:dur,delay:k,fill:'forwards',easing:'ease-in-out'})};
     const e={pt:t,from:P.od,to:P.do,opm:P.opm,nb:P.nb};
     if(t==='r'){const B=[[2,1],[2,2],[2,3]];padni(P.do,330);kad(()=>{for(const[y,x]of B)bd.querySelector(`.sq[data-r="${y}"][data-c="${x}"]`).insertAdjacentHTML('beforeend',zidSVG(true,x>1,x<3,false,false,x===2));blokFx(bd,[{t:'blok',vrsta:'zid',polja:B,col:'s'}])},200);return}
-    if(t==='g'){const F=mocCrtac(bd),a=X(P.od),b=X(P.do);SFX.cannon();F.kugla(a,b,lv,MOC_BOJE.s,520);padni(P.do,500);kad(()=>{SFX.boom();kosFx(bd,e,lv)},520);return}
-    if(t==='v'){const vit=mt(P.od),pj=mt([1,3]),polje=vit.parentElement,x=X([1,3]),y=X(P.od),na={transform:`translate(${y[0]-x[0]}px,${y[1]-x[1]}px)`};SFX.whoosh();dzFx(bd,P.od,lv);
-      kad(()=>{gore(pj);pj.animate([{transform:'none'},na],{duration:420,fill:'forwards',easing:'ease-in'});vit.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:520,fill:'forwards'})},1100);
-      kad(()=>{polje.insertAdjacentHTML('afterbegin',`<i class="kkost">${KOSTI_SVG}</i>`);SFX.boom()},1500);
-      kad(()=>pj.animate([na,{transform:'none'}],{duration:450,fill:'forwards',easing:'ease-in-out'}),2700);
-      kad(()=>{const k=polje.querySelector('.kkost');if(k)k.remove();vit.getAnimations().forEach(z=>z.cancel());dzFx(bd,P.od,lv);dizanje(polje)},3300);return}
+    if(t==='g'){SFX.whoosh();vatraLopta(bd,P.od,P.do);kad(()=>{SFX.boom();const q=mt(P.do).parentElement;q.classList.add('gori','pali');q.insertAdjacentHTML('beforeend',plamenHTML(P.do[0],P.do[1]));plamenPetlja()},520);return}
+    if(t==='v'){ // Krađa duše: Vitez pojede topa, postane top, odigra kao top i vrati se
+      const od=[3,0],doo=[1,2],dalje=[1,4],v=mt(od),x=X(od),y=X(doo),z=X(dalje),T=p=>`translate(${p[0]-x[0]}px,${p[1]-x[1]}px)`;gore(v);dzFx(bd,od,lv);
+      kad(()=>{SFX.whoosh();v.animate([{transform:'none'},{transform:T(y)}],{duration:380,fill:'forwards',easing:'ease-in-out'});padni(doo,260)},500);
+      kad(()=>{SFX.boom();v.innerHTML=tokSVG('r','w');dzFx(bd,doo,lv)},950);
+      kad(()=>{SFX.whoosh();v.animate([{transform:T(y)},{transform:T(z)}],{duration:420,fill:'forwards',easing:'ease-in-out'})},2100);
+      kad(()=>{v.innerHTML=tokSVG('v','s');dzFx(bd,dalje,lv)},2900);return}
     if(t==='s'){lanacBaci(bd,P.od,P.do,P.opm,lv);kad(()=>{kosFx(bd,e,lv);kosFx(bd,{...e,to:P.opm},lv)},0);kad(()=>[[P.do,P.opm],[P.opm,P.do]].forEach(([m,p])=>{const q=bd.querySelector(`.sq[data-r="${m[0]}"][data-c="${m[1]}"]`);if(q)lanacOkov(q,m,p,0)}),1300);return}
     kosFx(bd,e,lv);SFX.whoosh();
     if(t==='p'){if(lv>2){const q=mt(P.do);if(q)q.style.visibility='hidden'}kad(()=>{const q=mt(P.do);if(!q)return;q.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'});q.parentElement.insertAdjacentHTML('beforeend',grobSVG(3,lv>3?'stisak':'kp'+Date.now()))},lv>3?3300:lv>2?1550:500)}
@@ -7833,7 +7949,11 @@ function kosProba(bd,t,lv){const P=KOS_PROBA[t],fig={...P.f,[P.od]:t+'s'};let h=
   },450)}
 
 // prikaz moći u Vojsci: mala tabla 5×5
-const MOC_PROBA={p:[[2,1],[2,3]],n:[[3,1],[2,2]],b:[[4,0],[1,3]],r:[[2,0],[2,3]],q:[[2,2],[2,2]],k:[[3,1],[1,3]],v:[[2,0],[2,3]],s:[[2,1],[2,3]],g:[[2,0],[2,3]]};
+// ubistvo kretanjem: svaka figura dolazi onako kako se stvarno kreće (pešak ukoso, konj u L, top pravo, lovac ukoso, kralj jedno polje)
+const UBI_PUT={p:[[3,1],[2,2]],n:[[3,1],[2,3]],b:[[3,0],[1,2]],r:[[2,0],[2,3]],q:[[4,2],[1,2]],k:[[2,1],[2,2]],v:[[3,0],[1,2]],s:[[3,1],[2,2]],g:[[2,0],[2,3]]};
+// konj ide u L: prvo duži krak pa kraći
+const konjL=(t,dx,dy)=>t!=='n'?[]:[{transform:Math.abs(dx)>Math.abs(dy)?`translate(${dx}px,0px)`:`translate(0px,${dy}px)`,offset:.6}];
+const MOC_PROBA={p:[[2,1],[2,2]],n:[[3,1],[2,2]],b:[[4,0],[1,3]],r:[[2,0],[2,3]],q:[[2,2],[2,2]],k:[[3,1],[1,3]],v:[[3,0],[1,2]],s:[[2,1],[2,3]],g:[[2,0],[2,3]]};
 // ritanje se crta unutar SVG-a (svaki kadar kao vektor), pa konj ostaje oštar; CSS okretanje celog crteža ga zamuti
 function konjRitni(tok,levo){const sv=tok&&tok.querySelector('svg');if(!sv)return;
   let g=sv.querySelector(':scope>g.ritg');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','ritg');while(sv.firstChild)g.appendChild(sv.firstChild);sv.appendChild(g)}
@@ -7847,10 +7967,10 @@ function konjRitni(tok,levo){const sv=tok&&tok.querySelector('svg');if(!sv)retur
     potk.forEach(z=>z.setAttribute('opacity',tok_(PO,t).toFixed(2)));
     if(t<1)requestAnimationFrame(kadar);else{g.removeAttribute('transform');noge.forEach(z=>z.removeAttribute('transform'));potk.forEach(z=>z.removeAttribute('opacity'))}};
   requestAnimationFrame(kadar)}
-function dimProba(bd,lv){const fig={'3,0':['g','w'],'1,2':['p','w'],'2,3':['n','w'],'0,4':['r','b']};let h='';for(let r=0;r<5;r++)for(let c=0;c<5;c++){const f=fig[[r,c]];h+=`<div class="sq ${(r+c)%2?'d':'l'}" data-r="${r}" data-c="${c}">${f?`<span class="mt">${tokSVG(f[0],f[1])}</span>`:''}</div>`}bd.innerHTML=h;
-  const svoj=bd.firstChild,B=blokPolja([1,2],[2,3]);bd._t=setTimeout(()=>{if(!bd.isConnected||bd.firstChild!==svoj)return;for(const[y,x]of B)bd.querySelector(`.sq[data-r="${y}"][data-c="${x}"]`).insertAdjacentHTML('beforeend',DIM_HTML);blokFx(bd,[{t:'blok',vrsta:'dim',polja:B,col:'w'}])},450)}
+function bureProba(bd){const fig={'3,0':['g','w'],'1,3':['p','b'],'0,4':['r','b']};let h='';for(let r=0;r<5;r++)for(let c=0;c<5;c++){const f=fig[[r,c]];h+=`<div class="sq ${(r+c)%2?'d':'l'}" data-r="${r}" data-c="${c}">${f?`<span class="mt">${tokSVG(f[0],f[1])}</span>`:''}</div>`}bd.innerHTML=h;
+  const svoj=bd.firstChild;bd._t=setTimeout(()=>{if(!bd.isConnected||bd.firstChild!==svoj)return;bd.querySelector('.sq[data-r="3"][data-c="2"]').insertAdjacentHTML('beforeend',bureHTML('w',2))},450)}
 function mocProba(bd,id,lv,ubi){
-  mocOcisti();clearTimeout(bd._t);if(id[0]==='b'&&!ubi)return gobProba(bd,id[1],lv);if(id[0]==='s'&&!ubi)return kosProba(bd,id[1],lv);if(id==='wg'&&!ubi)return dimProba(bd,lv);const col=id[0],t=id[1],[od,doo]=ubi?[[2,1],[2,3]]:MOC_PROBA[t],protiv=col==='w'?'b':'w';
+  mocOcisti();clearTimeout(bd._t);if(id[0]==='b'&&!ubi)return gobProba(bd,id[1],lv);if(id[0]==='s'&&!ubi)return kosProba(bd,id[1],lv);if(id==='wg'&&!ubi)return bureProba(bd);const col=id[0],t=id[1],[od,doo]=ubi?UBI_PUT[t]:MOC_PROBA[t],protiv=col==='w'?'b':'w';
   const figure={[od]:[t,col]};
   if(ubi)figure[doo]=['p',protiv];else if(t==='n'||t==='b'||t==='r'||t==='v'||t==='s'||t==='g')figure[doo]=['p',protiv];else if(t==='k')figure[doo]=['p',col];
   if(t==='q'&&!ubi)for(const[r,c]of[[1,1],[1,3],[3,2]])figure[[r,c]]=['p',protiv];
@@ -7863,7 +7983,7 @@ function mocProba(bd,id,lv,ubi){
       mocUbistvo(bd,{t:'die',r:doo[0],c:doo[1],kc:col,kt:t,g:'p',col:protiv,dur:0},lv);
       setTimeout(()=>{vic&&vic.animate([{opacity:1,transform:'none'},{opacity:0,transform:'rotate(70deg) scale(.6)'}],{duration:500,fill:'forwards'})},umri);
       setTimeout(()=>{if(!m||!m.isConnected)return;m.style.zIndex=5;m.parentElement.style.zIndex=30;m.animate([{transform:'none'},{transform:`translate(${y[0]-x[0]}px,${y[1]-x[1]}px)`}],{duration:330,fill:'forwards'});SFX.whoosh()},korak);return}
-    if(ubi){const m=mt(od),x=F.xy(od),y=F.xy(doo),uv=col==='s'&&((t==='p'&&lv>2)||(t==='b'&&lv>3)||(t==='k'&&lv>3)||(t==='q'&&lv>3))?(t==='k'?1550:t==='q'?1700:1250):0;m.style.zIndex=5;m.parentElement.style.zIndex=30;m.animate([{transform:'none'},{transform:`translate(${y[0]-x[0]}px,${y[1]-x[1]}px)`}],{duration:330,delay:uv,fill:'both'});if(uv)bd._t=setTimeout(()=>bd.isConnected&&SFX.whoosh(),uv);else SFX.whoosh();if(!uv)udari(doo);/* kod stiska figura stoji mirno dok je šaka ne zgrabi */mocUbistvo(bd,{t:'die',r:doo[0],c:doo[1],kc:col,kt:t,g:'p',col:protiv,dur:250},lv);return}
+    if(ubi){const m=mt(od),x=F.xy(od),y=F.xy(doo),uv=col==='s'&&((t==='p'&&lv>2)||(t==='b'&&lv>3)||(t==='k'&&lv>3)||(t==='q'&&lv>3))?(t==='k'?1550:t==='q'?1700:1250):0;m.style.zIndex=5;m.parentElement.style.zIndex=30;m.animate([{transform:'none'},...konjL(t,y[0]-x[0],y[1]-x[1]),{transform:`translate(${y[0]-x[0]}px,${y[1]-x[1]}px)`}],{duration:t==='n'?460:330,delay:uv,fill:'both'});if(uv)bd._t=setTimeout(()=>bd.isConnected&&SFX.whoosh(),uv);else SFX.whoosh();if(!uv)udari(doo);/* kod stiska figura stoji mirno dok je šaka ne zgrabi */mocUbistvo(bd,{t:'die',r:doo[0],c:doo[1],kc:col,kt:t,g:'p',col:protiv,dur:250},lv);return}
     if(t==='v'){SFX.whoosh();flyArrow(bd,{from:od,to:doo,dur:480,col,lv});bd._t=setTimeout(()=>udari(doo),520);return}
     if(t==='s'){SFX.whoosh();flySpear(bd,{from:od,to:doo,dur:520,col,lv});bd._t=setTimeout(()=>udari(doo),560);return}
     if(t==='r'||t==='g'){const a=F.xy(od),b=F.xy(doo);SFX.cannon();
@@ -8024,7 +8144,23 @@ function zidRusi(bd,sad){
       an(p,[{opacity:0,transform:'scale(.3)'},{opacity:.8,transform:'translate(0,-25%) scale(1)',offset:.35},{opacity:0,transform:`translate(${(j-2.5)*8}%,-70%) scale(1.35)`}],{duration:850,delay:260+(j*211)%1000,easing:'ease-out'})});
     setTimeout(()=>{e.remove();MOC_ZIVI.delete(e)},kasni+2000)});
   if(pali.length)try{SFX.boom()}catch(_){}}
-const DIM_HTML='<i class="dimz"><s></s><s></s><s></s></i>';
+// štitić sa brojem preostalih protivnikovih poteza: zlatni obrub, plavi emajl u dve nijanse, zakivci i sjaj
+const stitHTML=n=>`<i class="stbr" title="Štit: još ${n} protivnikova poteza"><svg viewBox="0 0 40 46">
+<path d="M20 2C25 6 31 7.5 37 7.5V21C37 32 30 40 20 44C10 40 3 32 3 21V7.5C9 7.5 15 6 20 2Z" fill="#e7b64a" stroke="#1d1008" stroke-width="3" stroke-linejoin="round"/>
+<path d="M20 7C24 9.8 28.5 11 33 11.4V21C33 29.5 28 36 20 39.8C12 36 7 29.5 7 21V11.4C11.5 11 16 9.8 20 7Z" fill="#2f7fd6" stroke="#6b4a12" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M20 7C24 9.8 28.5 11 33 11.4V21C33 29.5 28 36 20 39.8Z" fill="#1c5aa8"/>
+<path d="M9.5 13.2C13 12.6 16 11.5 18.5 10" fill="none" stroke="#cfe8ff" stroke-width="2" stroke-linecap="round"/>
+<g fill="#fff0bd" stroke="#6b4a12" stroke-width=".7"><circle cx="8" cy="9.6" r="1.6"/><circle cx="32" cy="9.6" r="1.6"/><circle cx="20" cy="41.6" r="1.6"/></g>
+<text x="20" y="22" dy=".36em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-style="normal" font-size="19" fill="#fff" stroke="#12264a" stroke-width="3.4" paint-order="stroke" stroke-linejoin="round">${n}</text></svg></i>`;
+const bureHTML=(boja,n,leti)=>`<i class="gbure" title="Barutno bure: eksplodira za ${n||2}"${leti?' style="animation:gbure-p .01s .52s backwards"':''}><svg viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="34" ry="8" fill="#000" opacity=".35"/>
+<path d="M29 30C20 45 20 68 29 84Q50 92 71 84C80 68 80 45 71 30Z" fill="#9a6232" stroke="#1d1008" stroke-width="3" stroke-linejoin="round"/>
+<path d="M39 32C34 48 34 70 39 87M50 33V88M61 32C66 48 66 70 61 87" fill="none" stroke="#5e3718" stroke-width="2"/>
+<path d="M30 36C25 48 25 66 29 76" fill="none" stroke="#d99a5c" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M25 41Q50 49 75 41M24 72Q50 80 76 72" fill="none" stroke="#1d1008" stroke-width="8"/><path d="M25 41Q50 49 75 41M24 72Q50 80 76 72" fill="none" stroke="#8b929b" stroke-width="4"/>
+<ellipse cx="50" cy="30" rx="21" ry="7.5" fill="#7a4a24" stroke="#1d1008" stroke-width="3"/>
+<path d="M36 52H64V66Q50 70 36 66Z" fill="${boja==='w'?'#2f6fd6':'#c33b32'}" stroke="#1d1008" stroke-width="2.5"/><circle cx="50" cy="60" r="5" fill="#1d1008"/>
+<path d="M52 29C52 17 60 14 68 16" fill="none" stroke="#e0c890" stroke-width="3" stroke-linecap="round"/>
+<g class="bvat"><path d="M69 3C76 9 77 15 73 19C70 22 63 21 63 15C63 10 68 9 69 3Z" fill="#ff8a1e" stroke="#7a2a06" stroke-width="1.6"/><path d="M69 10C72 14 72 17 70 18C68 19 66 17 66 15C66 13 69 13 69 10Z" fill="#ffe27a"/></g></svg><b>${n||2}</b></i>`;
 // podizanje zida i pucanj dima, jačina po nivou
 function blokFx(bd,fx){for(const f of fx){if(f.t!=='blok')continue;const zid=f.vrsta==='zid',lv=mocNivo(f.col,zid?'r':'g'),F=(zid?kosCrtac:gobCrtac)(bd),[a,b,sv]=MOC_BOJE[zid?'s':'w'],boja=zid&&lv===3?KZ[0]:a;
   f.polja.forEach(([y,x],i)=>{const q=bd.querySelector(`.sq[data-r="${y}"][data-c="${x}"]`);if(!q)return;const p=F.xy([y,x]);
@@ -8093,7 +8229,7 @@ function render(){
   const ab=sel&&mode==='ops'?drugeMete():sel&&mode==='ability'?abTargets(S,sel[0],sel[1]):sel&&mode==='give'?krPrima(S,sel[0],sel[1]):sel&&mode==='split'?splitTargets(S,sel[0],sel[1]):sel&&mode==='merge'&&S.b[sel[0]][sel[1]]?(S.b[sel[0]][sel[1]].t==='n'?abTargets(S,sel[0],sel[1]).filter(([y,x])=>horsePartner(S,sel[0],sel[1],y,x)):mergePesaci(sel[0],sel[1])):[];
   const topLin=!!(sel&&mode==='ability'&&blokMoc(S,S.b[sel[0]][sel[1]])==='zid'); // Zid kostiju bira celu liniju
 
-  if(S.n<MOC.n){MOC.cd.clear();MOC.t.clear();MREZE.clear();mocOcisti();ZID_BILI=new Map()}MOC.n=S.n;const zidSad=new Map();const mrSad=Date.now(),mrPre=new Map(MREZE);MREZE.clear();for(const f of fx)if(f.kako==='mreza'){const t=mocNivo(f.col,'s')>3?KAVEZ_OD+KAVEZ_DUR-30:860;mrPre.set(f.ko,[0,0,0,mrSad+t]);setTimeout(()=>bd.querySelectorAll(`.mrzp[data-mr="${f.ko}"]`).forEach(x=>x.classList.remove('ceka')),t)} // nova partija
+  if(S.n<MOC.n){MOC.cd.clear();MOC.t.clear();MREZE.clear();mocOcisti();ZID_BILI=new Map()}MOC.n=S.n;const zidSad=new Map();const mrSad=Date.now(),mrPre=new Map(MREZE);MREZE.clear();for(const f of fx)if(f.kako==='mreza'){const t=mocNivo(f.col,'s')>3?KAVEZ_OD+KAVEZ_DUR-30:860;mrPre.set(f.ko,[0,0,0,mrSad+t]);setTimeout(()=>bd.querySelectorAll(`.mrzp[data-mr="${f.ko}"]`).forEach(x=>{x.classList.remove('ceka');x.classList.add('zatvara')}),t)} // nova partija
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){
     const p=S.b[r][c];let cl='sq '+((r+c)%2?'d':'l');
     if(sel&&sel[0]===r&&sel[1]===c)cl+=' sel';
@@ -8103,7 +8239,10 @@ function render(){
       if(shNext(S)-S.n<=10&&shDoomed(S,r,c))cl+=' doom';}
     for(const t of tuneli(S))for(const u of[t.a,t.b])if(u[0]===r&&u[1]===c)inner+=`<i class="gtun" title="Tunel">${tunRupa(t.c)}</i>`;
     for(const t of zamke(S))if(t.r===r&&t.x===c)inner+=`<i class="gzam ${t.c}" title="Zamka"></i>`;
-    for(const d of S.dim||[])if(d.p.includes(r*8+c))inner+=DIM_HTML+(d.p[0]===r*8+c?`<b class="dimbr" title="Dim: još ${Math.ceil(d.t/2)}">${Math.ceil(d.t/2)}</b>`:'');
+    if(p&&p.gori){cl+=' gori'+(fx.some(f=>(f.t==='vatra'&&f.at[0]===r&&f.at[1]===c)||(f.lopta&&f.to[0]===r&&f.to[1]===c))?' pali':'');inner+=plamenHTML(r,c)}
+    if(p&&p.duh)inner+=`<i class="dusa" title="Krađa duše: posle sledećeg poteza opet je Vitez">${tokSVG('v','s')}</i>`;
+    if(p&&p.st>0)inner+=stitHTML(Math.ceil(p.st/2));
+    for(const b of S.bure||[])if(b.i===r*8+c)inner+=bureHTML(b.c,b.t,fx.some(f=>f.bure&&f.to[0]===r&&f.to[1]===c));
     if(p&&p.ln)inner+=`<i class="lnk" title="Vezan lancem: još ${p.lnT}. Ne može da se pomeri; ako drugi padne, pada i on.">${p.lnT}</i>`;
     for(const k of S.kosti||[])if(k.r===r&&k.c===c)inner+=`<i class="kkost" title="Kosti Viteza: skloni se ili izdrži još ${k.t}">${KOSTI_SVG}<b>${k.t}</b></i>`;
     if(p&&p.dz>0)inner+=`<i class="dzv" title="Drugi život: još ${p.dz}">${p.dz}</i>`;
@@ -8117,7 +8256,7 @@ function render(){
     if(has(ab,r,c)||ptHit(r,c))cl+=topLin&&has(ab,r,c)?' lin':' ab';
     for(const f of fx)if(f.r===r&&f.c===c){inner+=f.t==='die'?'<span class="tok '+f.col+' fx die" style="animation-delay:'+f.dur+'ms">'+tokSVG(f.g,vt(f.col,f.g)+tim(f.col))+'</span>':f.t==='dead'?`<span class="tok ${f.col} fx dead" style="animation-delay:${f.kasni||0}ms">${tokSVG(f.g,vt(f.col,f.g)+tim(f.col))}</span>`:f.t==='gmoc'||f.t==='kmoc'||f.t==='wave'||f.t==='dvnov'?'':f.t==='dvraz'?`<span class="tok ${f.col} fx dvraz">${tokSVG(f.g,vt(f.col,f.g)+tim(f.col))}</span>`:gobSkriva(fx,f)||f.t==='warp'&&fx.some(m=>m.t==='moc'&&m.pt==='k')||f.t==='boom'&&fx.some(m=>m.t==='moc'&&m.pt==='n'&&m.to[0]===r&&m.to[1]===c)?'':`<i class="fx ${f.t}"${f.kasni?` style="animation-delay:${f.kasni}ms;animation-fill-mode:both"`:''}></i>`; // talas kraljice, pečat kralja i udar konja crta mocFx iznad table
     }
-    if(fx.some(f=>f.t==='opsd'&&f.r===r&&f.c===c))cl+=' opsd';if(fx.some(f=>f.t==='dvnov'&&f.r===r&&f.c===c))cl+=' dvnov';if(mode==='ops'&&ukradeno&&ukradeno[0]===r&&ukradeno[1]===c)cl+=S.b[sel[0]]&&S.b[sel[0]][sel[1]]&&(S.b[sel[0]][sel[1]].t==='s'||blokMoc(S,S.b[sel[0]][sel[1]]))?' lnm':' opsm';
+    if(OPSED&&(OPSED.n!==S.n||OPSED.turn!==S.turn))OPSED=null;if(OPSED&&p&&p.id===OPSED.id&&!cl.includes(' opsm'))cl+=' opsm';if(fx.some(f=>f.t==='opsd'&&f.r===r&&f.c===c))cl+=' opsd';if(fx.some(f=>f.t==='dvnov'&&f.r===r&&f.c===c))cl+=' dvnov';if(mode==='ops'&&ukradeno&&ukradeno[0]===r&&ukradeno[1]===c)cl+=S.b[sel[0]]&&S.b[sel[0]][sel[1]]&&S.b[sel[0]][sel[1]].t==='s'?' lnm':' opsm';if(cl.includes(' opsm opsm'))cl=cl.replace(' opsm opsm',' opsm');
     h+=`<div class="sq ${cl.slice(3)}" data-r="${r}" data-c="${c}">${inner}</div>`;
   }
   {const left=Math.max(1,Math.min(5,Math.ceil((shNext(S)-S.n)/2)));bd.style.setProperty('--da',(.82-left*.11).toFixed(2));bd.style.setProperty('--dsp',(.2+left*.14).toFixed(2)+'s')} // što bliže rušenju, crvenije i brže
@@ -8132,11 +8271,14 @@ function render(){
   MOC_ZIVI.forEach(e=>bd.appendChild(e));puklaVrati(bd);lanacVeze(bd,fx);kostiFx(bd,fx);blokFx(bd,fx);zidRusi(bd,zidSad);
   for(const[id,[lv,r,c]]of mrPre)if(lv&&!MREZE.has(id))mrezaPusti(bd,lv,r,c);
   for(const f of fx)if(f.t==='arrow')flyArrow(bd,f.col?{...f,lv:mocNivo(f.col,'v'),col:vt(f.col,'v')}:f);else if(f.t==='spear')flySpear(bd,f.col?{...f,lv:mocNivo(f.col,'s'),col:vt(f.col,'s')}:f);else if(f.t==='moc'&&f.pt==='n'&&vt(f.col,'n')==='w'){const tk=bd.querySelector('.sq[data-r="'+f.from[0]+'"][data-c="'+f.from[1]+'"] .tok:not(.fx)');konjRitni(tk,f.to[1]<f.from[1]);setTimeout(()=>{if(bd.isConnected)mocFx(bd,{...f,col:vt(f.col,f.pt)},mocNivo(f.col,f.pt))},520)}
+  else if(f.lopta){try{SFX.whoosh()}catch(_){}vatraLopta(bd,f.from,f.to);setTimeout(()=>{try{SFX.boom()}catch(_){}},520)}
+    else if(f.t==='vatra')setTimeout(()=>{if(bd.isConnected)vatraLopta(bd,f.od,f.at,true)},60);
   else if(f.t==='moc'&&(f.pt==='r'||f.pt==='g')&&vt(f.col,f.pt)!=='b'){ // kugla prvo doleti, pa tek onda udar
-      const e={...f,col:vt(f.col,f.pt),put:null},lv=mocNivo(f.col,f.pt),F=mocCrtac(bd),od=F.xy(f.from),doo=F.xy(f.to);if(od&&doo){try{SFX.cannon()}catch(_){}F.kugla(od,doo,lv,MOC_BOJE[e.col],LET_KUGLE)}
-      setTimeout(()=>{if(!bd.isConnected)return;try{SFX.boom()}catch(_){}mocFx(bd,e,lv)},LET_KUGLE)}
+      const e={...f,col:vt(f.col,f.pt),put:null},lv=mocNivo(f.col,f.pt),F=mocCrtac(bd),od=F.xy(f.from),doo=F.xy(f.to);if(od&&doo){try{SFX.cannon()}catch(_){}F.kugla(od,doo,lv,MOC_BOJE[e.col],LET_KUGLE,f.bure&&f.col)}
+      setTimeout(()=>{if(!bd.isConnected)return;try{SFX.boom()}catch(_){}if(f.bure){const F=mocCrtac(bd);F.prah(F.xy(f.to),6,'#b8a88c',600,0)}else mocFx(bd,e,lv)},LET_KUGLE)}
     else if(f.t==='moc')mocFx(bd,{...f,col:vt(f.col,f.pt),put:f.pt==='b'&&trailFor?trailFor.tr:null},mocNivo(f.col,f.pt));
   for(const f of fx)if(f.t==='lek')lekFx(bd,f.at);
+  plamenPetlja();
   for(const f of fx)if(f.t==='otrovsmrt')otrovSmrtFx(bd,f,mocNivo(f.od,'b'));
   for(const f of fx)if(f.t==='kmoc'){if(OPS_VEC&&f.pt==='q'&&String([f.from,f.to])===OPS_VEC){OPS_VEC=null;f.vec=true}kosFx(bd,f,mocNivo(f.col,f.pt))}
   for(const f of fx)if(f.t==='gmoc'){gobFx(bd,{...f,bioVoj:f.bioCol&&vt(f.bioCol,f.bio||'q')},mocNivo(f.col,f.pt));if(f.pt==='k')try{SFX.fanfara()}catch(_){}
@@ -8170,7 +8312,7 @@ function render(){
   const pv=vl(gc);{const sw=$('shopW'),sb=$('shopB');if(sw)sw.dataset.v=vl('w');if(sb)sb.dataset.v=vl('b')}document.querySelector('.panel').dataset.s=pv;document.querySelectorAll('.bcol,#topbar').forEach(e=>e.dataset.s=pv);st.innerHTML=`<div class="baner ${pv}"><div class="zastava"><div class="platno"><span class="pecat">${grb(gc)}</span><span class="traka"><b style="${nasl.length>8?'font-size:14px;letter-spacing:.02em':nasl.length>5?'font-size:16px;letter-spacing:.05em':''}">${nasl}</b><small>${pod}</small></span></div></div></div>`;tajmer(0);
   let info=''; // bez izabrane figure nema okvira
   if(sel){const p=S.b[sel[0]][sel[1]],I=INFO[p.t],rd=abReady(S,sel[0],sel[1]);
-    info=`<div class="ihead ${vp(p)}"><span class="ipor">${tokSVG(p.t,vp(p))}</span><b class="pname">${I.n}</b></div>${proklet(p)?`<span class="muted">Proklet: bio je ${INFO[p.bio].n}. ${p.cd>0?'Vratiće se kad odigra još '+p.cd+' poteza pa upotrebi moć.':'Može da se vrati moću.'}</span><br>`:''}${p.t==='k'&&S.sah===p.c?'<b>Kralj je u šahu!</b><br>':''}<button id="more" class="morebtn">${moreFor===p.id?'▲ Sakrij objašnjenje':'▼ Objašnjenje'}</button><div${moreFor===p.id?'':' hidden'}>${helpHTML(p)}</div>${mode==='give'?'<br><b>Kome daješ ukradeno? Klikni svoju ljubičastu figuru.</b>':''}${mode==='ops'?'<br><b>Gde ide opsednuta figura? Klikni ljubičasto polje.</b>':''}${mode==='ability'&&topovska(p)?'<br><b>Klikni ljubičasto polje koje gađaš (2 do 4 polja pravo).</b>':''}
+    info=`<div class="ihead ${vp(p)}"><span class="ipor">${tokSVG(p.t,vp(p))}</span><b class="pname">${I.n}</b></div>${proklet(p)?`<span class="muted">Proklet: bio je ${INFO[p.bio].n}. ${p.cd>0?'Vratiće se kad odigra još '+p.cd+' poteza pa upotrebi moć.':'Može da se vrati moću.'}</span><br>`:''}${p.t==='k'&&S.sah===p.c?'<b>Kralj je u šahu!</b><br>':''}${p.st>0?`<b>Štit: još ${Math.ceil(p.st/2)} ${Math.ceil(p.st/2)===1?'protivnikov potez':'protivnikova poteza'}</b><br>`:''}<button id="more" class="morebtn">${moreFor===p.id?'▲ Sakrij objašnjenje':'▼ Objašnjenje'}</button><div${moreFor===p.id?'':' hidden'}>${helpHTML(p)}</div>${mode==='give'?'<br><b>Kome daješ ukradeno? Klikni svoju ljubičastu figuru.</b>':''}${mode==='ops'?'<br><b>Gde ide opsednuta figura? Klikni ljubičasto polje.</b>':''}${mode==='ability'&&topovska(p)?'<br><b>Klikni ljubičasto polje koje gađaš (2 do 4 polja pravo).</b>':''}
     ${p.tr>0?'':`<button class="pw" id="pw" ${rd?'':'disabled'}>${(mode==='ability'||mode==='give'||mode==='ops')&&!odmah(p)?'Otkaži moć':(rd?(p.t==='p'&&!p.bio&&p.cd!==0?(abTargets(S,sel[0],sel[1]).some(([y,x])=>S.b[y][x]&&S.b[y][x].t==='n')?'Primi konja':'Sedi na topa'):p.t==='n'&&(gob(S,p)||kos(S,p)?p.cd!==0:!kickTargets(S,sel[0],sel[1]).length)?'Napravi Viteza':'Upotrebi moć: '+abName(p)):(p.ln?'Vezana lancem':p.pz?'Otrovana':p.fz?'Zaleđena':p.cd<0?'Moć radi od sledećeg poteza':p.cd>0?'Moć se puni ('+p.cd+')':'Nema mete'))}</button>`}${p.bn>0&&!p.tr&&p.c===S.turn?`<button class="pw" id="pwu" ${p.cd===0&&!p.fz?'':'disabled'}>Skini bombu</button>`:''}${p.t==='v'||p.t==='g'?`<button class="pw" id="pwd" ${splitTargets(S,sel[0],sel[1]).length?'':'disabled'}>${mode==='split'?'Otkaži rastavljanje':'Rastavi'}</button>${mode==='split'?'<br><b>Klikni ljubičasto polje pored: tu '+(p.t==='v'?'ide konj, a pijun ostaje':'silazi pješak')+'.</b>':''}`:''}`}
   let gb='';if(ptCanAct()&&!forced)each(S,(p,r,c)=>{if(p.c===S.turn&&p.t==='q')for(const t of grabTargets(S,r,c))gb+=`<button class="grab" data-a="${r},${c},${t[0]},${t[1]}" style="width:100%;margin-bottom:8px;padding:10px;font-weight:700;background:#d9bd7c;color:#1b1408;border:0;border-radius:6px;cursor:pointer">👑 Uzmi kralja?</button>`});
   $('info').innerHTML=gb+info;$('info').style.display=sel?'':'none';renderPts();

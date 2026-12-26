@@ -536,9 +536,7 @@ html:not([data-x]) body:has(.panel[data-s=s]) .orb:not(.cancel):not(.skip){backg
 @keyframes kIskra{0%{opacity:0;transform:translate(0,4px)}15%{opacity:1}100%{opacity:0;transform:translate(5px,-20px) scale(.3)}}
 .kzid .koko{animation:kokoSja 1.3s ease-in-out infinite alternate}
 @keyframes kokoSja{from{opacity:.6}to{opacity:1}}
-.sq .dimz{position:absolute;inset:-6%;pointer-events:none;z-index:8;transform:translateZ(22px)}.dimz s{position:absolute;width:72%;height:72%;border-radius:50%;background:radial-gradient(circle,#e9e6dfbb,#b9b4aa66 45%,transparent 70%);animation:dimz 3.4s ease-in-out infinite alternate}
-.dimz s:nth-child(1){left:-4%;top:46%}.dimz s:nth-child(2){right:-4%;top:50%;animation-delay:-1.1s}.dimz s:nth-child(3){left:18%;top:4%;opacity:.3;animation-delay:-2.2s}@keyframes dimz{to{translate:8% -7%;scale:1.14}}
-.sq .dimbr{position:absolute;left:2%;bottom:2%;width:26%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #15100c;background:radial-gradient(#e9e6df,#77726a);color:#fff;font:700 11px Georgia;text-shadow:0 1px 1px #000;z-index:9}
+/* mehur štita ide iza figure, da ne prekriva broj moći */.sq.sh::before{transform:none;z-index:0}.sq .stbr{position:absolute;left:1%;top:1%;width:31%;height:36%;filter:drop-shadow(0 2px 2px #000a);z-index:9;pointer-events:none;transform:translateZ(24px)}.stbr svg{width:100%;height:100%;overflow:visible}.sq.gori{box-shadow:0 0 18px 4px #2f7fff80;z-index:7}.sq.gori::before,.sq.gori .bd{display:none}.sq.gori .tok::after{display:none!important}.sq.gori.fz{background-image:none!important}.sq.gori .tok,.sq.gori .mt{filter:brightness(.7) sepia(.6) hue-rotate(170deg) saturate(2) drop-shadow(0 0 5px #7fd4ff);animation:gori-drhti .16s linear infinite}@keyframes gori-drhti{25%{translate:1px 0}75%{translate:-1px 0}}.sq .plamen{position:absolute;left:-30%;width:160%;bottom:0;height:190%;pointer-events:none;z-index:6;transform:translateZ(24px)}.sq.gori.pali .plamen{animation:gori-pali .45s .5s ease-out backwards}@keyframes gori-pali{from{opacity:0;scale:.3}}.sq.gori.pali{animation:gori-sv .01s .52s backwards}@keyframes gori-sv{from{box-shadow:none}}.sq.gori.pali .tok,.sq.gori.pali .mt{animation:gori-boja .01s .52s backwards,gori-drhti .16s .52s linear infinite}@keyframes gori-boja{from{filter:none}}.sq .dusa{position:absolute;left:1%;top:1%;width:38%;height:38%;border-radius:50%;border:2px solid #9fe4ff;background:radial-gradient(#2f7fd6,#0b2a4a);box-shadow:0 0 8px 2px #6fd0ff;overflow:hidden;z-index:9;pointer-events:none;transform:translateZ(24px)}.dusa svg{width:100%;height:100%}@keyframes gbure-p{from{opacity:0}}.sq .gbure b{position:absolute;right:2%;bottom:2%;width:28%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #15100c;background:radial-gradient(#ffb347,#b3361a);color:#fff;font:800 12px Arial,sans-serif;text-shadow:0 1px 1px #000}.sq .gbure{position:absolute;inset:2%;pointer-events:none;z-index:6;transform:translateZ(14px);}.gbure svg{width:100%;height:100%;overflow:visible}.gbure .bvat{transform-box:fill-box;transform-origin:50% 100%;animation:gbure-vat .42s ease-in-out infinite alternate}@keyframes gbure-vat{to{scale:1.22 .86;rotate:8deg}}
 .lnveza{position:absolute;transform-origin:0 50%;translate:0 -50%;pointer-events:none;z-index:36;border-radius:9px}.lnveza.n3,.lnveza.n4{scale:1 1.25}
 .lnokov{position:absolute;inset:0;pointer-events:none;z-index:6}.lnokov svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:translateZ(16px);filter:drop-shadow(0 0 2px var(--ln)) drop-shadow(0 2px 1px #0008)}.lnokov .lnrupa{fill:var(--ln);stroke:var(--ln);stroke-linecap:round}
 .sq.lnpar{box-shadow:inset 0 0 0 3px var(--ln),inset 0 0 16px var(--ln)}
@@ -549,6 +547,7 @@ html:not([data-x]) body:has(.panel[data-s=s]) .orb:not(.cancel):not(.skip){backg
 .mrzp.n2{filter:drop-shadow(0 2px 1px #0007) drop-shadow(0 0 2px #8dff2e)}
 .mrzp.n3{filter:drop-shadow(0 2px 1px #0007) drop-shadow(0 0 2px #b45ae0)}
 .mrzp.ceka{opacity:0}
+.mrzp.omot.zatvara{transform-origin:50% 100%;animation:omot-zatvori .5s cubic-bezier(.3,1.4,.5,1)}@keyframes omot-zatvori{0%{scale:1.5 .35;opacity:.6}60%{scale:.9 1.08;opacity:1}100%{scale:1 1}}
 .tunsc{position:relative;height:330px;border:3px solid #1d1008;border-radius:12px;overflow:hidden;background:#3a2615;box-shadow:inset 0 0 40px #000a}
 .tunsc>svg.tunpoz{position:absolute;inset:0;width:100%;height:100%}
 .tunlik{position:absolute;left:50%;top:58px;width:78px;margin-left:-39px;animation:tunklati 2.4s ease-in-out infinite;filter:drop-shadow(0 6px 6px #000a)}.tunlik svg{width:100%;height:auto;display:block}
@@ -807,7 +806,7 @@ const EKO=(()=>{
 })();
 </script>
 <script src="three.min.js?v=a64507be"></script>
-<script src="igra.js?v=2b323f00"></script>
+<script src="igra.js?v=dd0bcef1"></script>
 <script>{const p=document.getElementById('prvi');if(p)p.remove()}</script>
 <script>
 /* Boje (gradijenti) figura imaju isti id u svakom SVG-u, a pregledač uzima prvi na stranici. Ako je prvi u sakrivenoj prodavnici, figure ostanu prozirne, zato stoji jedna uvijek aktivna kopija na samom početku stranice. */
