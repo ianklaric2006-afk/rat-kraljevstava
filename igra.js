@@ -3556,12 +3556,14 @@ const SCENA_CSS=`
   .kr-mesto .kr-tr i{background:linear-gradient(#ffffff70,#0000 45%,#0003),var(--kc,#cfd6ee);transition:width .9s linear;position:relative;overflow:hidden}
   .kr-mesto .kr-tr i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#0000 0 10px,#ffffff38 10px 16px,#0000 16px 26px);background-size:58px 100%;animation:krTok 1.2s linear infinite}@keyframes krTok{to{background-position:58px 0}}
   .kr-mesto .kr-tr b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000,0 0 3px #000;white-space:nowrap}
-  .kr-polica{width:calc(100% + 8px);margin:0 -4px}.kr-polica svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 4px 6px #0008)}
+  .kr-polica{width:calc(100% + 8px);margin:0 -4px}.kr-polica svg{display:block;width:100%;height:auto;overflow:visible}
   .kr-polica .rz-kr{animation:krPol 2.8s ease-in-out var(--d) infinite}@keyframes krPol{50%{transform:translateY(-4px)}}
   .kr-polica .rz-sj{animation:krSjaj 2.6s ease-in-out var(--d) infinite}.kr-polica .rz-pr{opacity:.7}
   .kr-polica .rz-bl{transform-box:fill-box;transform-origin:center;animation:krBlic 3.4s ease-in-out var(--d) infinite}@keyframes krBlic{0%,62%,100%{opacity:0;transform:scale(.3)}80%{opacity:1;transform:scale(1.1) rotate(45deg)}}
   .kr-mesto .kr-dvor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.kr-dvor .dv-tel{display:none}
   .kr-mesto>:not(.kr-dvor){position:relative;z-index:1}
+  .kr-dvor .dv-blk{opacity:0;transform-box:fill-box;transform-origin:center;animation:dvBlk 2s ease-out infinite}@keyframes dvBlk{0%{opacity:0;transform:scale(.2)}8%{opacity:1;transform:scale(1.15) rotate(20deg)}20%{opacity:.8;transform:scale(.8) rotate(45deg)}32%,100%{opacity:0;transform:scale(.2) rotate(70deg)}}
+  .kr-dvor .dv-par{transition:transform .18s linear}
   .kr-dvor .dv-zv{animation:krSjaj 2.6s ease-in-out var(--d) infinite}
   .kr-dvor .dv-sj{animation:dvSj 1.9s ease-in-out var(--d) infinite}@keyframes dvSj{35%{opacity:.7}60%{opacity:1}80%{opacity:.8}}
   .kr-dvor .dv-pl{transform-box:fill-box;transform-origin:50% 100%;animation:dvPl .55s ease-in-out var(--d) infinite alternate}@keyframes dvPl{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.9,1.14) skewX(5deg)}100%{transform:scale(1.06,.93) skewX(-4deg)}}
@@ -3675,9 +3677,9 @@ const SCENA_CSS=`
   .hb-karta h3{margin:0 0 12px;font-size:22px;font-variant:small-caps;letter-spacing:.05em;color:#ffd23f}
   /* Kristali: cijela dvorana bez okvira, do ivica ekrana (i na telefonu i na računaru) */
   .hb{position:relative;isolation:isolate}
-  .hb-vrh{position:relative;z-index:20}.hb-strane{margin-top:-61px}.hb-strana{padding-top:65px}
+  .hb-vrh{position:relative;z-index:20;transition:opacity .2s,visibility .2s}.hb-vrh.skriven{opacity:0;visibility:hidden}.hb-strane{margin-top:-61px}.hb-strana{padding-top:65px}
   .hb-strana:has(>#kristsad){position:relative;z-index:0;background:radial-gradient(120% 45% at 50% 0,#ffc85a26,#0000 70%),linear-gradient(#0000 55%,#0b0719b0),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2256%22%3E%3Crect%20width%3D%2296%22%20height%3D%2256%22%20fill%3D%22%2317112f%22%2F%3E%3Cg%20fill%3D%22%232a2252%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%22-46%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M4%204H92M52%2032H94M2%2032H44%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.07%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E") center top/96px 56px}
-  .hb-strana>.hb-karta#kristsad{box-sizing:border-box;width:calc(100% + 32px);max-width:none;flex:1 0 auto;margin:-4px -16px -10px;padding:10px 16px 10px;border:0;border-radius:0;background:none;box-shadow:none;overflow:clip}
+  .hb-strana>.hb-karta#kristsad{box-sizing:border-box;width:calc(100% + 32px);max-width:none;flex:1 0 auto;margin:-69px -16px -10px;padding:26px 16px 10px;border:0;border-radius:0;background:none;box-shadow:none;overflow:clip}
   .hb-strana #kristsad>h3{display:none}
   .hb-strana #kristsad>*{max-width:420px;margin-left:auto;margin-right:auto}
   .hb-strana #kristsad .kr-mesto{border:0;border-radius:0;box-shadow:none;background:none;overflow:visible;transition:none}
@@ -4448,7 +4450,7 @@ function showMenu(){
           <div class="hb-rangovi" id="hbr">${RANG.map((x,k)=>`<div class="${k===i?'ja':k<i?'pro':'zak'}">${hbGrb(k)}<p><b>${titula(x.n,mojeIme())}</b><small>${k===i?`Tvoj rang · ${d.pob} pobeda, ${d.por} poraza, ${d.rem} remija`:k<i?'Osvojen · '+RANG_NAGRADA[k]:RANG_NAGRADA[k]}</small><span>od ${x.od} poena</span></p></div>`).reverse().join('')}</div>
           </div></div></div>`;
     const traka=$('hbs'),jez=m.querySelectorAll('.hb-tabs button');
-    const oznaci=()=>{jez.forEach((b,k)=>b.classList.toggle('sel',k===strana));$('hbl').disabled=strana===0;$('hbd').disabled=strana===jez.length-1};
+    const oznaci=()=>{jez.forEach((b,k)=>b.classList.toggle('sel',k===strana));m.querySelector('.hb-vrh').classList.toggle('skriven',strana!==2);$('hbl').disabled=strana===0;$('hbd').disabled=strana===jez.length-1};
     const idi=(k,glatko)=>{strana=Math.max(0,Math.min(jez.length-1,k));traka.scrollTo({left:strana*traka.clientWidth,behavior:glatko?'smooth':'auto'});oznaci()};
     idi(strana);
     const hbp=$('hbp');$('hbg').onclick=()=>{hbp.hidden=false;const ja=hbp.querySelector('.ja');if(ja)ja.scrollIntoView({block:'center'})};$('hbx').onclick=()=>{hbp.hidden=true};hbp.onclick=e=>{if(e.target===hbp)hbp.hidden=true};
@@ -5091,23 +5093,65 @@ function showMenu(){
           +[0,1,2].map(i=>`<circle class="dv-isk" style="--d:${d-i*.8}s;--x:${(i-1)*7}px" cx="${x+(i-1)*3}" cy="80" r="1.3" fill="#ffd27a"/>`).join('');
         const stub=x=>P(`M${x-17} 56H${x+17}V222H${x-17}Z`,'url(#dvSt)')+L(`M${x-7} 66V212M${x+3} 66V212`,'#140a1e',1.2,'opacity=".45"')+L(`M${x-12} 66V212`,'#fff',2,'opacity=".12"')
           +P(`M${x-23} 42H${x+23}V50L${x+17} 58H${x-17}L${x-23} 50Z`,'url(#dvSt)')+P(`M${x-17} 214H${x+17}L${x+23} 222V232H${x-23}V222Z`,'url(#dvSt)');
-        const grm=(x,s)=>`<g transform="translate(${x} 232) scale(${s} 1)"><circle class="dv-sj" style="--d:-1s" cx="8" cy="-10" r="26" fill="url(#dvKr)"/>`+P('M-6 0 -10 -18 -4 -24 2 -14 4 0Z','#8f7ae0')+P('M2 0 6 -30 13 -36 18 -26 14 0Z','#bfaeff')+P('M13 0 22 -18 28 -17 27 -8 21 0Z','#7560c8')+L('M13 -36 10 -2M-4 -24 -1 -2','#fff',1,'opacity=".6"')+'</g>';
+        // grumen kristala u dubini: svaki je prizma sa osvijetljenom i tamnom stranom i brušenim vrhom, na kamenu sa sjenom
+        const prizma=(x,y,h,w,nag,d)=>{const sh=-h+w*1.5,sr=-h+w*2.1,e=-w*.18,m=q=>q.map(v=>v.map(n=>+n.toFixed(1)).join(' ')).join('L'),
+          lice=(q,f,a='')=>`<path d="M${m(q)}Z" fill="${f}" ${a}/>`,T=[0,-h],A=[-w,sh],B=[w,sh*.99+1],C=[e,sr],Dl=[-w*.82,0],Dr=[w*.82,0],E=[e,3];
+          return`<g transform="translate(${x} ${y}) rotate(${nag})">`
+          +lice([T,B,Dr,E,Dl,A],'#2a1a66','stroke="#140a2e" stroke-width="2.4" stroke-linejoin="round"')
+          +lice([A,C,E,Dl],'url(#dvXa)')+lice([C,B,Dr,E],'url(#dvXb)')
+          +lice([T,A,C],'#f1ebff')+lice([T,C,B],'#a48cf0')+lice([T,[w*.45,sh+w*.2],B],'#7a60d0')
+          // unutrašnji lom svjetla i oštre ivice
+          +lice([[e,sr+h*.2],[w*.55,sr+h*.34],[e,sr+h*.56]],'#c9b8ff','opacity=".38"')+lice([[-w*.7,sh+h*.3],[e,sr+h*.12],[-w*.66,sh+h*.48]],'#fff','opacity=".28"')
+          +`<path d="M${m([A,C,B])}M${m([T,C,E])}" fill="none" stroke="#fff" stroke-width=".8" opacity=".75"/><path d="M${m([[-w*.62,sh+w],[-w*.55,-h*.14]])}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`
+          +`</g>`};
+        // bljesak: plane na nasumičnom mjestu na grumenu i nestane
+        const MJ='[[15,-49],[-14,-30],[33,-23],[3,-15],[21,-7],[8,-34],[12,-20],[-7,-18],[24,-16],[6,-27]]';
+        const bljesak=(dur,d)=>`<g transform="translate(15 -49)"><path class="dv-blk" style="animation-duration:${dur}s;animation-delay:${d}s" onanimationiteration="var m=${MJ},q=m[Math.random()*m.length|0];this.parentNode.setAttribute('transform','translate('+q+') scale('+(.7+Math.random()*.7).toFixed(2)+')');this.style.visibility=Math.random()<.25?'hidden':'visible'" d="M0-8 1.6-1.6 8 0 1.6 1.6 0 8-1.6 1.6-8 0-1.6-1.6Z" fill="#fff"/></g>`;
+        const grm=(x,s)=>`<g transform="translate(${x} 232) scale(${s} 1)"><linearGradient id="dvXa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dccfff"/><stop offset=".55" stop-color="#8f74e6"/><stop offset="1" stop-color="#c7a8ff"/></linearGradient><linearGradient id="dvXb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7458c8"/><stop offset=".6" stop-color="#3f2a8c"/><stop offset="1" stop-color="#6a48b8"/></linearGradient>`
+          +'<ellipse cx="9" cy="3" rx="30" ry="8" fill="#05020f" opacity=".55"/><circle class="dv-sj" style="--d:-1s" cx="9" cy="-16" r="34" fill="url(#dvKr)"/>'
+          +prizma(10,-3,46,7.5,6,-.3)+prizma(-3,-1,31,6,-20,-1.4)+prizma(21,0,26,5.5,28,-2.1)
+          // kamen iz kojeg rastu
+          +'<path d="M-14 1-8-8 1-6 6-10 16-7 24-9 31 0 26 6 -8 6Z" fill="#3a2a66" stroke="#140a2e" stroke-width="1.6" stroke-linejoin="round"/><path d="M-14 1-8-8 1-6 6-10 16-7 24-9 31 0 20-3 8-2-3 0Z" fill="#6a589e"/><path d="M-8-8 1-6M6-10 16-7" stroke="#b4a4e0" stroke-width="1" fill="none"/>'
+          +prizma(5,3,18,4.5,-7,-.9)+prizma(18,4,12,3.5,16,-1.8)+bljesak(x<180?1.3:1.7,x<180?-.2:-.9)+bljesak(x<180?2.3:1.9,x<180?-1.4:-.5)+'</g>';
         const sl=n=>{const s=Math.sin(n*91.7)*43758.5;return s-Math.floor(s)},niz=(n,f)=>Array.from({length:n},(_,k)=>f(k)).join(''),boja='style="fill:var(--kc,#cbb8ff)"';
         // kamenje u zidu različitih nijansi, sa ponekom pukotinom
         const kamenje=niz(64,k=>{const red=Math.floor(sl(k)*12)-2,x=(red&1)*24+48*(Math.floor(sl(k+.3)*9)-1);return`<rect x="${x+1.5}" y="${red*22+1.5}" width="45" height="19" rx="3" fill="${k%2?'#b9a0ff':'#000'}" opacity="${k%2?.07:.16}"/>`})
           +L('M22 6l6 9-4 8 7 7M338 150l-7 8 5 9-6 10M60 -18l9 6 3 10','#0c0620',1.4,'opacity=".7"');
         // pogled kroz prozor: polarna svjetlost, planine, oblaci, zvijezda padalica i upaljeni prozori dvorca
-        const pogled=`<g clip-path="url(#dvK)"><path class="dv-au" d="M80 96C120 52 150 108 190 74S250 50 284 86V112C250 82 226 100 190 104S120 90 80 126Z" fill="url(#dvA)"/>`
+        const pogled=`<g clip-path="url(#dvK)"><g class="dv-par" data-k="4"><path class="dv-au" d="M80 96C120 52 150 108 190 74S250 50 284 86V112C250 82 226 100 190 104S120 90 80 126Z" fill="url(#dvA)"/>`
           +niz(26,k=>`<circle class="dv-zv" style="--d:${-k*.31}s" cx="${96+sl(k+5)*168}" cy="${18+sl(k+9)*120}" r=".8" fill="#dfe6ff"/>`)
           +'<path class="dv-pad" d="M118 40l26 12" stroke="url(#dvR)" stroke-width="2" stroke-linecap="round"/>'
-          +'<path d="M92 176L120 138 140 158 170 120 198 160 224 132 268 178V214H92Z" fill="#3b3a86"/><path d="M170 120l-11 17 8-3 4 6 6-6 6 3ZM224 132l-10 14 7-2 3 5 5-5 6 2Z" fill="#cdd6ff" opacity=".75"/>'
-          +[[104,150,1],[204,116,.8]].map(([x,y,s],k)=>`<g class="dv-obl" style="--d:${-k*9}s" opacity=".3"><ellipse cx="${x}" cy="${y}" rx="${26*s}" ry="${6*s}" fill="#c9b8f4"/><ellipse cx="${x+10}" cy="${y-4}" rx="${14*s}" ry="${6*s}" fill="#c9b8f4"/></g>`).join('')+'</g>';
+          +'</g></g><g clip-path="url(#dvK)"><g class="dv-par" data-k="8"><path d="M70 232V198L92 176L120 138 140 158 170 120 198 160 224 132 268 178L290 200V232Z" fill="#3b3a86"/><path d="M170 120l-11 17 8-3 4 6 6-6 6 3ZM224 132l-10 14 7-2 3 5 5-5 6 2Z" fill="#cdd6ff" opacity=".75"/>'
+          +[[104,150,1],[204,116,.8]].map(([x,y,s],k)=>`<g class="dv-obl" style="--d:${-k*9}s" opacity=".3"><ellipse cx="${x}" cy="${y}" rx="${26*s}" ry="${6*s}" fill="#c9b8f4"/><ellipse cx="${x+10}" cy="${y-4}" rx="${14*s}" ry="${6*s}" fill="#c9b8f4"/></g>`).join('')+'</g></g>';
         const prozori=[[108,192],[126,176],[138,184],[186,196],[231,170],[237,184],[260,192]].map(([x,y],k)=>`<rect class="dv-zv" style="--d:${-k*.6}s" x="${x}" y="${y}" width="3" height="5" rx="1" fill="#ffd27a"/>`).join('');
         // dragi kamen na vrhu luka i rune uklesane u blokove koje se redom pale
         const rune=`<circle class="dv-sj" style="--d:-.4s" cx="180" cy="-2" r="24" fill="url(#dvSv)"/>`+P('M164 -14H196L201 2L180 18L159 2Z','url(#dvZl)')+`<path d="M180 -10L190 0 180 11 170 0Z" ${boja} ${O}/>`+P('M180 -10L190 0H170Z','#ffffff88','');
         // lanterne na lancima u gornjim uglovima
-        const lanterna=(x,y,d)=>`<g class="dv-lj" style="--d:${d}s;transform-origin:${x}px -30px">`+L(`M${x} -30V${y}`,'#b8862c',2,'stroke-dasharray="4 2"')+`<circle class="dv-sj" style="--d:${d}s" cx="${x}" cy="${y+13}" r="26" fill="url(#dvTo)"/>`
-          +P(`M${x-9} ${y+4}L${x} ${y-3}L${x+9} ${y+4}Z`,'url(#dvZl)')+P(`M${x-7} ${y+4}H${x+7}L${x+5} ${y+22}H${x-5}Z`,'#ffcf5a')+L(`M${x} ${y+4}V${y+22}`,'#7a4a10',1.2)+P(`M${x-8} ${y+22}H${x+8}L${x+4} ${y+27}H${x-4}Z`,'url(#dvZl)')+'</g>';
+        // fenjer: lanac od karika, kovana kapa, šestougaono staklo sa živim plamenom i kristalni privjesak
+        const lanterna=(x,y,d,od=76)=>{const m=(a,b)=>`${x+a} ${y+b}`,karike=Math.max(0,Math.ceil((y-7-od)/7));
+          return P(`M${x-8} ${od-6}H${x+8}L${x+5} ${od+2}H${x-5}Z`,'url(#dvBr)')+`<g class="dv-lj" style="--d:${d}s;transform-origin:${x}px ${od}px">`
+          +niz(karike,k=>{const c=y-10-k*7;return k&1?L(`M${x} ${c-4}v8`,'#1d1008',3.6)+L(`M${x} ${c-4}v8`,'#8d7c5c',1.8):`<ellipse cx="${x}" cy="${c}" rx="3.2" ry="4.8" fill="none" stroke="#1d1008" stroke-width="3.6"/><ellipse cx="${x}" cy="${c}" rx="3.2" ry="4.8" fill="none" stroke="#8d7c5c" stroke-width="1.8"/>`})
+          +`<circle class="dv-sj" style="--d:${d}s" cx="${x}" cy="${y+22}" r="46" fill="url(#dvTo)"/>`
+          // prsten i vršak
+          +`<circle cx="${x}" cy="${y-5}" r="4" fill="none" stroke="#1d1008" stroke-width="4"/><circle cx="${x}" cy="${y-5}" r="4" fill="none" stroke="#a8946c" stroke-width="1.8"/>`
+          // kapa u dva sprata sa uvijenim krajevima
+          +P(`M${m(-6,6)}Q${m(-5,0)} ${m(0,-2)}Q${m(5,0)} ${m(6,6)}Z`,'url(#dvBr)')
+          +P(`M${m(-17,13)}Q${m(-10,12)} ${m(-7,5)}H${x+7}Q${m(10,12)} ${m(17,13)}Q${m(14,17)} ${m(11,15)}H${x-11}Q${m(-14,17)} ${m(-17,13)}Z`,'url(#dvBr)')
+          +L(`M${m(-4,7)}Q${m(-6,11)} ${m(-10,13)}M${m(4,7)}Q${m(6,11)} ${m(10,13)}`,'#4a3c28',1)
+          // staklo: tri lica
+          +P(`M${m(-12,15)}H${x+12}L${x+9} ${y+40}H${x-9}Z`,'#ff9a2a')
+          +P(`M${m(-6,15)}H${x+6}L${x+4.5} ${y+40}H${x-4.5}Z`,'#ffd66a','')
+          +`<ellipse class="dv-sj" style="--d:${d-.4}s" cx="${x}" cy="${y+30}" rx="8" ry="11" fill="#fff0b0" opacity=".85"/>`
+          +`<g class="dv-pl" style="--d:${d}s">`+P(`M${m(0,20)}C${m(6,27)} ${m(6,36)} ${m(0,36)}C${m(-6,36)} ${m(-6,27)} ${m(0,20)}Z`,'#ff7a1a','')+`<ellipse cx="${x}" cy="${y+32}" rx="2.2" ry="3.6" fill="#fffbe0"/></g>`
+          +L(`M${m(-6,15)}L${m(-4.5,40)}M${m(6,15)}L${m(4.5,40)}`,'#453724',1.6)
+          +L(`M${m(-9.5,18)}L${m(-8,32)}`,'#fff',1.6,'opacity=".65"')
+          // gornji lukovi okvira
+          +L(`M${m(-11,22)}Q${m(-8,15)} ${m(-6,21)}Q${m(0,13)} ${m(6,21)}Q${m(8,15)} ${m(11,22)}`,'#4a3c28',1.3)
+          // dno, kuglica i kristal
+          +P(`M${m(-12,39)}H${x+12}L${x+10} ${y+44}H${x-10}Z`,'url(#dvBr)')+P(`M${m(-8,44)}H${x+8}Q${m(5,50)} ${m(0,51)}Q${m(-5,50)} ${m(-8,44)}Z`,'url(#dvBr)')
+          +`<circle cx="${x}" cy="${y+53}" r="2.6" fill="#a8946c" stroke="#1d1008" stroke-width="1.2"/>`
+          +P(`M${m(0,56)}L${m(4,61)} ${m(0,69)} ${m(-4,61)}Z`,'#8fd0ff','stroke="#1d1008" stroke-width="1.4"')+P(`M${m(0,56)}L${m(4,61)}H${x-4}Z`,'#d8f0ff','')
+          +'</g>'};
         // pod: naizmjenične ploče, krug svjetla i prsten znakova oko postolja
         const tacka=(k,y)=>180+k*44*(1+(y-222)/94*1.09),ploce=[222,244,274,346].map((y,j,Y)=>j<3?niz(12,n=>{const k=n-6;return(k+j)&1?'':`<path d="M${tacka(k,y)} ${y}L${tacka(k+1,y)} ${y}L${tacka(k+1,Y[j+1])} ${Y[j+1]}L${tacka(k,Y[j+1])} ${Y[j+1]}Z" fill="#a68cf0" opacity=".09"/>`}):'').join('');
         const krug=`<g clip-path="url(#dvF)"><ellipse class="dv-sj" style="--d:-.9s" cx="180" cy="248" rx="170" ry="74" fill="url(#dvSv)"/></g>`;
@@ -5117,54 +5161,67 @@ function showMenu(){
         const svijece=svijeca(22,300,26,-.2)+svijeca(36,306,16,-.7)+svijeca(11,307,12,-.4)+svijeca(338,300,26,-.5)+svijeca(324,306,16,-.1)+svijeca(349,307,12,-.9);
         // čestice svjetla koje se dižu kroz dvoranu
         const prah=niz(18,k=>`<circle class="dv-isk dv-prah" style="--d:${-sl(k)*6}s;--x:${(sl(k+2)-.5)*26}px;fill:var(--kc,#e6dcff)" cx="${50+sl(k+4)*260}" cy="${110+sl(k+7)*170}" r="${.9+sl(k+1)}"/>`);
-        return`<svg class="kr-dvor" viewBox="0 -30 360 376" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs>${G('dvZ',[[0,'#1a1038'],[1,'#35245f']])}${G('dvN',[[0,'#0d1238'],[.6,'#27357a'],[1,'#5a4a9c']])}${G('dvSt',[[0,'#2c2250'],[.3,'#8a7ab8'],[.62,'#5a4a88'],[1,'#261c46']],'x1="0" x2="1" y1="0" y2="0"')}${G('dvP',[[0,'#3a2a66'],[1,'#1c1238']])}${G('dvZl',[[0,'#fff0ad'],[.5,'#e0a62e'],[1,'#8a5a0e']])}${R('dvTo','#ffa040',.5)}${R('dvKr','#b9a0ff',.65)}${R('dvSv','var(--kc,#cbb8ff)',.55)}<clipPath id="dvK"><path d="M92 214V100a88 88 0 0 1 176 0V214Z"/></clipPath><clipPath id="dvF"><rect y="222" width="360" height="124"/></clipPath>${G('dvA',[[0,'#7ef0c8'],[1,'#7ef0c8']],'x1="0" x2="1" y1="0" y2="0"')}${G('dvR',[[0,'#27357a'],[1,'#ffffff']],'x1="0" x2="1" y1="0" y2="0"')}</defs>
+        return`<svg class="kr-dvor" viewBox="0 -30 360 376" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs>${G('dvZ',[[0,'#1a1038'],[1,'#35245f']])}${G('dvN',[[0,'#0d1238'],[.6,'#27357a'],[1,'#5a4a9c']])}${G('dvSt',[[0,'#2c2250'],[.3,'#8a7ab8'],[.62,'#5a4a88'],[1,'#261c46']],'x1="0" x2="1" y1="0" y2="0"')}${G('dvP',[[0,'#3a2a66'],[1,'#1c1238']])}${G('dvBr',[[0,'#c9b897'],[.5,'#8a7450'],[1,'#4a3b28']])}${G('dvZl',[[0,'#fff0ad'],[.5,'#e0a62e'],[1,'#8a5a0e']])}${R('dvTo','#ffa040',.5)}${R('dvKr','#b9a0ff',.65)}${R('dvSv','var(--kc,#cbb8ff)',.55)}<clipPath id="dvK"><path d="M92 214V100a88 88 0 0 1 176 0V214Z"/></clipPath><clipPath id="dvF"><rect y="222" width="360" height="124"/></clipPath>${G('dvA',[[0,'#7ef0c8'],[1,'#7ef0c8']],'x1="0" x2="1" y1="0" y2="0"')}${G('dvR',[[0,'#27357a'],[1,'#ffffff']],'x1="0" x2="1" y1="0" y2="0"')}</defs>
           <g class="dv-zid"><rect y="-30" width="360" height="376" fill="url(#dvZ)"/>${L(zid,'#0c0620',1.4,'opacity=".55"')}${kamenje}</g>
-          <g class="dv-tel"><rect x="-1400" y="222" width="3160" height="1100" fill="url(#dvP)"/><path d="M-1400 222H1760" stroke="#1d1008" stroke-width="3"/><path d="M-1400 346H1760M-1400 392H1760M-1400 450H1760M-1400 522H1760M-1400 610H1760${[-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i=>`M${180+i*92} 316L${180+i*230} 700`).join('')}" stroke="#7a68b0" stroke-width="1.2" opacity=".3" fill="none"/><path d="M70 -30V-400M290 -30V-400" stroke="#1d1008" stroke-width="3" stroke-dasharray="7 3"/></g>
-          <g class="dv-tel">${[-150,510,-340,700].map(x=>`${stub(x)}${baklja(x,x<0?-.3:-.8)}`).join('')}${lanterna(-60,-8,-.7)}${lanterna(420,-8,-2)}${lanterna(-245,-8,-1.6)}${lanterna(605,-8,-.4)}<path d="M-60 -30V-400M420 -30V-400M-245 -30V-400M605 -30V-400" stroke="#1d1008" stroke-width="3" stroke-dasharray="7 3"/></g>
+          <g class="dv-tel"><rect x="-1400" y="222" width="3160" height="1100" fill="url(#dvP)"/><path d="M-1400 222H1760" stroke="#1d1008" stroke-width="3"/><path d="M-1400 346H1760M-1400 392H1760M-1400 450H1760M-1400 522H1760M-1400 610H1760${[-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i=>`M${180+i*92} 316L${180+i*230} 700`).join('')}" stroke="#7a68b0" stroke-width="1.2" opacity=".3" fill="none"/></g>
+          <g class="dv-tel">${[-150,510,-340,700].map(x=>`${stub(x)}${lanterna(x,98,x<0?-.3:-.8)}`).join('')}</g>
           ${P('M76 214V100a104 104 0 0 1 208 0V214Z','#6a5a98')}${L(blokovi,'#140a1e',1.6)}${P(luk,'url(#dvN)')}${pogled}
-          <circle cx="222" cy="66" r="20" fill="url(#dvSv)"/><path d="M226 54a13 13 0 1 0 8 21a11 11 0 0 1 -8 -21Z" fill="#fff3c8"/>${zvijezde}
-          ${P('M92 214V178H104V168H110V178H118V156L128 142 138 156V190H150V182H158V190H204V180H212V190H222V150L233 134 244 150V176H252V168H258V176H268V214Z','#171040','')}
-          ${prozori}${rune}
+          <g clip-path="url(#dvK)"><g class="dv-par" data-k="5"><circle cx="222" cy="66" r="20" fill="url(#dvSv)"/><path d="M226 54a13 13 0 1 0 8 21a11 11 0 0 1 -8 -21Z" fill="#fff3c8"/>${zvijezde}</g></g>
+          <g clip-path="url(#dvK)"><g class="dv-par" data-k="13">
+          ${P('M70 232V178H104V168H110V178H118V156L128 142 138 156V190H150V182H158V190H204V180H212V190H222V150L233 134 244 150V176H252V168H258V176H290V232Z','#171040','')}
+          ${prozori}</g></g>${rune}
           ${P('M76 214H284V222H76Z','#8a7ab8')}
           <g class="dv-zid">${P('M0 222H360V346H0Z','url(#dvP)')}</g>${ploce}${L('M0 222H360M0 244H360M0 274H360','#7a68b0',1.2,'opacity=".5"')}${L([-4,-3,-2,-1,0,1,2,3,4].map(i=>`M${180+i*44} 222L${180+i*92} 316`).join(''),'#7a68b0',1.2,'opacity=".4"')}
           ${krug}
-          ${stub(38)}${stub(322)}${baklja(38,0)}${baklja(322,-.55)}${grm(12,1)}${grm(348,-1)}${lanterna(70,-8,0)}${lanterna(290,-8,-1.3)}${svijece}${prah}
+          ${stub(38)}${stub(322)}${grm(12,1)}${grm(348,-1)}${lanterna(38,98,0)}${lanterna(322,98,-1.3)}${svijece}${prah}
         </svg>`};
-      // riznica za kristale koji čekaju: drveni ormar sa lučnim nišama, baršun, jastučići i zlatne pločice
+      // riznica za kristale koji čekaju: kameni zid sa lučnim nišama, od istog kamena kao dvorana i stoji na njenom podu; baršun, jastučići i zlatne pločice
       const krRiznica=(n,max,sati)=>{const O='stroke="#1d1008" stroke-width="2" stroke-linejoin="round"',
         P=(d,f,x=O)=>`<path d="${d}" fill="${f}" ${x}/>`,L=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${x}/>`,
         G=(id,a,v='x1="0" x2="0" y1="0" y2="1"')=>`<linearGradient id="${id}" ${v}>${a.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`,
         R=(id,a,x='')=>`<radialGradient id="${id}" ${x}>${a.map(([o,c,p=1])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${p}"/>`).join('')}</radialGradient>`,
         zakivak=(x,y)=>`<circle cx="${x}" cy="${y}" r="3" fill="url(#rzZ)" stroke="#1d1008" stroke-width="1.2"/>`,
         nisa=i=>{const x=56+i*96,pun=i<n,luk=(w,vrh,dno)=>`M${x-w} ${dno}V${vrh+w}a${w} ${w} 0 0 1 ${2*w} 0V${dno}Z`;
-          return P(luk(43,14,134),'url(#rzZ)')+P(luk(37,20,134),'#2a0713')+P(luk(31,28,122),pun?'url(#rzB)':'url(#rzT)','')
-            +L(`M${x-37} 134L${x-31} 122M${x+37} 134L${x+31} 122`,'#1d1008',1.2)+P(`M${x-37} 134L${x-31} 122H${x+31}L${x+37} 134Z`,'#4d0f24','')
-            +L(`M${x-40} ${134}V58a40 40 0 0 1 36 -41`,'#fff6c4',1.4,'opacity=".8"')
-            +L(`M${x-20} 120V48M${x-7} 120V34M${x+9} 120V34M${x+21} 120V50`,'#1d0208',4,'opacity=".22"')+L(`M${x-13} 118V42M${x+2} 118V32M${x+15} 118V44`,'#ff8aa8',1.4,'opacity=".16"')
+          return P(luk(43,14,134),'url(#rzK)')+L(`M${x-40} 134V57a40 40 0 0 1 80 0V134`,'#140a1e',1,'stroke-dasharray="1 15"')+P(luk(37,20,134),'url(#rzZ)')+P(luk(34,24,134),'#140c2c','')+P(luk(31,28,122),pun?'url(#rzB)':'url(#rzT)','')
+            +L(`M${x-37} 134L${x-31} 122M${x+37} 134L${x+31} 122`,'#1d1008',1.2)+P(`M${x-37} 134L${x-31} 122H${x+31}L${x+37} 134Z`,'#2a1d55','')
+            +L(`M${x-40} ${134}V58a40 40 0 0 1 36 -41`,'#cbbcff',1.4,'opacity=".7"')
+            +L(`M${x-20} 120V48M${x-7} 120V34M${x+9} 120V34M${x+21} 120V50`,'#07041a',4,'opacity=".22"')+L(`M${x-13} 118V42M${x+2} 118V32M${x+15} 118V44`,'#a892ff',1.4,'opacity=".16"')
             +`<ellipse cx="${x}" cy="34" rx="27" ry="20" fill="url(#rzL)" opacity="${pun?1:.3}"/>`
             +(pun?`<ellipse class="rz-sj" style="--d:${-i*.7}s" cx="${x}" cy="74" rx="30" ry="40" fill="url(#rzS)"/>`:'')
             // jastučić
-            +P(`M${x-31} 124C${x-36} 112 ${x-30} 106 ${x-20} 108C${x-8} 112 ${x+8} 112 ${x+20} 108C${x+30} 106 ${x+36} 112 ${x+31} 124C${x+12} 129 ${x-12} 129 ${x-31} 124Z`,pun?'url(#rzJ)':'#6e1a32')
-            +L(`M${x-26} 113Q${x-18} 110 ${x-10} 113`,'#ff9db4',2,pun?'':'opacity=".25"')+L(`M${x-28} 121Q${x} 126 ${x+28} 121`,'#ffd45a',1.4,pun?'':'opacity=".3"')
+            +P(`M${x-31} 124C${x-36} 112 ${x-30} 106 ${x-20} 108C${x-8} 112 ${x+8} 112 ${x+20} 108C${x+30} 106 ${x+36} 112 ${x+31} 124C${x+12} 129 ${x-12} 129 ${x-31} 124Z`,pun?'url(#rzJ)':'#3a2a6e')
+            +L(`M${x-26} 113Q${x-18} 110 ${x-10} 113`,'#d3c4ff',2,pun?'':'opacity=".25"')+L(`M${x-28} 121Q${x} 126 ${x+28} 121`,'#ffd45a',1.4,pun?'':'opacity=".3"')
             +[-32,32].map(d=>`<circle cx="${x+d}" cy="123" r="2.6" fill="#ffd45a" stroke="#1d1008" stroke-width="1"/>`+L(`M${x+d} 125.5v6`,'#e8b23a',2.6,pun?'':'opacity=".5"')).join('')
             +(pun?`<g class="rz-kr" style="--d:${-i*.7}s"><image href="${window.krBela()}" x="${x-42}" y="29" width="84" height="84"/></g><path class="rz-bl" style="--d:${-i*.9}s" d="M${x+17} 50l1.8 5.2 5.2 1.8-5.2 1.8-1.8 5.2-1.8-5.2-5.2-1.8 5.2-1.8Z" fill="#fff"/>`
-                 :`<path d="M${x} 58 ${x+17} 72 ${x+16} 90 ${x} 102 ${x-16} 90 ${x-17} 72Z" fill="none" stroke="#e58aa0" stroke-opacity=".3" stroke-width="1.6" stroke-dasharray="5 5"/>`)
+                 :`<path d="M${x} 58 ${x+17} 72 ${x+16} 90 ${x} 102 ${x-16} 90 ${x-17} 72Z" fill="none" stroke="#a892e8" stroke-opacity=".3" stroke-width="1.6" stroke-dasharray="5 5"/>`)
             // odsjaj stakla preko niše
             +`<path d="M${x-29} 92L${x+2} 30h9L${x-29} 112Z" fill="#fff" opacity=".09"/><path d="M${x-6} 120L${x+31} 48v13L${x+1} 120Z" fill="#fff" opacity=".06"/>`
             // pločica
-            +`<rect x="${x-25}" y="148" width="50" height="17" rx="4" fill="${pun?'url(#rzZ)':'#5a3a20'}" ${O}/><text x="${x}" y="160.3" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="11" fill="${pun?'#2a1604':'#c9a882'}">${pun?sati+' h':'prazno'}</text>`};
-        return`<svg viewBox="-4 -34 408 214" role="img" aria-label="Riznica: ${n} od ${max} kristala"><defs>${G('rzD',[[0,'#a56d38'],[.5,'#7a4a22'],[1,'#4a2a12']])}${G('rzZ',[[0,'#fff0ad'],[.4,'#eab032'],[.75,'#a66e12'],[1,'#e0a62e']],'x1="0" x2="1" y1="0" y2="1"')}${R('rzB',[[0,'#c22e55'],[.6,'#7a1632'],[1,'#3c0919']],'cy=".62" r=".7"')}${R('rzT',[[0,'#571426'],[1,'#22050f']],'cy=".62" r=".7"')}${G('rzJ',[[0,'#f0567c'],[1,'#a81c42']])}${R('rzL',[[0,'#ffe2a8',.55],[1,'#ffb060',0]])}${R('rzS',[[0,'#ffe9f4',.85],[.5,'#e9a8ff',.3],[1,'#e9a8ff',0]])}</defs>`
-          +P('M6 14Q6 4 16 4H384Q394 4 394 14V146H6Z','url(#rzD)')
-          +L('M14 9H386','#d9a96a',2)+L('M10 40q4 40 0 90M390 36q-4 46 0 96M104 30q3 30 0 100M200 24q-3 40 0 108M296 30q3 30 0 100','#3a1f0c',1.4,'opacity=".55"')
-          +P('M1 134H399V144L394 146V170H6V146L1 144Z','url(#rzD)')+L('M5 138H395','#e2b274',2)+L('M12 156q14-3 28 0M362 160q12 3 26 0M108 166h20M272 154h20','#3a1f0c',1.3,'opacity=".6"')
+            +`<rect x="${x-25}" y="148" width="50" height="17" rx="4" fill="${pun?'url(#rzZ)':'#2c2250'}" ${O}/><text x="${x}" y="160.3" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="11" fill="${pun?'#2a1604':'#b9a8e8'}">${pun?sati+' h':'prazno'}</text>`};
+        return`<svg viewBox="-16 -34 432 232" role="img" aria-label="Riznica: ${n} od ${max} kristala"><defs>${G('rzD',[[0,'#6c5c9e'],[.5,'#4a3b7a'],[1,'#2a1f50']])}${G('rzK',[[0,'#9a8ac8'],[.5,'#6a5a98'],[1,'#3d3066']])}${G('rzSt',[[0,'#2c2250'],[.3,'#9a8ac8'],[.62,'#5a4a88'],[1,'#261c46']],'x1="0" x2="1" y1="0" y2="0"')}${R('rzSn',[[0,'#05020f',.75],[.6,'#05020f',.4],[1,'#05020f',0]])}${R('rzSv',[[0,'#b9a0ff',.35],[1,'#b9a0ff',0]])}${G('rzZ',[[0,'#fff0ad'],[.4,'#eab032'],[.75,'#a66e12'],[1,'#e0a62e']],'x1="0" x2="1" y1="0" y2="1"')}${R('rzB',[[0,'#5b46a8'],[.6,'#2e2064'],[1,'#140c30']],'cy=".62" r=".7"')}${R('rzT',[[0,'#2a1f55'],[1,'#0e0822']],'cy=".62" r=".7"')}${G('rzJ',[[0,'#9a72e8'],[1,'#4c2a98']])}${R('rzL',[[0,'#ffe2a8',.55],[1,'#ffb060',0]])}${R('rzS',[[0,'#ffe9f4',.85],[.5,'#e9a8ff',.3],[1,'#e9a8ff',0]])}</defs>`
+          // sjena i svjetlo na podu, pa dvije kamene stepenice na kojima riznica stoji
+          +'<ellipse cx="200" cy="182" rx="216" ry="17" fill="url(#rzSn)"/><ellipse cx="200" cy="190" rx="200" ry="10" fill="url(#rzSv)"/>'
+          +P('M2 162H398L408 172H-8Z','#8a7ab8')+P('M-8 172H408V180H-8Z','url(#rzD)')+P('M-8 180H408L416 188H-16Z','#6c5c9e')+P('M-16 188H416V195H-16Z','url(#rzD)')
+          +L('M60 172v8M150 172v8M250 172v8M340 172v8M20 188v7M105 188v7M200 188v7M295 188v7M380 188v7','#140a1e',1.4)
+          +P('M6 4H394V146H6Z','url(#rzD)')
+          +L('M6 40H394M6 72H394M6 104H394M40 16v24M360 16v24M24 40v32M376 40v32M40 72v32M360 72v32M22 104v30M378 104v30','#140a1e',1.4,'opacity=".55"')
+          +P('M1 134H399V163H1Z','url(#rzD)')+L('M5 138H395','#b4a4e0',2)+L('M96 142v21M200 142v21M304 142v21','#140a1e',1.4,'opacity=".55"')
           +Array.from({length:max},(_,i)=>nisa(i)).join('')
           // stubovi između niša
-          +[8,104,200,296,392].map(x=>P(`M${x-4.5} 36H${x+4.5}V128H${x-4.5}Z`,'url(#rzZ)')+L(`M${x-1.5} 42V122`,'#8a5a0e',1.2)+P(`M${x-7.5} 28H${x+7.5}L${x+5} 37H${x-5}Z`,'url(#rzZ)')+P(`M${x-7.5} 134H${x+7.5}L${x+5} 126H${x-5}Z`,'url(#rzZ)')+`<circle cx="${x}" cy="23" r="4.6" fill="url(#rzZ)" ${O}/>`).join('')
-          // krunište: vijenac sa zupcima i grb sa dragim kamenom
-          +P('M126 4C138 -18 166 -14 178 -20Q200 -36 222 -20C234 -14 262 -18 274 4Z','url(#rzD)')+L('M136 0C148 -14 170 -9 182 -16Q200 -28 218 -16C230 -9 252 -14 264 0','#ffd45a',2)
-          +P('M-2 -2H402V6L396 12H4L-2 6Z','url(#rzZ)')+Array.from({length:24},(_,i)=>`<rect x="${11+i*16.2}" y="12" width="6" height="5" fill="#e0a62e" stroke="#1d1008" stroke-width="1"/>`).join('')
+          +[8,104,200,296,392].map(x=>P(`M${x-5} 36H${x+5}V152H${x-5}Z`,'url(#rzSt)')+L(`M${x-1.5} 42V146`,'#2c2250',1.2)+P(`M${x-8} 27H${x+8}L${x+5.5} 37H${x-5.5}Z`,'url(#rzK)')+L(`M${x-6} 37H${x+6}`,'#e0a62e',2.4)+P(`M${x-8} 163H${x+8}V156L${x+5.5} 150H${x-5.5}L${x-8} 156Z`,'url(#rzK)')+`<circle cx="${x}" cy="22" r="4.6" fill="url(#rzZ)" ${O}/>`).join('')
+          // krunište: kameni zabat i vijenac sa zupcima, sa dragim kamenom u luku
+          +P('M126 4C138 -18 166 -14 178 -20Q200 -36 222 -20C234 -14 262 -18 274 4Z','url(#rzD)')+L('M136 0C148 -14 170 -9 182 -16Q200 -28 218 -16C230 -9 252 -14 264 0','#e0a62e',2)
+          +P('M-2 -2H402V6L396 12H4L-2 6Z','url(#rzK)')+L('M2 2H398','#d8ccff',1.4,'opacity=".7"')+L('M4 9H396','#e0a62e',1.6)+Array.from({length:24},(_,i)=>`<rect x="${11+i*16.2}" y="12" width="6" height="5" fill="#6a5a98" stroke="#1d1008" stroke-width="1"/>`).join('')
           +`<circle cx="200" cy="-10" r="15" fill="url(#rzZ)" ${O}/>`+P('M200 -20 209 -10 200 0 191 -10Z','#8fd0ff','stroke="#1d1008" stroke-width="1.6"')+P('M200 -20 209 -10H191Z','#d8f0ff','')
-          +`<ellipse class="rz-sj" style="--d:0s" cx="200" cy="-10" rx="22" ry="20" fill="url(#rzS)"/>`+zakivak(14,14)+zakivak(386,14)+zakivak(12,162)+zakivak(388,162)+'</svg>'};
+          +`<ellipse class="rz-sj" style="--d:0s" cx="200" cy="-10" rx="22" ry="20" fill="url(#rzS)"/>`+'</svg>'};
+      // pogled kroz luk prati nagib telefona; početni položaj se polako privikava na to kako ga držiš
+      if(!window.__nagib){window.__nagib=1;let g0=null,b0=null;const u=v=>Math.max(-1,Math.min(1,v));
+        addEventListener('deviceorientation',e=>{if(e.gamma==null||e.beta==null)return;
+          if(g0===null||Math.abs(e.gamma-g0)>90){g0=e.gamma;b0=e.beta}g0+=(e.gamma-g0)*.008;b0+=(e.beta-b0)*.008;
+          let x=u((e.gamma-g0)/22),y=u((e.beta-b0)/22);const a=(screen.orientation&&screen.orientation.angle)||0;if(a===90)[x,y]=[y,-x];else if(a===270)[x,y]=[-y,x];
+          document.querySelectorAll('.kr-dvor .dv-par').forEach(el=>el.style.transform=`translate(${(-x*el.dataset.k).toFixed(1)}px,${(-y*el.dataset.k*.7).toFixed(1)}px)`)});
+        // iPhone traži dozvolu, i to samo na dodir
+        const D=window.DeviceOrientationEvent;if(D&&D.requestPermission){const pitaj=e=>{if(!e.target.closest('.hb-tabs button,#kristsad'))return;removeEventListener('click',pitaj,true);D.requestPermission().catch(()=>{})};addEventListener('click',pitaj,true)}}
       const kel=$('kristsad');if(kel)kel.innerHTML=`<h3>Kristali</h3>
         <div class="hb-kr"><div class="kr-mesto${E.krRast?' raste':''}">${krDvorana()}${E.krRast?`<div class="kr-post">${krStepenice()}<canvas id="krcv" width="640" height="640"></canvas></div><div class="kr-tr"><i id="krtr"></i><b id="krvr"></b></div><button class="kr-otv zlat" id="krrazbij" hidden>Razbij kristal</button>`
             :`<div class="kr-post">${krStepenice()}<canvas id="krcv" width="640" height="640"></canvas></div>${E.krSkl.length?'<button class="kr-otv zlat" id="krpost">Postavi kristal</button>':'<p class="kr-nema">Nemaš kristal</p><button class="kr-otv zlat" id="krborba">U borbu po kristal</button>'}`}</div>
