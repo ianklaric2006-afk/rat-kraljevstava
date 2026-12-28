@@ -3673,6 +3673,13 @@ const SCENA_CSS=`
   @keyframes hb-pokazi{from{opacity:0}}
   @keyframes hb-iskoci{from{transform:scale(.7);opacity:0}}
   .hb-karta h3{margin:0 0 12px;font-size:22px;font-variant:small-caps;letter-spacing:.05em;color:#ffd23f}
+  @media (max-width:700px),(orientation:portrait) and (max-width:1100px){
+    .hb{position:relative;isolation:isolate}
+    .hb::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none;transition:opacity .25s;background:radial-gradient(120% 45% at 50% 0,#ffc85a26,#0000 70%),linear-gradient(#0000 55%,#0b0719b0),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2256%22%3E%3Crect%20width%3D%2296%22%20height%3D%2256%22%20fill%3D%22%2317112f%22%2F%3E%3Cg%20fill%3D%22%232a2252%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%22-46%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M4%204H92M52%2032H94M2%2032H44%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.07%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E") center top/96px 56px}
+    .hb:has(.hb-strana:not(.van)>:is(#kristsad,#shopsad))::before,.hb:has(.hb-strana:not(.van) #sastav)::before{opacity:1}
+    .hb-strana>.hb-karta:is(#kristsad,#shopsad,:has(#sastav)){width:100%;max-width:520px;margin:0 auto;padding:6px 0 0;border:0;border-radius:0;background:none;box-shadow:none}
+    .hb-strana #kristsad .kr-mesto{width:auto;align-self:stretch;margin-left:-16px;margin-right:-16px;border:0;border-radius:0;box-shadow:none;-webkit-mask-image:linear-gradient(#0000,#000 9%,#000 90%,#0000);mask-image:linear-gradient(#0000,#000 9%,#000 90%,#0000)}
+  }
   .hb-rang{background:radial-gradient(closest-side,#0d082080,#0d082040 60%,#0000);padding:4px 0}
   #menu .hb .hb-amblem{position:relative;display:block;width:fit-content;margin:0 auto;padding:0;border:0;background:none;box-shadow:none;isolation:isolate}
   .hb-amblem svg.hb-grb{display:block;width:auto;height:clamp(104px,27vh,240px);filter:drop-shadow(0 0 7px #ffc83a33) drop-shadow(0 8px 8px #000a);animation:hb-lebdi 3s ease-in-out infinite alternate}
