@@ -3563,8 +3563,7 @@ const SCENA_CSS=`
   .kr-mesto .kr-dvor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.kr-dvor .dv-tel{display:none}
   .kr-mesto>:not(.kr-dvor){position:relative;z-index:1}
   .kr-dvor .dv-blk{opacity:0;transform-box:fill-box;transform-origin:center;animation:dvBlk 2s ease-out infinite}@keyframes dvBlk{0%{opacity:0;transform:scale(.2)}8%{opacity:1;transform:scale(1.15) rotate(20deg)}20%{opacity:.8;transform:scale(.8) rotate(45deg)}32%,100%{opacity:0;transform:scale(.2) rotate(70deg)}}
-  .s3{position:absolute;left:0;overflow:hidden;pointer-events:none}.s3-lice{position:absolute;left:0;top:0;width:100%;backface-visibility:hidden}.s3-lice svg{display:block}.s3-vodor{backface-visibility:visible}
-  .s3-ugao{position:absolute!important;width:20px;margin:0!important;max-width:none!important;pointer-events:none;background:linear-gradient(90deg,#2c2250,#8a7ab8 30%,#5a4a88 62%,#261c46);background-size:40px 100%}
+  .kr-dvor .dv-par{transition:transform .18s linear}
   .kr-dvor .dv-zv{animation:krSjaj 2.6s ease-in-out var(--d) infinite}
   .kr-dvor .dv-sj{animation:dvSj 1.9s ease-in-out var(--d) infinite}@keyframes dvSj{35%{opacity:.7}60%{opacity:1}80%{opacity:.8}}
   .kr-dvor .dv-pl{transform-box:fill-box;transform-origin:50% 100%;animation:dvPl .55s ease-in-out var(--d) infinite alternate}@keyframes dvPl{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.9,1.14) skewX(5deg)}100%{transform:scale(1.06,.93) skewX(-4deg)}}
@@ -5215,86 +5214,12 @@ function showMenu(){
           +P('M-2 -2H402V6L396 12H4L-2 6Z','url(#rzK)')+L('M2 2H398','#d8ccff',1.4,'opacity=".7"')+L('M4 9H396','#e0a62e',1.6)+Array.from({length:24},(_,i)=>`<rect x="${11+i*16.2}" y="12" width="6" height="5" fill="#6a5a98" stroke="#1d1008" stroke-width="1"/>`).join('')
           +`<circle cx="200" cy="-10" r="15" fill="url(#rzZ)" ${O}/>`+P('M200 -20 209 -10 200 0 191 -10Z','#8fd0ff','stroke="#1d1008" stroke-width="1.6"')+P('M200 -20 209 -10H191Z','#d8f0ff','')
           +`<ellipse class="rz-sj" style="--d:0s" cx="200" cy="-10" rx="22" ry="20" fill="url(#rzS)"/>`+'</svg>'};
-      // dvorana 360°: kocka oko gledaoca; prednji zid je sama stranica, ostalo se crta ovdje. Okretanjem telefona okreće se cijela scena.
-      if(!window.__nagib){window.__nagib=1;
-        const O='stroke="#140a1e" stroke-width="2" stroke-linejoin="round"',
-          P=(d,f,x=O)=>`<path d="${d}" fill="${f}" ${x}/>`,L=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`,
-          niz=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),sl=n=>{const s=Math.sin(n*91.7)*43758.5;return s-Math.floor(s)},
-          G=(id,a,v='x1="0" x2="0" y1="0" y2="1"')=>`<linearGradient id="${id}" ${v}>${a.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`,
-          R=(id,c,o)=>`<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
-        const svg=(w,h,t)=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs>${G('s3Z',[[0,'#171030'],[1,'#35245f']])}${G('s3P',[[0,'#3a2a66'],[1,'#1c1238']])}${G('s3N',[[0,'#0d1238'],[.6,'#27357a'],[1,'#5a4a9c']])}${G('s3S',[[0,'#2c2250'],[.3,'#8a7ab8'],[.62,'#5a4a88'],[1,'#261c46']],'x1="0" x2="1" y1="0" y2="0"')}${G('s3Zl',[[0,'#ffe9a0'],[.5,'#d99a28'],[1,'#7a4e0e']])}${G('s3D',[[0,'#7a4a22'],[1,'#3c2210']])}${R('s3T','#ffa040',.55)}${R('s3L','#b9a0ff',.5)}</defs>${t}</svg>`;
-        const sjaj=(x,y,r,id='s3T')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`;
-        const kristal=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})">${sjaj(0,-20,44,'s3L')}`+[[-13,30,7,-20],[13,27,6,24],[0,50,10,3]].map(([dx,h,w,n])=>`<g transform="translate(${dx} 0) rotate(${n})">`+P(`M0 ${-h}L${w} ${-h+w*1.5}V0H${-w}V${-h+w*1.5}Z`,'#8f74e6')+P(`M0 ${-h}L${w} ${-h+w*1.5}V0H0Z`,'#4c349e','')+P(`M0 ${-h}L${-w} ${-h+w*1.5}L0 ${-h+w*2}Z`,'#efe8ff','')+'</g>').join('')+P('M-28 6-20-6-6-3 4-8 20-5 28 6Z','#4a3a78')+'</g>';
-        const fenjer=(x,y)=>L(`M${x} ${y-46}V${y}`,'#8d7c5c',2.5,'stroke-dasharray="5 2"')+sjaj(x,y+18,48)+P(`M${x-13} ${y+6}L${x} ${y-4}L${x+13} ${y+6}Z`,'#8a7450')+P(`M${x-10} ${y+6}H${x+10}L${x+7} ${y+32}H${x-7}Z`,'#ffb640')+L(`M${x} ${y+6}V${y+32}`,'#453724',2)+P(`M${x-10} ${y+32}H${x+10}L${x+5} ${y+39}H${x-5}Z`,'#8a7450');
-        const zastava=(x,y,h,znak)=>P(`M${x-27} ${y}H${x+27}V${y+h}L${x} ${y+h-20}L${x-27} ${y+h}Z`,'#6a1f4a')+L(`M${x-20} ${y+6}V${y+h-18}M${x+20} ${y+6}V${y+h-18}`,'#d99a28',2)+P(znak==='k'?`M${x-13} ${y+52}L${x-16} ${y+28}L${x-7} ${y+39}L${x} ${y+24}L${x+7} ${y+39}L${x+16} ${y+28}L${x+13} ${y+52}Z`:`M${x} ${y+22}L${x+14} ${y+40}L${x} ${y+58}L${x-14} ${y+40}Z`,'url(#s3Zl)')+P(`M${x-34} ${y-5}H${x+34}V${y+3}H${x-34}Z`,'url(#s3Zl)');
-        const svijeca=(x,y,h)=>sjaj(x,y-h-6,18)+P(`M${x-5} ${y-h}H${x+5}V${y}H${x-5}Z`,'#e9dcc0')+P(`M${x} ${y-h-13}C${x+5} ${y-h-5} ${x+4} ${y-h} ${x} ${y-h}C${x-4} ${y-h} ${x-5} ${y-h-5} ${x} ${y-h-13}Z`,'#ff9a2a','');
-        // zajednički zid: cigle do horizonta, pod ispod, po pola stuba u oba ugla
-        const zid=(W,H,hz,t)=>{let c='';for(let r=0;r*26<hz;r++){const y=r*26;c+=`M0 ${y}H${W}`;for(let x=(r&1)*30;x<W;x+=60)c+=`M${x} ${y}v26`}
-          const pod=[0,24,56,100,160,240,340,470].map(d=>`M0 ${hz+d}H${W}`).join('')+niz(13,i=>`M${W/2+(i-6)*46} ${hz}L${W/2+(i-6)*170} ${H}`);
-          const stub=x=>P(`M${x-20} 30H${x+20}V${hz}H${x-20}Z`,'url(#s3S)')+P(`M${x-28} 14H${x+28}V26L${x+20} 36H${x-20}L${x-28} 26Z`,'url(#s3S)')+P(`M${x-20} ${hz-10}H${x+20}L${x+28} ${hz}V${hz+12}H${x-28}V${hz}Z`,'url(#s3S)');
-          return svg(W,H,`<rect width="${W}" height="${hz}" fill="url(#s3Z)"/>${L(c,'#0c0620',1.4,'opacity=".6"')}<rect y="${hz}" width="${W}" height="${H-hz}" fill="url(#s3P)"/>${L(pod,'#7a68b0',1.2,'opacity=".4"')}${L(`M0 ${hz}H${W}`,'#8a7ab8',5)}${t}${stub(0)}${stub(W)}`)};
-        const lukP=(x,y,w,dno)=>`M${x-w} ${dno}V${y+w}a${w} ${w} 0 0 1 ${2*w} 0V${dno}Z`;
-        // desno: riznica sa blagom
-        const desni=(W,H,hz)=>{const x=W/2;return zid(W,H,hz,P(lukP(x,hz-250,116,hz),'#6a5a98')+P(lukP(x,hz-236,102,hz),'#120a26')
-          +[hz-150,hz-90].map(y=>P(`M${x-102} ${y}H${x+102}V${y+9}H${x-102}Z`,'url(#s3D)')).join('')
-          +[-70,-30,14,56,84].map((d,i)=>i%2?kristal(x+d,hz-151,.55):P(`M${x+d-9} ${hz-150}C${x+d-20} ${hz-166} ${x+d-8} ${hz-174} ${x+d-5} ${hz-180}V${hz-190}H${x+d+5}V${hz-180}C${x+d+8} ${hz-174} ${x+d+20} ${hz-166} ${x+d+9} ${hz-150}Z`,['#3fbf8f','#4a8fe0','#d8508a'][i%3])).join('')
-          +niz(9,i=>P(`M${x-92+i*22} ${hz-90}v${-22-sl(i)*24}h${12+sl(i+3)*6}v${22+sl(i)*24}Z`,['#8a2f4a','#2f5a8a','#4a7a3a','#8a6a2a'][i%4]))
-          // hrpa zlata i kovčeg
-          +`<g>${sjaj(x,hz,120)}${P(`M${x-120} ${hz+44}Q${x-70} ${hz-30} ${x-20} ${hz+4}Q${x+40} ${hz-44} ${x+122} ${hz+44}Z`,'url(#s3Zl)')}${niz(46,i=>`<ellipse cx="${x-100+sl(i+1)*200}" cy="${hz+6+sl(i+7)*36}" rx="8" ry="4" fill="#f0c04a" stroke="#6a430a" stroke-width="1.2"/>`)}</g>`
-          +P(`M${x-50} ${hz+6}H${x+50}V${hz+62}H${x-50}Z`,'url(#s3D)')+P(`M${x-50} ${hz+6}Q${x-50} ${hz-32} ${x} ${hz-32}Q${x+50} ${hz-32} ${x+50} ${hz+6}Z`,'url(#s3D)')+L(`M${x-28} ${hz-28}V${hz+62}M${x+28} ${hz-28}V${hz+62}M${x-50} ${hz+6}H${x+50}`,'#d99a28',6)+P(`M${x-10} ${hz-2}H${x+10}V${hz+20}H${x-10}Z`,'url(#s3Zl)')
-          +kristal(52,hz+40,1.3)+kristal(W-52,hz+52,1.5)+fenjer(52,hz-230)+fenjer(W-52,hz-230))};
-        // iza: velika vrata sa zastavama
-        const zadnji=(W,H,hz)=>{const x=W/2;return zid(W,H,hz,P(lukP(x,hz-290,108,hz),'#6a5a98')+P(lukP(x,hz-272,90,hz),'url(#s3D)')
-          +L(niz(7,i=>`M${x-72+i*24} ${hz}V${hz-214}`),'#2a1608',2.5)+L(`M${x} ${hz}V${hz-270}`,'#140a1e',4)
-          +[hz-150,hz-50].map(y=>P(`M${x-90} ${y}H${x-12}V${y+11}H${x-90}Z`,'#4a4458')+P(`M${x+90} ${y}H${x+12}V${y+11}H${x+90}Z`,'#4a4458')).join('')
-          +[-16,16].map(d=>`<circle cx="${x+d}" cy="${hz-96}" r="11" fill="none" stroke="#d99a28" stroke-width="5"/>`).join('')
-          +P(`M${x-18} ${hz-306}H${x+18}L${x+12} ${hz-284}L${x} ${hz-272}L${x-12} ${hz-284}Z`,'url(#s3Zl)')+P(`M${x} ${hz-300}l9 10-9 11-9-11Z`,'#8fd0ff')
-          +zastava(44,hz-236,170,'k')+zastava(W-44,hz-236,170,'d')+svijeca(34,hz+40,34)+svijeca(52,hz+48,22)+svijeca(W-34,hz+40,34)+svijeca(W-52,hz+48,22)
-          +P(`M${x-90} ${hz}H${x+90}L${x+108} ${hz+16}H${x-108}Z`,'#8a7ab8')+P(`M${x-56} ${hz+16}H${x+56}L${x+120} ${H}H${x-120}Z`,'#5a1638')+L(`M${x-48} ${hz+16}L${x-102} ${H}M${x+48} ${hz+16}L${x+102} ${H}`,'#d99a28',3))};
-        // lijevo: veliki prozor sa noćnim pogledom
-        const lijevi=(W,H,hz)=>{const x=W/2,v=hz-300,d=hz-40;return zid(W,H,hz,P(lukP(x,v-14,142,d+10),'#6a5a98')+`<clipPath id="s3K"><path d="${lukP(x,v,128,d)}"/></clipPath>`+P(lukP(x,v,128,d),'url(#s3N)')
-          +`<g clip-path="url(#s3K)">${niz(44,i=>`<circle cx="${x-126+sl(i)*252}" cy="${v+sl(i+50)*190}" r="${i%5?1:2}" fill="#fff"/>`)}${sjaj(x-52,v+74,46,'s3L')}<circle cx="${x-52}" cy="${v+74}" r="25" fill="#fff3c8"/><circle cx="${x-60}" cy="${v+68}" r="5" fill="#e6d6a0"/><circle cx="${x-44}" cy="${v+84}" r="3.5" fill="#e6d6a0"/>`
-          +P(`M${x-140} ${d}V${d-60}L${x-70} ${d-130}L${x-20} ${d-76}L${x+46} ${d-150}L${x+140} ${d-52}V${d}Z`,'#3b3a86','')+P(`M${x+46} ${d-150}l-18 20 12-4 7 9 8-9 11 5Z`,'#cdd6ff','')
-          +P(`M${x-140} ${d}V${d-30}Q${x-60} ${d-72} ${x+10} ${d-30}Q${x+70} ${d-58} ${x+140} ${d-22}V${d}Z`,'#171040','')+niz(9,i=>P(`M${x-118+i*29} ${d-14}l9 ${-30-sl(i)*16}l9 ${30+sl(i)*16}Z`,'#0d0828',''))+'</g>'
-          +L(`M${x} ${v}V${d}M${x-128} ${v+128}H${x+128}`,'#140a1e',6)+L(`M${x} ${v}V${d}M${x-128} ${v+128}H${x+128}`,'#6a5a98',3)
-          +P(`M${x-144} ${d}H${x+144}V${d+14}H${x-144}Z`,'#8a7ab8')+kristal(x-100,d,.9)+svijeca(x+96,d,28)+svijeca(x+112,d,18)+fenjer(34,hz-250)+fenjer(W-34,hz-250)
-          +P(`M${x-90} ${hz+34}H${x+90}V${hz+48}H${x-90}Z`,'url(#s3D)')+L(`M${x-76} ${hz+48}v32M${x+76} ${hz+48}v32`,'#3c2210',10)+kristal(x-30,hz+34,.7)+svijeca(x+40,hz+34,20))};
-        const krug=(W,r,c,w,x='')=>`<circle cx="${W/2}" cy="${W/2}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`;
-        // plafon: kameni svod sa otvorom prema nebu i lusterom
-        const plafon=W=>{const c=W/2;return svg(W,W,`<rect width="${W}" height="${W}" fill="#171030"/>${niz(5,i=>krug(W,W*(.3+i*.1),'#4a3a78',3))}${L(niz(16,i=>{const a=i*Math.PI/8;return`M${c+Math.cos(a)*W*.22} ${c+Math.sin(a)*W*.22}L${c+Math.cos(a)*W*.8} ${c+Math.sin(a)*W*.8}`}),'#6a5a98',7)}<circle cx="${c}" cy="${c}" r="${W*.22}" fill="url(#s3N)" stroke="#8a7ab8" stroke-width="12"/>${niz(34,i=>{const a=sl(i)*7,r=sl(i+9)*W*.19;return`<circle cx="${c+Math.cos(a)*r}" cy="${c+Math.sin(a)*r}" r="${i%6?1:2}" fill="#fff"/>`})}<circle cx="${c+W*.07}" cy="${c-W*.06}" r="${W*.035}" fill="#fff3c8"/>${krug(W,W*.13,'#8d7c5c',5)}${niz(8,i=>{const a=i*Math.PI/4,x=c+Math.cos(a)*W*.13,y=c+Math.sin(a)*W*.13;return L(`M${c} ${c}L${x} ${y}`,'#8d7c5c',2)+sjaj(x,y,22)+`<circle cx="${x}" cy="${y}" r="5" fill="#ffd27a" stroke="#140a1e"/>`})}${kristal(c,c+14,.6)}`)};
-        // pod: kameni krugovi i veliki znak sa runama
-        const podS=W=>{const c=W/2;return svg(W,W,`<rect width="${W}" height="${W}" fill="#241848"/>${niz(6,i=>krug(W,W*(.16+i*.11),'#7a68b0',1.5,'opacity=".55"'))}${L(niz(24,i=>{const a=i*Math.PI/12;return`M${c+Math.cos(a)*W*.27} ${c+Math.sin(a)*W*.27}L${c+Math.cos(a)*W*.75} ${c+Math.sin(a)*W*.75}`}),'#7a68b0',1.2,'opacity=".4"')}${sjaj(c,c,W*.36,'s3L')}${krug(W,W*.27,'#cbb8ff',4)}${krug(W,W*.2,'#cbb8ff',2)}${L(niz(8,i=>{const a=i*Math.PI/4,b=a+Math.PI*.75;return`M${c+Math.cos(a)*W*.2} ${c+Math.sin(a)*W*.2}L${c+Math.cos(b)*W*.2} ${c+Math.sin(b)*W*.2}`}),'#e6dcff',1.6)}${niz(8,i=>{const a=i*Math.PI/4+.39;return`<path d="M${c+Math.cos(a)*W*.235} ${c+Math.sin(a)*W*.235-6}l5 6-5 6-5-6Z" fill="#e6dcff"/>`})}`)};
-        let svijet=null,kljuc='',y0=null,p0=0,cy=0,cp=0,ty=0,tp=0,radi=0,okrenuto=0;
-        const stranica=()=>{const k=document.getElementById('kristsad');return k&&k.closest('.hb-strana')};
-        const vrati=()=>{const k=document.getElementById('kristsad'),s=stranica();if(svijet)svijet.style.display='none';if(k){k.style.transform=k.style.transformOrigin=k.style.clipPath=k.style.background='';k.querySelectorAll(':scope>.s3-ugao').forEach(e=>e.remove())}if(s)s.style.overflow='';okrenuto=0};
-        const crtaj=()=>{radi=0;const s=stranica(),k=document.getElementById('kristsad');if(!s||!k){y0=null;return}
-          const r=s.getBoundingClientRect(),W=s.clientWidth,H=s.clientHeight;if(!W||Math.abs(r.left+r.width/2-innerWidth/2)>W/3){y0=null;cy=cp=0;vrati();return}
-          let d=((ty-cy+540)%360)-180;cy+=d*.25;cp+=(tp-cp)*.25;
-          const meko=v=>Math.sign(v)*Math.max(0,Math.abs(v)-1.5),a=meko(((cy+540)%360)-180),b=meko(cp);
-          if(!a&&!b){if(okrenuto)vrati()}else{
-            // horizont: tamo gdje na prednjem zidu počinje pod
-            const dv=k.querySelector('.kr-dvor'),m=!okrenuto&&dv&&dv.getScreenCTM();
-            const hz=m?Math.round(Math.max(H*.3,Math.min(H*.55,m.f+222*m.d-r.top+s.scrollTop))):(svijet&&+svijet.dataset.hz)||Math.round(H*.38);
-            const kl=W+'x'+H;if(!svijet||kljuc!==kl||svijet.parentNode!==s){if(svijet)svijet.remove();kljuc=kl;svijet=document.createElement('div');svijet.className='s3';svijet.dataset.hz=hz;
-              const zidovi=[[-90,desni(W,H,hz)],[180,zadnji(W,H,hz)],[90,lijevi(W,H,hz)]];
-              svijet.innerHTML=zidovi.map(([u,t])=>`<div class="s3-lice" data-u="${u}" style="height:${H}px">${t}</div>`).join('')+`<div class="s3-lice s3-vodor" data-v="-90" style="top:${(H-W)/2}px;height:${W}px">${plafon(W)}</div><div class="s3-lice s3-vodor" data-v="90" style="top:${(H-W)/2}px;height:${W}px">${podS(W)}</div>`;
-              s.appendChild(svijet)}
-            const p=W/2,st=s.scrollTop,poc=`perspective(${p}px) translateZ(${p}px) rotateX(${b.toFixed(2)}deg)`;
-            svijet.style.display='';svijet.style.top=st+'px';svijet.style.width=W+'px';svijet.style.height=H+'px';s.style.overflow='hidden';
-            svijet.querySelectorAll('.s3-lice').forEach(e=>{e.style.transform=e.dataset.v?`${poc} rotateY(${a.toFixed(2)}deg) rotateX(${e.dataset.v}deg) translateZ(${-H/2}px)`:`${poc} rotateY(${(a+ +e.dataset.u).toFixed(2)}deg) translateZ(${-p}px)`});
-            const od=st-k.offsetTop,ox=k.offsetWidth/2;
-            if(!okrenuto){k.style.background=getComputedStyle(s).background}
-            if(!k.querySelector(':scope>.s3-ugao'))[0,1].forEach(i=>{const e=document.createElement('div');e.className='s3-ugao';e.style.cssText=`top:${od}px;height:${H}px;left:${i?k.offsetWidth-20:0}px;background-position:${i?'0':'100%'} 0`;k.appendChild(e)});
-            k.style.transformOrigin=`${ox}px ${od+H/2}px`;k.style.clipPath=`inset(${Math.max(0,od)}px 0 ${Math.max(0,k.offsetHeight-od-H)}px 0)`;
-            k.style.transform=`${poc} rotateY(${a.toFixed(2)}deg) translateZ(${-p}px)`;okrenuto=1}
-          if(Math.abs(((ty-cy+540)%360)-180)>.1||Math.abs(tp-cp)>.1)radi=requestAnimationFrame(crtaj)};
-        // smjer u koji gleda zadnja kamera (radi i kad telefon stoji uspravno)
-        addEventListener('deviceorientation',e=>{if(e.alpha==null||e.beta==null||e.gamma==null)return;const s=stranica();if(!s)return;
-          const k=Math.PI/180,A=e.alpha*k,B=e.beta*k,C=e.gamma*k,fx=-(Math.cos(A)*Math.sin(C)+Math.sin(A)*Math.sin(B)*Math.cos(C)),fy=-(Math.sin(A)*Math.sin(C)-Math.cos(A)*Math.sin(B)*Math.cos(C)),fz=-Math.cos(B)*Math.cos(C),
-            yaw=Math.atan2(fx,fy)/k,pit=Math.asin(Math.max(-1,Math.min(1,fz)))/k;
-          const r=s.getBoundingClientRect();if(Math.abs(r.left+r.width/2-innerWidth/2)>r.width/3){y0=null;if(okrenuto)vrati();return}
-          if(y0===null){y0=yaw;p0=pit;cy=cp=0}
-          ty=((yaw-y0+540)%360)-180;tp=Math.max(-90,Math.min(90,pit-p0));if(!radi)radi=requestAnimationFrame(crtaj)});
+      // pogled kroz luk prati nagib telefona; početni položaj se polako privikava na to kako ga držiš
+      if(!window.__nagib){window.__nagib=1;let g0=null,b0=null;const u=v=>Math.max(-1,Math.min(1,v));
+        addEventListener('deviceorientation',e=>{if(e.gamma==null||e.beta==null)return;
+          if(g0===null||Math.abs(e.gamma-g0)>90){g0=e.gamma;b0=e.beta}g0+=(e.gamma-g0)*.008;b0+=(e.beta-b0)*.008;
+          let x=u((e.gamma-g0)/22),y=u((e.beta-b0)/22);const a=(screen.orientation&&screen.orientation.angle)||0;if(a===90)[x,y]=[y,-x];else if(a===270)[x,y]=[-y,x];
+          document.querySelectorAll('.kr-dvor .dv-par').forEach(el=>el.style.transform=`translate(${(-x*el.dataset.k).toFixed(1)}px,${(-y*el.dataset.k*.7).toFixed(1)}px)`)});
         // iPhone traži dozvolu, i to samo na dodir
         const D=window.DeviceOrientationEvent;if(D&&D.requestPermission){const pitaj=e=>{if(!e.target.closest('.hb-tabs button,#kristsad'))return;removeEventListener('click',pitaj,true);D.requestPermission().catch(()=>{})};addEventListener('click',pitaj,true)}}
       const kel=$('kristsad');if(kel)kel.innerHTML=`<h3>Kristali</h3>
