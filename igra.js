@@ -3560,7 +3560,7 @@ const SCENA_CSS=`
   .kr-polica .rz-kr{animation:krPol 2.8s ease-in-out var(--d) infinite}@keyframes krPol{50%{transform:translateY(-4px)}}
   .kr-polica .rz-sj{animation:krSjaj 2.6s ease-in-out var(--d) infinite}.kr-polica .rz-pr{opacity:.7}
   .kr-polica .rz-bl{transform-box:fill-box;transform-origin:center;animation:krBlic 3.4s ease-in-out var(--d) infinite}@keyframes krBlic{0%,62%,100%{opacity:0;transform:scale(.3)}80%{opacity:1;transform:scale(1.1) rotate(45deg)}}
-  .kr-mesto .kr-dvor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .kr-mesto .kr-dvor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.kr-dvor .dv-tel{display:none}
   .kr-mesto>:not(.kr-dvor){position:relative;z-index:1}
   .kr-dvor .dv-zv{animation:krSjaj 2.6s ease-in-out var(--d) infinite}
   .kr-dvor .dv-sj{animation:dvSj 1.9s ease-in-out var(--d) infinite}@keyframes dvSj{35%{opacity:.7}60%{opacity:1}80%{opacity:.8}}
@@ -3673,12 +3673,20 @@ const SCENA_CSS=`
   @keyframes hb-pokazi{from{opacity:0}}
   @keyframes hb-iskoci{from{transform:scale(.7);opacity:0}}
   .hb-karta h3{margin:0 0 12px;font-size:22px;font-variant:small-caps;letter-spacing:.05em;color:#ffd23f}
+  /* Kristali: cijela dvorana bez okvira, do ivica ekrana (i na telefonu i na računaru) */
+  .hb{position:relative;isolation:isolate}
+  .hb-vrh{position:relative;z-index:20}.hb-strane{margin-top:-61px}.hb-strana{padding-top:65px}
+  .hb-strana:has(>#kristsad){position:relative;z-index:0;background:radial-gradient(120% 45% at 50% 0,#ffc85a26,#0000 70%),linear-gradient(#0000 55%,#0b0719b0),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2256%22%3E%3Crect%20width%3D%2296%22%20height%3D%2256%22%20fill%3D%22%2317112f%22%2F%3E%3Cg%20fill%3D%22%232a2252%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%22-46%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M4%204H92M52%2032H94M2%2032H44%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.07%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E") center top/96px 56px}
+  .hb-strana>.hb-karta#kristsad{box-sizing:border-box;width:calc(100% + 32px);max-width:none;flex:1 0 auto;margin:-4px -16px -10px;padding:10px 16px 10px;border:0;border-radius:0;background:none;box-shadow:none;overflow:clip}
+  .hb-strana #kristsad>h3{display:none}
+  .hb-strana #kristsad>*{max-width:420px;margin-left:auto;margin-right:auto}
+  .hb-strana #kristsad .kr-mesto{border:0;border-radius:0;box-shadow:none;background:none;overflow:visible;transition:none}
+  .hb-strana #kristsad .kr-dvor{z-index:-1;overflow:visible}.hb-strana .kr-dvor .dv-zid{display:none}.hb-strana .kr-dvor .dv-tel{display:inline}
+  .hb-strana #kristsad>:not(.kr-mesto),.hb-strana #kristsad .hb-kr>:not(.kr-mesto){position:relative}
   @media (max-width:700px),(orientation:portrait) and (max-width:1100px){
-    .hb{position:relative;isolation:isolate}
-    .hb::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none;transition:opacity .25s;background:radial-gradient(120% 45% at 50% 0,#ffc85a26,#0000 70%),linear-gradient(#0000 55%,#0b0719b0),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2256%22%3E%3Crect%20width%3D%2296%22%20height%3D%2256%22%20fill%3D%22%2317112f%22%2F%3E%3Cg%20fill%3D%22%232a2252%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%22-46%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M4%204H92M52%2032H94M2%2032H44%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.07%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E") center top/96px 56px}
-    .hb:has(.hb-strana:not(.van)>:is(#kristsad,#shopsad))::before,.hb:has(.hb-strana:not(.van) #sastav)::before{opacity:1}
-    .hb-strana>.hb-karta:is(#kristsad,#shopsad,:has(#sastav)){width:100%;max-width:520px;margin:0 auto;padding:6px 0 0;border:0;border-radius:0;background:none;box-shadow:none}
-    .hb-strana #kristsad .kr-mesto{width:auto;align-self:stretch;margin-left:-16px;margin-right:-16px;border:0;border-radius:0;box-shadow:none;-webkit-mask-image:linear-gradient(#0000,#000 9%,#000 90%,#0000);mask-image:linear-gradient(#0000,#000 9%,#000 90%,#0000)}
+    .hb-strana:has(>#shopsad),.hb-strana:has(#sastav){background:radial-gradient(120% 45% at 50% 0,#ffc85a26,#0000 70%),linear-gradient(#0000 55%,#0b0719b0),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2256%22%3E%3Crect%20width%3D%2296%22%20height%3D%2256%22%20fill%3D%22%2317112f%22%2F%3E%3Cg%20fill%3D%22%232a2252%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%22-46%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%2230%22%20width%3D%2292%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M4%204H92M52%2032H94M2%2032H44%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.07%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E") center top/96px 56px}
+    .hb-strana>.hb-karta:is(#shopsad,:has(#sastav)){width:100%;max-width:520px;margin:0 auto;padding:6px 0 0;border:0;border-radius:0;background:none;box-shadow:none}
+    .hb-strana #kristsad .kr-mesto{width:auto;align-self:stretch;margin-left:-16px;margin-right:-16px}
   }
   .hb-rang{background:radial-gradient(closest-side,#0d082080,#0d082040 60%,#0000);padding:4px 0}
   #menu .hb .hb-amblem{position:relative;display:block;width:fit-content;margin:0 auto;padding:0;border:0;background:none;box-shadow:none;isolation:isolate}
@@ -3745,6 +3753,29 @@ const SCENA_CSS=`
   #shopsad button:disabled{opacity:.5}
   .kr-otv.zlat,.hb .hb-razm .rz-gl{text-shadow:none!important}
   .kr-otv.zlat{background:linear-gradient(#ffd84a,#f08a1c)!important;color:#3a1402!important;font-weight:700}
+  #shopsad .sh-vrh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 2px 12px}
+  #shopsad .sh-vrh h3{margin:0;font-size:28px;text-align:left}
+  #shopsad .hb-novc{margin:0;padding:6px 14px;gap:7px;border:2px solid #e3a923;border-radius:22px;background:#150f33;font-size:13px}
+  #shopsad .hb-novc b{font-size:19px;color:#ffd23f}
+  #shopsad .sh-kart,#shopsad .hb-rzk{margin:0 0 12px;padding:12px;border:2px solid #4a3d85;border-radius:16px;background:#1c1540f2;box-shadow:0 4px 0 #0b0719,0 10px 18px #0006}
+  #shopsad .sh-kart>header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid #ffffff1c}
+  #shopsad .sh-kart h4{margin:0;font-size:16px;color:#fff;text-align:left;text-shadow:none}
+  #shopsad .sh-kart>header span{font-size:11.500px;padding:3px 9px;border-radius:10px;background:#ffffff14;color:#cfc6f2;white-space:nowrap}
+  #shopsad .hb-kolo{gap:10px}#shopsad .hb-kolo svg{width:212px;height:216px}
+  #shopsad #kzav{width:100%;padding:11px;font-size:16px;border:3px solid #1d1008;border-radius:14px;box-shadow:inset 0 3px 0 #ffffff66,0 4px 0 #9a4708}
+  #shopsad .hb-izaz{gap:0}
+  #shopsad .hb-izaz>div{padding:9px 0;gap:12px;border-radius:0;background:none}
+  #shopsad .hb-izaz>div+div{border-top:1px solid #ffffff14}
+  #shopsad .hb-izaz>div:last-child{padding-bottom:0}
+  #shopsad .hb-izaz>div>span{gap:5px}#shopsad .hb-izaz b{font-size:13.500px;line-height:1.3}
+  #shopsad .hb-izaz .trk{height:7px;background:#ffffff1a}
+  #shopsad .hb-izaz small{color:#b7aee0}
+  #shopsad .hb-izaz button{flex:none;width:72px;padding:8px 0;font-size:13.500px;font-weight:700;border-width:2px;background:linear-gradient(#ffd84a,#f08a1c);color:#3a1402}
+  #shopsad .hb-izaz button:disabled{background:#2c2456;border-color:#4a3d85;box-shadow:none;color:#d8d2ee;opacity:1}
+  #shopsad .hb-shopn>.prazno,#shopsad .hb-shopn>.sh-katanci{grid-column:1/-1;margin:0}
+  #shopsad .sh-katanci{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #shopsad .sh-katanci i{display:grid;place-items:center;height:76px;border:2px dashed #5a4c99;border-radius:12px;background:#150f33}#shopsad .sh-katanci svg{width:30px;height:30px}
+  #shopsad .hb-shopn>.prazno{padding:2px 0 0;font-size:12px;line-height:1.5;text-align:center;color:#b7aee0}
   .hb-izaz{display:flex;flex-direction:column;gap:6px}
   .hb-izaz>div{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:#0003;text-align:left}
   .hb-izaz>div>span{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px}.hb-izaz small{font-size:11px;opacity:.8;font-weight:400}
@@ -3856,6 +3887,18 @@ const SCENA_CSS=`
   /* špil: tvoja vojska */
   .cr-nv,.cr-chip,.cr-lv,.cr-dp em,.ki-cd,.cr-br{font-variant-numeric:lining-nums tabular-nums;font-family:Georgia,'Trebuchet MS',sans-serif}.cr-nv{font-family:'Trebuchet MS',Arial,sans-serif;font-weight:800}
   .cr-spil{position:relative;padding:12px 12px 10px;border-radius:16px;border:2px solid #ffd23faa;background:radial-gradient(ellipse at 50% -10%,#ffd23f2e,transparent 55%),linear-gradient(#2c1f52,#150e2c);box-shadow:inset 0 2px 12px #000b,0 6px 16px #0007}
+  /* Vojska: isti raspored kao Shop (naslov gore, pa dvije jednake kartice) */
+  .vj-vrh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 2px 12px}
+  #menu .hb .vj-vrh h3{margin:0;font-size:28px;text-align:left}.vj-vrh span{font-size:12px;color:#b7aee0}
+  #menu .hb #sastav,#menu .hb .vj-kol{margin:0 0 12px;padding:12px;border:2px solid #4a3d85;border-radius:16px;background:#1c1540f2;box-shadow:0 4px 0 #0b0719,0 10px 18px #0006}
+  .vj-kol>header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid #ffffff1c}
+  .vj-kol h4{margin:0;font-size:16px;color:#fff}.vj-kol>header span{font-size:11.500px;padding:3px 9px;border-radius:10px;background:#ffffff14;color:#cfc6f2}
+  #sastav .cr-hd{margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid #ffffff1c}#sastav .cr-hd b{color:#fff}
+  #sastav .cr-chip.ok::after{content:" spremna"}#sastav .cr-st.ok{display:none}
+  #menu .hb .vj-kol .vb button{flex-direction:column;justify-content:center;gap:3px;padding:7px 2px;border-width:2px;border-radius:12px}
+  #menu .hb .vj-kol .vb i{width:52px;flex:none}#menu .hb .vj-kol .vb b{margin:0;max-width:100%;font-size:12.500px;overflow:hidden;text-overflow:ellipsis}
+  #menu .hb .vj-kol .vb small,#menu .hb .vj-kol .vb .vb-kv{display:none}
+  #menu .hb .vj-kol #vbred{margin-bottom:0}
   .cr-hd{display:flex;align-items:center;gap:8px;margin:0 2px 10px}.cr-hd>b{font-size:16px;color:#ffd23f;text-shadow:0 1px 2px #0009;margin-right:auto;letter-spacing:.02em}
   .cr-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:10px;border:2px solid #1d1008;background:#c0392b;color:#fff;font:700 12px Georgia;box-shadow:0 2px 0 #1d1008}.cr-chip.ok{background:#2f9a2a}
   .cr-chip.lv{background:#2a1d4a;border-color:#ffd23f88;box-shadow:none}.cr-chip svg{width:11px;height:13px}
@@ -4384,10 +4427,10 @@ function showMenu(){
         <div class="hb-desno"><button class="hb-okr" id="mpod" title="Podešavanja" aria-label="Podešavanja"><svg viewBox="-12 -12 24 24" aria-hidden="true"><defs><linearGradient id="kpt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7ff"/><stop offset=".55" stop-color="#aab4cc"/><stop offset="1" stop-color="#5d6880"/></linearGradient><radialGradient id="kpz" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#f0bd45"/><stop offset="1" stop-color="#9a6a10"/></radialGradient></defs><rect x="-9.500" y="-8.8" width="19" height="2.600" rx="1.300" fill="url(#kpt)" stroke="#140d1e" stroke-width="1.100"/><circle cx="-3.5" cy="-6.7" r="3.300" fill="#000" opacity=".35"/><circle cx="-3.5" cy="-7.5" r="3.300" fill="url(#kpz)" stroke="#140d1e" stroke-width="1.400"/><circle cx="-4.5" cy="-8.6" r="1" fill="#fff" opacity=".85"/><rect x="-9.500" y="-1.3" width="19" height="2.600" rx="1.300" fill="url(#kpt)" stroke="#140d1e" stroke-width="1.100"/><circle cx="4.5" cy="0.8" r="3.300" fill="#000" opacity=".35"/><circle cx="4.5" cy="0" r="3.300" fill="url(#kpz)" stroke="#140d1e" stroke-width="1.400"/><circle cx="3.5" cy="-1.1" r="1" fill="#fff" opacity=".85"/><rect x="-9.500" y="6.2" width="19" height="2.600" rx="1.300" fill="url(#kpt)" stroke="#140d1e" stroke-width="1.100"/><circle cx="-1" cy="8.3" r="3.300" fill="#000" opacity=".35"/><circle cx="-1" cy="7.5" r="3.300" fill="url(#kpz)" stroke="#140d1e" stroke-width="1.400"/><circle cx="-2" cy="6.4" r="1" fill="#fff" opacity=".85"/></svg></button></div></div>
       <div class="hb-strane" id="hbs">
         <section class="hb-strana"><div class="hb-u hb-karta" id="shopsad"></div></section>
-        <section class="hb-strana"><div class="hb-u hb-karta"><h3>Vojska</h3><p class="msub">sastavi svoju vojsku od karata</p>
-          <div id="sastav" class="cr-spil"></div><h4 class="hb-nasl">Kolekcija</h4>
+        <section class="hb-strana"><div class="hb-u hb-karta"><div class="vj-vrh"><h3>Vojska</h3><span>sastavi od karata</span></div>
+          <div id="sastav" class="cr-spil"></div><section class="vj-kol"><header><h4>Kolekcija</h4><span>izaberi vojsku</span></header>
           <div class="vb" role="radiogroup" aria-label="Izbor vojske">${TIMOVI.map(t=>`<button role="radio" data-c="${t.c}"><svg class="vb-kv" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#4fae3c" stroke="#1d1008" stroke-width="2.500"/><path d="M7.500 13.500L11.500 17.500L18.500 9.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><i>${tokSVG('k',t.c)}</i><b>${t.n}</b><small></small></button>`).join('')}</div>
-          <div class="vb-red cr-kol" id="vbred"></div></div></section>
+          <div class="vb-red cr-kol" id="vbred"></div></section></div></section>
         <section class="hb-strana"><div class="hb-u">
           <div class="hb-rang"><button class="hb-amblem" id="hbg" aria-label="Tvoj put i svi rangovi"><i></i>${hbGrb(i)}</button><h2>${titula(r.n,mojeIme())}</h2>
             <div class="hb-put"><div class="hb-traka"><i style="width:${pct}%"></i><b>${d.bod}${dalje?' / '+dalje.od:''} poena</b></div>${dalje?`<span class="hb-cilj" title="Sledeći rang: ${dalje.n}">${hbGrb(i+1)}</span>`:''}</div></div>
@@ -4981,15 +5024,15 @@ function showMenu(){
       ov.querySelector('.sd-ot').onclick=()=>{nov();tik()};
       ov.querySelector('.sd-x').onclick=()=>{clearInterval(iv);sc.dispose();ov.remove()}};
     const otvoriKut=tip=>{const n=EKO.otvori(tip);if(!n)return;kPrikazi(n,EKO.kut[tip]>0?()=>otvoriKut(tip):null,true)};
+    const SH_KAT='<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#8d82b8" stroke-width="2.200" stroke-linecap="round"/><rect x="5.500" y="10.500" width="13" height="10" rx="2.500" fill="#8d82b8"/><circle cx="12" cy="15.500" r="1.600" fill="#1c1540"/></svg></i>';
     const crtajShop=()=>{const el=$('shopsad');if(!el)return;try{if(window._krRast){window._krRast.dispose();window._krRast=null}}catch(_){}EKO.osvezi();crtajSkin();const E=EKO,dn=E.dnevni(),sad=new Date(),ms=new Date(sad.getFullYear(),sad.getMonth(),sad.getDate()+1)-sad,sati=Math.floor(ms/36e5),min=Math.floor(ms%36e5/6e4);
       const cn=x=>`${novcIk(14)} ${x}`,KB=KUTIJE;
       const SL=E.KOLO.map((s,i)=>{const a0=(i*36-90)*Math.PI/180,a1=((i+1)*36-90)*Math.PI/180,R=100,c=(i+.5)*36,rare=['Lik','300','200'].includes(s.l);
         return`<path d="M0 0L${(R*Math.cos(a0)).toFixed(1)} ${(R*Math.sin(a0)).toFixed(1)}A${R} ${R} 0 0 1 ${(R*Math.cos(a1)).toFixed(1)} ${(R*Math.sin(a1)).toFixed(1)}Z" fill="url(#kg${rare?'G':i%2?'A':'B'})" stroke="#140d1e" stroke-width="1.6"/><path d="M0 0L${(R*Math.cos(a0)).toFixed(1)} ${(R*Math.sin(a0)).toFixed(1)}" stroke="#ffffff40" stroke-width=".8"/><text transform="rotate(${c}) translate(0 -64)" text-anchor="middle" font-size="${s.l.length>3?12:15}" font-weight="800" fill="${rare?'#3a1c02':'#fff'}" stroke="${rare?'#fff3b0':'#140d1e'}" stroke-width="${rare?.5:2.6}" paint-order="stroke" stroke-linejoin="round">${s.l}</text>`}).join('');
       const SIJ=Array.from({length:20},(_,i)=>{const a=i*18*Math.PI/180;return`<circle class="kb${i%2}" cx="${(106*Math.cos(a)).toFixed(1)}" cy="${(106*Math.sin(a)).toFixed(1)}" r="3.4"/>`}).join('');
       const nj=sad.getDay()===0,dn7=(7-sad.getDay())%7||7;const rz=E.razm||{},nedelja=rz.zadnja?Math.max(0,7-Math.floor((Date.now()-new Date(rz.zadnja))/864e5)):0;
-      el.innerHTML=`<h3>Shop</h3><p class="msub">novčići, kristali i nagrade</p>
-        <div class="hb-novc">${novcIk(24)}<b>${E.nov}</b><span>novčića</span></div>
-        <h4 class="hb-nasl">Besplatna dnevna nagrada</h4>
+      el.innerHTML=`<div class="sh-vrh"><h3>Shop</h3><div class="hb-novc">${novcIk(22)}<b>${E.nov}</b><span>novčića</span></div></div>
+        <section class="sh-kart"><header><h4>Dnevna nagrada</h4><span>${E.kolo?'uzeta':'besplatno'}</span></header>
         <div class="hb-kolo"><div class="kolo3d"><svg viewBox="-125 -128 250 254" aria-hidden="true"><defs>
   <radialGradient id="kgA" cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2d1a66"/><stop offset=".6" stop-color="#4a318f"/><stop offset="1" stop-color="#6a4fc4"/></radialGradient>
   <radialGradient id="kgB" cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5a3fb0"/><stop offset=".6" stop-color="#8a6be0"/><stop offset="1" stop-color="#b9a0ff"/></radialGradient>
@@ -5004,11 +5047,11 @@ function showMenu(){
   <path d="M-92 -50A104 104 0 0 1 20 -102A104 104 0 0 0 -92 -50Z" fill="url(#kgS)"/><ellipse cx="-38" cy="-58" rx="44" ry="26" transform="rotate(-28 -38 -58)" fill="url(#kgS)" opacity=".6"/>
   <circle r="17" fill="url(#kgH)" stroke="#140d1e" stroke-width="3"/><circle r="9" fill="none" stroke="#fff6c0" stroke-opacity=".6" stroke-width="2"/><circle cx="-5" cy="-6" r="4" fill="#fff" opacity=".7"/>
   <path d="M-13 -124L13 -124L13 -112L0 -88L-13 -112Z" fill="url(#kgR)" stroke="#140d1e" stroke-width="3" stroke-linejoin="round" filter="url(#kgT)"/><circle cx="0" cy="-114" r="3" fill="#c8332c" stroke="#140d1e" stroke-width="1.200"/></svg></div>
-          <button class="kr-otv zlat" id="kzav" ${E.kolo?'disabled':''}>${E.kolo?'Vrati se sutra':'Zavrti kolo'}</button></div>
-        <h4 class="hb-nasl">Dnevni izazovi</h4>
-        <div class="hb-izaz">${E.izaz.map((z,i)=>`<div class="${z.uzeto?'gotov':''}"><span><b>${z.n}</b><small>${z.tek} / ${z.cilj}</small><i class="trk"><i style="width:${100*z.tek/z.cilj}%"></i></i></span><button data-iz="${i}" ${z.uzeto||z.tek<z.cilj?'disabled':''}>${z.uzeto?'Uzeto':'+'+z.nagr+' '}${z.uzeto?'':novcIk(14)}</button></div>`).join('')}</div>
-        <h4 class="hb-nasl">Dnevni shop <small>menja se za ${sati} h ${min} min</small></h4>
-        <div class="hb-shopn">${dn.length?'':'<p class="prazno">Danas nema likova za tebe. Likovi goblina se otključavaju od ranga Štitonoša, a kostura od ranga Vitez.</p>'}${dn.map((x,i)=>{const ima=E.zb[x.id],c=E.cena(x);return`<button data-ds="${i}" ${ima?'disabled':E.nov<c?'class="nem"':''}><span class="ik">${x.i()}</span><b>${x.n}</b><small style="color:${KRET[x.r][1]}">${KRET[x.r][0]} · ${KATIME[x.k]}</small><span class="cen">${ima?'Imaš':cn(c)}</span></button>`}).join('')}</div>
+          <button class="kr-otv zlat" id="kzav" ${E.kolo?'disabled':''}>${E.kolo?'Vrati se sutra':'Zavrti kolo'}</button></div></section>
+        <section class="sh-kart"><header><h4>Dnevni izazovi</h4><span>${E.izaz.filter(z=>z.uzeto).length} / ${E.izaz.length}</span></header>
+        <div class="hb-izaz">${E.izaz.map((z,i)=>`<div class="${z.uzeto?'gotov':z.tek>=z.cilj?'spreman':''}"><span><b>${z.n}</b><small>${z.tek} / ${z.cilj}</small><i class="trk"><i style="width:${100*z.tek/z.cilj}%"></i></i></span><button data-iz="${i}" ${z.uzeto||z.tek<z.cilj?'disabled':''}>${z.uzeto?'Uzeto':'+'+z.nagr+' '}${z.uzeto?'':novcIk(14)}</button></div>`).join('')}</div></section>
+        <section class="sh-kart"><header><h4>Dnevna ponuda</h4><span>novo za ${sati} h ${min} min</span></header>
+        <div class="hb-shopn">${dn.length?'':'<div class="sh-katanci">'+SH_KAT+SH_KAT+SH_KAT+'</div><p class="prazno">Danas nema likova za tebe.<br>Goblini od ranga Štitonoša, kosturi od ranga Vitez.</p>'}${dn.map((x,i)=>{const ima=E.zb[x.id],c=E.cena(x);return`<button data-ds="${i}" ${ima?'disabled':E.nov<c?'class="nem"':''}><span class="ik">${x.i()}</span><b>${x.n}</b><small style="color:${KRET[x.r][1]}">${KRET[x.r][0]} · ${KATIME[x.k]}</small><span class="cen">${ima?'Imaš':cn(c)}</span></button>`}).join('')}</div></section>
         <div class="hb-rzk ${nj?'otv':'zak'}"><div class="rz-zag"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 17H34L28 9M42 31H14L20 39" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 17H34L28 9M42 31H14L20 39" fill="none" stroke="#140d1e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/></svg><div><b>Razmena sa prijateljem</b><small>samo nedeljom</small></div><span class="rz-tag">${nj?'DANAS':'za '+dn7+(dn7===1?' dan':' dana')}</span></div>
         <ol class="rz-kor"><li>Izaberi prijatelja</li><li>Zatraži njegov skin</li><li>On bira šta želi zauzvrat</li></ol>
         ${nj?'':'<p class="rz-zakl">Razmena se otvara u nedelju. Dotle možeš samo da odgovaraš na razmene koje su već počele.</p>'}
@@ -5075,13 +5118,15 @@ function showMenu(){
         // čestice svjetla koje se dižu kroz dvoranu
         const prah=niz(18,k=>`<circle class="dv-isk dv-prah" style="--d:${-sl(k)*6}s;--x:${(sl(k+2)-.5)*26}px;fill:var(--kc,#e6dcff)" cx="${50+sl(k+4)*260}" cy="${110+sl(k+7)*170}" r="${.9+sl(k+1)}"/>`);
         return`<svg class="kr-dvor" viewBox="0 -30 360 376" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs>${G('dvZ',[[0,'#1a1038'],[1,'#35245f']])}${G('dvN',[[0,'#0d1238'],[.6,'#27357a'],[1,'#5a4a9c']])}${G('dvSt',[[0,'#2c2250'],[.3,'#8a7ab8'],[.62,'#5a4a88'],[1,'#261c46']],'x1="0" x2="1" y1="0" y2="0"')}${G('dvP',[[0,'#3a2a66'],[1,'#1c1238']])}${G('dvZl',[[0,'#fff0ad'],[.5,'#e0a62e'],[1,'#8a5a0e']])}${R('dvTo','#ffa040',.5)}${R('dvKr','#b9a0ff',.65)}${R('dvSv','var(--kc,#cbb8ff)',.55)}<clipPath id="dvK"><path d="M92 214V100a88 88 0 0 1 176 0V214Z"/></clipPath><clipPath id="dvF"><rect y="222" width="360" height="124"/></clipPath>${G('dvA',[[0,'#7ef0c8'],[1,'#7ef0c8']],'x1="0" x2="1" y1="0" y2="0"')}${G('dvR',[[0,'#27357a'],[1,'#ffffff']],'x1="0" x2="1" y1="0" y2="0"')}</defs>
-          <rect y="-30" width="360" height="376" fill="url(#dvZ)"/>${L(zid,'#0c0620',1.4,'opacity=".55"')}${kamenje}
+          <g class="dv-zid"><rect y="-30" width="360" height="376" fill="url(#dvZ)"/>${L(zid,'#0c0620',1.4,'opacity=".55"')}${kamenje}</g>
+          <g class="dv-tel"><rect x="-1400" y="222" width="3160" height="1100" fill="url(#dvP)"/><path d="M-1400 222H1760" stroke="#1d1008" stroke-width="3"/><path d="M-1400 346H1760M-1400 392H1760M-1400 450H1760M-1400 522H1760M-1400 610H1760${[-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i=>`M${180+i*92} 316L${180+i*230} 700`).join('')}" stroke="#7a68b0" stroke-width="1.2" opacity=".3" fill="none"/><path d="M70 -30V-400M290 -30V-400" stroke="#1d1008" stroke-width="3" stroke-dasharray="7 3"/></g>
+          <g class="dv-tel">${[-150,510,-340,700].map(x=>`${stub(x)}${baklja(x,x<0?-.3:-.8)}`).join('')}${lanterna(-60,-8,-.7)}${lanterna(420,-8,-2)}${lanterna(-245,-8,-1.6)}${lanterna(605,-8,-.4)}<path d="M-60 -30V-400M420 -30V-400M-245 -30V-400M605 -30V-400" stroke="#1d1008" stroke-width="3" stroke-dasharray="7 3"/></g>
           ${P('M76 214V100a104 104 0 0 1 208 0V214Z','#6a5a98')}${L(blokovi,'#140a1e',1.6)}${P(luk,'url(#dvN)')}${pogled}
           <circle cx="222" cy="66" r="20" fill="url(#dvSv)"/><path d="M226 54a13 13 0 1 0 8 21a11 11 0 0 1 -8 -21Z" fill="#fff3c8"/>${zvijezde}
           ${P('M92 214V178H104V168H110V178H118V156L128 142 138 156V190H150V182H158V190H204V180H212V190H222V150L233 134 244 150V176H252V168H258V176H268V214Z','#171040','')}
           ${prozori}${rune}
           ${P('M76 214H284V222H76Z','#8a7ab8')}
-          ${P('M0 222H360V346H0Z','url(#dvP)')}${ploce}${L('M0 222H360M0 244H360M0 274H360','#7a68b0',1.2,'opacity=".5"')}${L([-4,-3,-2,-1,0,1,2,3,4].map(i=>`M${180+i*44} 222L${180+i*92} 316`).join(''),'#7a68b0',1.2,'opacity=".4"')}
+          <g class="dv-zid">${P('M0 222H360V346H0Z','url(#dvP)')}</g>${ploce}${L('M0 222H360M0 244H360M0 274H360','#7a68b0',1.2,'opacity=".5"')}${L([-4,-3,-2,-1,0,1,2,3,4].map(i=>`M${180+i*44} 222L${180+i*92} 316`).join(''),'#7a68b0',1.2,'opacity=".4"')}
           ${krug}
           ${stub(38)}${stub(322)}${baklja(38,0)}${baklja(322,-.55)}${grm(12,1)}${grm(348,-1)}${lanterna(70,-8,0)}${lanterna(290,-8,-1.3)}${svijece}${prah}
         </svg>`};
