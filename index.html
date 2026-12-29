@@ -848,8 +848,8 @@ const KR_PITY=100,KR_PITY_BRZO=20,KR_BRZO=2,DUP_NOVC=40; // prva 2 lika svake vo
 const LIK_OD={p:'p',s:'p',n:'n',b:'b',v:'b',r:'r',g:'r',q:'q',k:'k'}; // spojene figure koriste nivo glavnog lika
 const imeLika=id=>({b:'Goblin: ',s:'Kostur: '}[id[0]]||'')+(KL[id[1]]||POSEBNI[id[1]]);
 const IZAZOVI=[{id:'i1',n:'Odigraj 2 rangirane partije',cilj:2,nagr:30,tip:'igr'},{id:'i2',n:'Odigraj 3 rangirane partije',cilj:3,nagr:45,tip:'igr'},{id:'i3',n:'Pobedi u rangiranoj partiji',cilj:1,nagr:40,tip:'pob'},{id:'i4',n:'Pobedi 2 puta u rangiranim partijama',cilj:2,nagr:70,tip:'pob'}];
-// dok pravimo igru (localhost) goblini su otključani; na linku se i dalje skupljaju od ranga Štitonoša
-const OTKLJ_PROBA=location.hostname==='localhost'?['b']:[];
+// korisnik 29.12.: za sada su svi likovi otključani, i na linku. Vratiti: location.hostname==='localhost'?['b']:[]
+const OTKLJ_PROBA=['w','b','s'];
 const EKO=(()=>{
   const KEY='sah-eko';
   let D={nov:0,kut:{ob:0,sr:0,ve:0},zb:{},lv:{},kart:{},dan:'',kolo:false,izaz:null,bezLika:0,bezKutije:0,pocetna:false,razm:null,kr:{skl:[],rast:null}};

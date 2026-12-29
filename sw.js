@@ -1,4 +1,4 @@
-const K='rat-7c22bd4b';
+const K='rat-1d0ae124';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(K).then(c=>c.addAll(['./','index.html','three.min.js?v=a64507be','igra.js?v=bf6e2fe9','manifest.webmanifest','ikona-192.png','ikona-512.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(x=>x!==K).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.location.origin))return;
