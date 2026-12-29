@@ -3540,6 +3540,7 @@ const SCENA_CSS=`
 #krulaz .uz-pn{opacity:0}#sandov.puni #krulaz .uz-pn{animation:uzPali .3s ease var(--d) forwards}@keyframes uzPali{to{opacity:1}}
 @media (max-width:600px){#krulaz .uz-gori{animation:none}}
 #uz-soba{opacity:.22}#sandov.otvoren #uz-soba{opacity:.2}
+body:has(#sandov) #menu{visibility:hidden}
 #sandov.zamak,#sandov:not(.ulaz){background:#04030a!important}#sandov .sd-bg,#sandov .sd-pt,#sandov::before,#sandov::after,#sandov .sd-zas{display:none!important}
 #sandov.ulaz{background:none}#sandov .sd-zas{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 44%,color-mix(in srgb,var(--sd,#9a7bff) 42%,#0b0820) 0,color-mix(in srgb,var(--sd,#9a7bff) 14%,#0b0820) 38%,#05030b 82%)}
   #sandov.ulaz::before,#sandov.ulaz::after,#sandov.ulaz .sd-bg{opacity:0}#sandov.ulaz.krenuo::before,#sandov.ulaz.krenuo::after,#sandov.ulaz.krenuo .sd-bg{animation:sdPretop 1.4s ease-in-out both}@keyframes sdPretop{from{opacity:0}to{opacity:1}}
@@ -4818,7 +4819,7 @@ function showMenu(){
           core.material.opacity=Math.min(1,tb*6)*(1-.5*sm((tb-.2)/.8));core.scale.setScalar((2.6-1.5*sm(tb/.7))*(1+.06*Math.sin(tb*6)));core.position.set(0,y0,0);
           if(bl){flash.position.copy(bl.p);flash.material.opacity=Math.max(0,1-(tb-bl.t)*2.4)}else{flash.material.opacity=Math.max(0,1-tb*2.4);flash.position.set(0,y0,1)}halo.material.opacity=.9*(1-sm((tb-.35)/.8));core.material.opacity*=1-sm((tb-.6)/.7)}
         else{flash.material.opacity=0;core.material.opacity=0}}
-      const loop=t=>{const dt=Math.min(.05,(t-(last||t))/1000);last=t;pose(dt);if(!R.domElement.closest('.van,.mirno'))R.render(S,C);raf=requestAnimationFrame(loop)};
+      const loop=t=>{if(innerWidth<600&&st.mode==='idle'&&last&&t-last<30){raf=requestAnimationFrame(loop);return}const dt=Math.min(.05,(t-(last||t))/1000);last=t;pose(dt);if(!R.domElement.closest('.van,.mirno'))R.render(S,C);raf=requestAnimationFrame(loop)};
       return{nova,rast,tajnaBoja,stoj:(kamen)=>{stoji=true;floor.visible=floor2.visible=false;halo.scale.set(3.6,3.6,1);C.position.set(0,4.1,10);C.lookAt(0,-.45,0);if(!ped)postolje(kamen)},duh:()=>{siva=true;const m=main.material;main.getObjectByName('obris').visible=false;m.transparent=true;m.uniforms.uO.value=.32;m.depthWrite=false;main.add(new T.LineSegments(new T.EdgesGeometry(main.geometry,8),new T.LineBasicMaterial({color:0xd8ccff,transparent:true,opacity:.75})));halo.visible=false},samo:()=>{C.position.x=.1;C.lookAt(.1,.1,0);[halo,core,flash,floor,floor2,...sp].forEach(o=>o.visible=false);recolor(main,CRNA);},pokreni:f=>{if(st.mode!=='idle')return;cb=f;st.mode='spin';st.u=0;st.pre=0;st.ms=main.scale.x},faza:f=>{if(f)Object.assign(st,f);return{ang:st.ang,rot:st.rot,time:st.time}},puni:(ud,kraj,na,gotov)=>{jj={e:0,i:0,sv:0,ud,kraj,na,gotov};st.mode='puni'},nagrada:(i,f)=>{let_.push({i:red[i],t:st.tb,c:new T.Vector3(0,1.3,2.4),f})},vel:n=>R.setSize(n,n,false),kadar:()=>{pose(0);R.render(S,C)},start:()=>{last=0;raf=requestAnimationFrame(loop)},stani:()=>cancelAnimationFrame(raf),
         snimak:()=>{pose(0);R.render(S,C);return cv.toDataURL('image/png')},
         kamenDisk:()=>{if(!ped)return;ped.G.traverse(o=>{const m=o.material;if(!m)return;const u=m.uniforms;
@@ -4857,7 +4858,7 @@ function showMenu(){
           x+=s}}return o};
       // baklja: gvozdeni držač sa korpom, dršca obmotana kožom i plamen od četiri sloja koji treperi
       let vkBr=0;
-      const baklja=(x,y)=>`<g transform="translate(${x} ${y})"><circle class="uz-sv" cx="0" cy="-24" r="120" fill="url(#uz-sjaj)"/>
+      const baklja=(x,y)=>`<g class="uz-bz" transform="translate(${x} ${y})"><circle class="uz-sv" cx="0" cy="-24" r="120" fill="url(#uz-sjaj)"/>
         <path d="M-13 18H13L16 25V55L13 62H-13L-16 55V25Z" fill="url(#uz-ljub)" ${O}/>${[[-9,25],[9,25],[-9,55],[9,55]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="2.4" fill="#ffdf7a" stroke="#1d1008" stroke-width="1.2"/>`).join('')}
         <path d="M-8 6L-4 66Q0 72 4 66L8 6Z" fill="url(#uz-zlato)" ${O}/><rect x="-10" y="34" width="20" height="11" rx="3" fill="url(#uz-ljub)" ${O}/><path d="M-7 37H7" stroke="#ffdf7a" stroke-width="1.6" opacity=".8"/>
         <g class="uz-plam"><ellipse cx="0" cy="-8" rx="20" ry="6" fill="#2a0f04" ${O}/><ellipse cx="0" cy="-8" rx="15" ry="3.6" fill="#ff7a1e"/>
@@ -4943,10 +4944,17 @@ function showMenu(){
           <g transform="translate(21 1)"><path d="M42 -90L51 -87L47 -71L39 -74Z" fill="url(#uz-koza)" ${O}/><circle cx="52" cy="-79" r="9.5" fill="url(#uz-koza)" ${O}/>
           <path d="M49 -94Q63 -100 68 -88Q75 -80 66 -73Q68 -63 56 -65Q59 -73 52 -74Q42 -83 49 -94Z" fill="url(#uz-krpa)" ${O}/><path d="M53 -88Q62 -86 63 -74M58 -92q6 2 8 9" stroke="#b9a378" stroke-width="2" fill="none"/></g></g><circle cx="28" cy="-86" r="6.5" fill="url(#uz-zlato)" stroke="#1d1008" stroke-width="2.5"/></g><path d="M0 -92Q0 -108 14 -106Q26 -103 22 -90Q12 -84 0 -92Z" fill="url(#uz-cel)" ${O}/><path d="M2 -92Q11 -87 20 -92" stroke="#eab63a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="11" cy="-99" r="2.6" fill="#6d7890"/></g>`;
       // zid od šestougaonih brušenih ploča, kao plohe na kristalu
-      const sace=(x0,y0,x1,y1,tonovi,r=34)=>{let o=`<svg x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" viewBox="${x0} ${y0} ${x1-x0} ${y1-y0}"><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="#1d1008"/>`;const w=r*Math.sqrt(3),T=(px,py)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i-Math.PI/2;return f1(px+Math.cos(a)*(r-1.6))+' '+f1(py+Math.sin(a)*(r-1.6))});
-        for(let red=0,y=y0+r*.4;y<y1+r;red++,y+=r*1.5)for(let x=x0+(red%2)*w/2;x<x1+w;x+=w){const p=T(x,y),c=tonovi[Math.floor(rn()*tonovi.length)];
-          o+=`<path d="M${p.join('L')}Z" fill="${c}"/><path d="M${p[0]}L${p[1]}L${f1(x)} ${f1(y)}L${p[5]}Z" fill="#fff" opacity=".07"/><path d="M${p[3]}L${p[2]}L${f1(x)} ${f1(y)}L${p[4]}Z" fill="#000" opacity=".14"/><path d="M${p[5]}L${p[0]}L${p[1]}" stroke="#fff" stroke-opacity=".14" stroke-width="2" fill="none"/>`}
-        return o+'</svg>'};
+      const sace=(x0,y0,x1,y1,tonovi,r=34)=>{const w=r*Math.sqrt(3),plohe=[];
+        for(let red=0,y=y0+r*.4;y<y1+r;red++,y+=r*1.5)for(let x=x0+(red%2)*w/2;x<x1+w;x+=w)plohe.push([x,y,tonovi[Math.floor(rn()*tonovi.length)]]);
+        // zid se jednom nacrta u sliku: hiljadu i više putanja po kadru je najviše kočilo telefon
+        const kljuc=[x0,y0,x1,y1,r,tonovi].join(),spremljeno=window._uzZid||(window._uzZid={});
+        if(!spremljeno[kljuc]){const k=Math.min(2,Math.max(1,(window.devicePixelRatio||1)*.7)),c=document.createElement('canvas'),g=c.getContext('2d');c.width=Math.round((x1-x0)*k);c.height=Math.round((y1-y0)*k);
+          g.setTransform(k,0,0,k,-x0*k,-y0*k);g.fillStyle='#1d1008';g.fillRect(x0,y0,x1-x0,y1-y0);
+          const put=(q,boja,zatvori=true)=>{g.beginPath();q.forEach((t,i)=>i?g.lineTo(t[0],t[1]):g.moveTo(t[0],t[1]));if(zatvori){g.closePath();g.fillStyle=boja;g.fill()}else{g.strokeStyle=boja;g.lineWidth=2;g.stroke()}};
+          for(const[x,y,boja]of plohe){const P=[0,1,2,3,4,5].map(i=>{const q=Math.PI/3*i-Math.PI/2;return[x+Math.cos(q)*(r-1.6),y+Math.sin(q)*(r-1.6)]}),C=[x,y];
+            put(P,boja);put([P[0],P[1],C,P[5]],'rgba(255,255,255,.07)');put([P[3],P[2],C,P[4]],'rgba(0,0,0,.14)');put([P[5],P[0],P[1]],'rgba(255,255,255,.14)',false)}
+          spremljeno[kljuc]=c.toDataURL('image/jpeg',.9)}
+        return`<image href="${spremljeno[kljuc]}" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" preserveAspectRatio="none"/>`};
       // mali brušeni kamen u boji kristala
       const dragulj=(x,y,k=1)=>`<g class="uz-dr" transform="translate(${x} ${y}) scale(${k})"><circle r="6.5" fill="url(#uz-zlato)" stroke="#1d1008" stroke-width="2.5"/><circle r="3.8" fill="${boja}" stroke="#1d1008" stroke-width="1.2"/><path d="M-2.4 .6A2.6 2.6 0 0 1 .6 -2.4" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`;
       // disk kao postolje: zlatni rub, ljubičasta ploča, svijetleća runa
@@ -4994,7 +5002,6 @@ function showMenu(){
           <rect id="uz-mrk" x="-900" y="-900" width="2400" height="2400" fill="url(#uz-mrak2)" opacity="0"/>
           <g id="uz-svj" opacity="0" pointer-events="none"><g>
             <ellipse id="uz-soba" cx="300" cy="400" rx="330" ry="330" fill="url(#uz-aura)"/>
-            ${[96,504].map(x=>`<ellipse class="uz-zar" cx="${x}" cy="300" rx="130" ry="160" fill="url(#uz-sjaj)"/><ellipse cx="${x}" cy="556" rx="90" ry="30" fill="url(#uz-sjaj)"/>`).join('')}</g>
             ${[[-62,5],[-34,12],[0,14],[34,12],[62,5]].map(([x,y],i)=>`<g transform="translate(${300+x} ${148+y-17})">${[0,1,2].map(k=>`<path class="uz-pusi" style="animation-delay:-${(k*.8+i*.37).toFixed(2)}s" d="M0 0C-5 -7 5 -12 0 -20C-4 -26 3 -30 1 -36" fill="none" stroke="#c9cdd6" stroke-width="2.6" stroke-linecap="round"/>`).join('')}<circle r="1.6" fill="#ff7a2a"/></g>`).join('')}</g>
           <g id="uz-portal-sv" pointer-events="none" transform="translate(300 408) scale(.82)"><mask id="uz-porm" maskUnits="userSpaceOnUse" x="-170" y="-170" width="340" height="340"><path class="uz-tok uz-tok2" pathLength="1" d="M0 70A70 70 0 1 1 .1 70" fill="none" stroke="#fff" stroke-width="142"/></mask>
             <g mask="url(#uz-porm)"><g class="uz-runa" data-v="9" fill="none" stroke-linecap="round">${Array.from({length:8},(_,i)=>`<g transform="rotate(${i*45})"><path d="M0 -30C34 -44 62 -70 58 -108" stroke="${boja}" stroke-width="10" opacity=".5"/><path d="M0 -30C34 -44 62 -70 58 -108" stroke="#fff" stroke-width="3.2"/><path d="M0 -118l5 9l-5 9l-5 -9Z" fill="#fff"/></g>`).join('')}<circle r="108" stroke="${boja}" stroke-width="7" opacity=".4" stroke-dasharray="26 10"/><circle r="108" stroke="#fff" stroke-width="2.2" stroke-dasharray="26 10"/></g>
@@ -5044,7 +5051,7 @@ function showMenu(){
         <div style="position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#ffe9a8;font:600 14px Georgia,serif;opacity:.75;text-shadow:0 1px 3px #000">Dodirni za preskakanje</div>`;
       document.body.appendChild(d);
       {const sv=d.querySelector('#uz-svj'),kor=d.querySelector('#uz-in');
-        for(const e of d.querySelectorAll('#uz-in :is(.uz-plam)')){let t='';for(let p=e.parentNode;p!==kor;p=p.parentNode)t=(p.getAttribute('transform')||'')+' '+t;
+        for(const e of d.querySelectorAll('#uz-in :is(.uz-pl-nista)')){let t='';for(let p=e.parentNode;p!==kor;p=p.parentNode)t=(p.getAttribute('transform')||'')+' '+t;
           const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform',t);const k=e.cloneNode(true);if(e.matches('.uz-plam')){const o=document.createElementNS('http://www.w3.org/2000/svg','g');o.setAttribute('class','uz-gori');o.appendChild(k);g.appendChild(o)}else g.appendChild(k);sv.appendChild(g)}}
       const svg=d.querySelector('svg'),q=s=>d.querySelector(s),unutra=q('#uz-in'),vani=q('#uz-out'),kl=q('#uz-kl'),kd=q('#uz-kdw'),kr=q('#uz-kr'),bl=q('#uz-bl'),
         V=[q('#uz-vl'),q('#uz-vd')],svj=[...d.querySelectorAll('.uz-sv')],zas=[...d.querySelectorAll('.uz-zas')],var_=[...d.querySelectorAll('.uz-var')],mot=[...q('#uz-mot').children],vat=[...d.querySelectorAll('.uz-vat')],jez=[...d.querySelectorAll('.uz-jez')],uzv=[...q('#uz-uzv').children],dim=[...q('#uz-dim').children],pl=[...d.querySelectorAll('.uz-pl')],pras=[...q('#uz-pras').children],isk=[...q('#uz-isk').children];
@@ -5126,7 +5133,7 @@ function showMenu(){
           const s2=si*Math.pow(s1/si,z),k=Math.abs(s1-si)>.001?(s2-si)/(s1-si):z;tx+=(t1x-tx)*k;ty+=(t1y-ty)*k;si=s2}}
         unutra.setAttribute('transform',`translate(${tx} ${ty}) scale(${si})`);
         // pred kraj se dvorac zatamni, a postolje i kristal ostanu istaknuti
-        {const a=meko(faza(t,5.7,7.1));q('#uz-mrk').setAttribute('opacity',.96*a);q('#uz-svj').setAttribute('opacity',a);for(const e of d.querySelectorAll('#uz-stalak,.uz-stoji'))e.style.filter=a>0?`brightness(${(1-.38*a).toFixed(3)})`:'';const g=String(1-Math.min(1,a*2.2));for(const e of d.querySelectorAll('.uz-pl'))e.parentNode.style.opacity=g;d.querySelector('ellipse.uz-sv[cy="140"]').style.visibility=a>.3?'hidden':''}
+        {const a=meko(faza(t,5.7,7.1));q('#uz-mrk').setAttribute('opacity',.96*a);q('#uz-svj').setAttribute('opacity',a);for(const e of d.querySelectorAll('#uz-stalak,.uz-stoji'))e.style.filter=a>0?`brightness(${(1-.38*a).toFixed(3)})`:'';const g=String(1-Math.min(1,a*2.2));for(const e of d.querySelectorAll('.uz-pl'))e.parentNode.style.opacity=g;for(const e of d.querySelectorAll('#uz-in .uz-bz'))e.style.opacity=g;d.querySelector('ellipse.uz-sv[cy="140"]').style.visibility=a>.3?'hidden':''}
         }
       };
       const kraj=()=>{if(zavrseno)return;zavrseno=true;gotov();d.style.pointerEvents='none';const ov=document.getElementById('sandov');if(!ov)return d.remove();
@@ -5422,14 +5429,6 @@ function showMenu(){
           +P('M-2 -2H402V6L396 12H4L-2 6Z','url(#rzK)')+L('M2 2H398','#d8ccff',1.4,'opacity=".7"')+L('M4 9H396','#e0a62e',1.6)+Array.from({length:24},(_,i)=>`<rect x="${11+i*16.2}" y="12" width="6" height="5" fill="#6a5a98" stroke="#1d1008" stroke-width="1"/>`).join('')
           +`<circle cx="200" cy="-10" r="15" fill="url(#rzZ)" ${O}/>`+P('M200 -20 209 -10 200 0 191 -10Z','#8fd0ff','stroke="#1d1008" stroke-width="1.6"')+P('M200 -20 209 -10H191Z','#d8f0ff','')
           +`<ellipse class="rz-sj" style="--d:0s" cx="200" cy="-10" rx="22" ry="20" fill="url(#rzS)"/>`+'</svg>'};
-      // pogled kroz luk prati nagib telefona; početni položaj se polako privikava na to kako ga držiš
-      if(!window.__nagib){window.__nagib=1;let g0=null,b0=null;const u=v=>Math.max(-1,Math.min(1,v));
-        addEventListener('deviceorientation',e=>{if(e.gamma==null||e.beta==null)return;
-          if(g0===null||Math.abs(e.gamma-g0)>90){g0=e.gamma;b0=e.beta}g0+=(e.gamma-g0)*.008;b0+=(e.beta-b0)*.008;
-          let x=u((e.gamma-g0)/22),y=u((e.beta-b0)/22);const a=(screen.orientation&&screen.orientation.angle)||0;if(a===90)[x,y]=[y,-x];else if(a===270)[x,y]=[-y,x];
-          document.querySelectorAll('.kr-dvor .dv-par').forEach(el=>el.style.transform=`translate(${(-x*el.dataset.k).toFixed(1)}px,${(-y*el.dataset.k*.7).toFixed(1)}px)`)});
-        // iPhone traži dozvolu, i to samo na dodir
-        const D=window.DeviceOrientationEvent;if(D&&D.requestPermission){const pitaj=e=>{if(!e.target.closest('.hb-tabs button,#kristsad'))return;removeEventListener('click',pitaj,true);D.requestPermission().catch(()=>{})};addEventListener('click',pitaj,true)}}
       const kel=$('kristsad');if(kel)kel.innerHTML=`<h3>Kristali</h3>
         <div class="hb-kr"><div class="kr-mesto${E.krRast?' raste':''}">${krDvorana()}${E.krRast?`<div class="kr-post">${krStepenice()}<canvas id="krcv" width="640" height="640"></canvas></div><div class="kr-tr"><i id="krtr"></i><b id="krvr"></b></div><button class="kr-otv zlat" id="krrazbij" hidden>Razbij kristal</button>`
             :`<div class="kr-post">${krStepenice()}<canvas id="krcv" width="640" height="640"></canvas></div>${E.krSkl.length?'<button class="kr-otv zlat" id="krpost">Postavi kristal</button>':'<p class="kr-nema">Nemaš kristal</p><button class="kr-otv zlat" id="krborba">U borbu po kristal</button>'}`}</div>
