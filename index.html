@@ -890,6 +890,7 @@ const EKO=(()=>{
   const nivo=id=>D.lv[id]||1;
   // duplikati jednog od mojih likova; ako je taj lik već na najvišem nivou, duplikati se pretvaraju u novčiće (20 po duplikatu)
   const DUP_U_NOVC=20;
+  const KARTA_CENA=[60,100,180],NOVI_LIK_SHOP=.25; // shop: cijena jedne kartice po rijetkosti (običan, redak, epski); koliko često dođe novi lik
   const dajKarte=(n,probni,bezNovca)=>{let moguci=mojiLikovi();
     if(bezNovca){const m=moguci.filter(id=>nivo(id)<NIVO_MAX);if(m.length)moguci=m}
     if(!moguci.length){if(!probni)D.nov+=n*DUP_U_NOVC;return{k:'novc',o:'Novčići',n:n*DUP_U_NOVC+' novčića',r:0,ik:kIk.novc(),bonus:0}}
@@ -936,7 +937,14 @@ const EKO=(()=>{
     probni:PROBNI,probniVrati(){if(probniLv===1)return false;probniLv=1;return true},
     get nov(){return D.nov},get kut(){return D.kut},get zb(){return D.zb},get izaz(){return D.izaz},get kolo(){return D.kolo},get razm(){return D.razm},
     osvezi,imaLik,poolLik,save,sync:sink,uskladi,
-    dnevni(){const r=seme('shop'+D.dan),a=LIKOVI.filter(x=>rang()>=x.odRanga&&!D.zb[x.id]);const out=[];while(out.length<4&&a.length){out.push(a.splice(Math.floor(r()*a.length),1)[0])}return out},
+    // dnevna ponuda: nadogradnje za 3 moja lika; novi lik se pojavi samo ponekad (oko svaki četvrti dan)
+    dnevni(){const r=seme('shop'+D.dan);if(r()>=NOVI_LIK_SHOP)return[];const a=poolLik();return a.length?[izbor(a,r)]:[]},
+    // dnevna ponuda: paket kartica za 3 moja lika (1 do 3 kartice), svaki paket se kupuje jednom na dan; nivo se diže u Vojsci
+    nadPonuda(){const r=seme('nad'+D.dan),a=mojiLikovi().map(id=>[r(),r(),id]).sort((x,y)=>x[0]-y[0]).filter(x=>this.nivo(x[2])<NIVO_MAX).slice(0,3);
+      return a.map(x=>{const n=[1,2,3][Math.floor(x[1]*3)];return{id:x[2],n,cijena:n*KARTA_CENA[LIKRET[x[2][1]]],uzeto:!!(D.kup&&D.kup.dan===D.dan&&D.kup.ids.includes(x[2]))}})},
+    kupiKarte(id){const p=this.nadPonuda().find(x=>x.id===id);if(!p||p.uzeto||D.nov<p.cijena)return null;D.nov-=p.cijena;D.kart[id]=(D.kart[id]||0)+p.n;
+      if(!D.kup||D.kup.dan!==D.dan)D.kup={dan:D.dan,ids:[]};D.kup.ids.push(id);save();
+      return{k:'karte',o:'Duplikati · imaš '+D.kart[id]+' / '+KARTE_TREBA[nivo(id)-1]+' za nivo '+(nivo(id)+1),n:imeLika(id)+' ×'+p.n,r:LIKRET[id[1]],ik:`<div class="kr-lik">${tokSVG(id[1],id[0])}</div>`,dup:false,bonus:0}},
     cena:x=>(x.k==='lik'?CENA_LIK:CENA)[x.r],
     kupi(x){const c=this.cena(x);if(D.zb[x.id]||D.nov<c)return false;D.nov-=c;dobij(x);save();return true},
     kupiKut(tip){const c=KUTIJE[tip].cena;if(D.nov<c)return false;D.nov-=c;D.kut[tip]++;save();return true},
@@ -966,10 +974,16 @@ const EKO=(()=>{
     dodaj(id){if(D.zb[id])return false;D.zb[id]=1;save();return true},
     razmena(p){D.razm=p;save()},
     // kolo sreće: jednom dnevno, može da se dobije sve
-    KOLO:[{l:'20',w:23,f:()=>{D.nov+=20;return{o:'Novčići',n:'20 novčića',r:0,ik:kIk.novc()}}},{l:'60',w:12,f:()=>{D.nov+=60;return{o:'Novčići',n:'60 novčića',r:0,ik:kIk.novc()}}},{l:'40',w:20,f:()=>{D.nov+=40;return{o:'Novčići',n:'40 novčića',r:0,ik:kIk.novc()}}},
-      {l:'3× lik',w:12,f:()=>dajKarte(3)},{l:'80',w:12,f:()=>{D.nov+=80;return{o:'Novčići',n:'80 novčića',r:1,ik:kIk.novc()}}},{l:'100',w:6,f:()=>{D.nov+=100;return{o:'Novčići',n:'100 novčića',r:1,ik:kIk.novc()}}},
-      {l:'200',w:3,f:()=>{D.nov+=200;return{o:'Novčići',n:'200 novčića',r:2,ik:kIk.novc()}}},{l:'120',w:8,f:()=>{D.nov+=120;return{o:'Novčići',n:'120 novčića',r:1,ik:kIk.novc()}}},
-      {l:'Lik',w:1,f:()=>{const p=poolLik();if(!p.length){D.nov+=120;return{o:'Novčići',n:'120 novčića',r:1,ik:kIk.novc()}}const x=izbor(p);dobij(x);return nagrada(x,false,0)}},{l:'300',w:3,f:()=>{D.nov+=300;return{o:'Novčići',n:'300 novčića',r:2,ik:kIk.novc()}}}],
+    KOLO:[{l:'20',w:23,f:()=>{D.nov+=20;return{o:'Novčići',n:'20 novčića',r:0,ik:kIk.novc()}}},
+      {l:'300',w:3,f:()=>{D.nov+=300;return{o:'Novčići',n:'300 novčića',r:2,ik:kIk.novc()}}},
+      {l:'60',w:12,f:()=>{D.nov+=60;return{o:'Novčići',n:'60 novčića',r:0,ik:kIk.novc()}}},
+      {l:'3× lik',w:12,f:()=>dajKarte(3)},
+      {l:'Lik',w:1,f:()=>{const p=poolLik();if(!p.length){D.nov+=120;return{o:'Novčići',n:'120 novčića',r:1,ik:kIk.novc()}}const x=izbor(p);dobij(x);return nagrada(x,false,0)}},
+      {l:'80',w:12,f:()=>{D.nov+=80;return{o:'Novčići',n:'80 novčića',r:1,ik:kIk.novc()}}},
+      {l:'100',w:6,f:()=>{D.nov+=100;return{o:'Novčići',n:'100 novčića',r:1,ik:kIk.novc()}}},
+      {l:'40',w:20,f:()=>{D.nov+=40;return{o:'Novčići',n:'40 novčića',r:0,ik:kIk.novc()}}},
+      {l:'200',w:3,f:()=>{D.nov+=200;return{o:'Novčići',n:'200 novčića',r:2,ik:kIk.novc()}}},
+      {l:'120',w:8,f:()=>{D.nov+=120;return{o:'Novčići',n:'120 novčića',r:1,ik:kIk.novc()}}}],
     zavrti(){if(D.kolo)return null;const K=this.KOLO,uk=K.reduce((a,x)=>a+x.w,0);let x=Math.random()*uk,i=0;for(;i<K.length-1;i++){x-=K[i].w;if(x<0)break}
       D.kolo=true;const n=K[i].f();save();return{i,n}},
     // kraj rangirane partije: novčići, šansa za kutiju, napredak izazova
@@ -988,7 +1002,7 @@ const EKO=(()=>{
 })();
 </script>
 <script src="three.min.js?v=a64507be"></script>
-<script src="igra.js?v=0e863aeb"></script>
+<script src="igra.js?v=f5a98c7e"></script>
 <script>{const p=document.getElementById('prvi');if(p)p.remove()}</script>
 <script>
 /* Boje (gradijenti) figura imaju isti id u svakom SVG-u, a pregledač uzima prvi na stranici. Ako je prvi u sakrivenoj prodavnici, figure ostanu prozirne, zato stoji jedna uvijek aktivna kopija na samom početku stranice. */
